@@ -24,13 +24,15 @@ const commentKey = (id) => `gallery:${id}`;
 
 // Options (Fond d'écran) : `sansCommentaires` retire les commentaires, `sansGestion` les boutons Modifier/Supprimer
 // de la Galerie, `actionsHaut(photo)` ajoute des boutons en haut à droite (ex. Télécharger), pour la photo affichée.
-// Transition entre deux photos (1.3.43). « Réduire les animations » : framer-motion la remplace par un fondu.
-// Amélioration : fondu plus visible et plus long, avec un effet de glissement plus marqué.
+// Transition entre deux photos (1.3.43).
 const RESSORT = { type: "spring", stiffness: 260, damping: 32, mass: 0.9 };
+// Décembre 2026 : vrai fondu enchaîné, bien visible : l'ancienne photo s'efface pendant que la nouvelle apparaît
+// (0,7 s), avec un léger glissement dans le sens du passage et un petit zoom.
+const FONDU = { duration: 0.7, ease: [0.22, 1, 0.36, 1] };
 const TRANSITION_PHOTO = {
-  entree: (s) => ({ x: `${s * 45}%`, opacity: 0, scale: 0.92 }),
-  centre: { x: 0, opacity: 1, scale: 1, transition: { x: RESSORT, scale: RESSORT, opacity: { duration: 0.4, ease: "easeOut" } } },
-  sortie: (s) => ({ x: `${s * -45}%`, opacity: 0, scale: 0.92, transition: { x: RESSORT, scale: RESSORT, opacity: { duration: 0.3, ease: "easeIn" } } }),
+  entree: (s) => ({ x: `${s * 10}%`, opacity: 0, scale: 1.04, filter: "blur(6px)" }),
+  centre: { x: 0, opacity: 1, scale: 1, filter: "blur(0px)", transition: { x: RESSORT, scale: FONDU, opacity: FONDU, filter: FONDU } },
+  sortie: (s) => ({ x: `${s * -10}%`, opacity: 0, scale: 0.97, filter: "blur(6px)", transition: { x: RESSORT, scale: FONDU, opacity: FONDU, filter: FONDU } }),
 };
 
 export default function GalleryViewer({ items = [], index, onClose, onItemUpdated, onItemDeleted, sansCommentaires = false, sansGestion = false, actionsHaut = null }) {

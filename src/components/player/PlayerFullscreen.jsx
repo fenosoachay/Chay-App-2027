@@ -8,13 +8,11 @@ import {
   Repeat,
   Repeat1,
   ChevronDown,
-  Music,
   Loader2,
   Square,
   X,
 } from "lucide-react";
 import { useAudioPlayer } from "@/lib/AudioPlayerContext";
-import { Image } from "@/components/ui/image";
 import SeekBar from "./SeekBar";
 import { useBackHandler } from "@/hooks/useBackHandler";
 import BoutonTv from "@/components/tv/BoutonTv";
@@ -22,7 +20,7 @@ import TexteDefilantCouverture from "@/components/player/TexteDefilantCouverture
 import BoutonFavoriLecteur from "@/components/player/BoutonFavoriLecteur";
 import ImagesDefilantes from "@/components/player/ImagesDefilantes";
 
-export default function PlayerFullscreen({ onCollapse, cover }) {
+export default function PlayerFullscreen({ onCollapse }) {
   useBackHandler(true, onCollapse);
   const {
     currentTrack,
@@ -83,14 +81,9 @@ export default function PlayerFullscreen({ onCollapse, cover }) {
       </div>
 
       <div className="flex-1 flex flex-col items-center justify-center px-6 gap-6 overflow-y-auto">
-        <div className="relative w-full max-w-sm aspect-square rounded-3xl overflow-hidden shadow-2xl">
-          {cover ? (
-            <Image src={cover} fittingType="fill" className="w-full h-full" />
-          ) : (
-            <div className="w-full h-full brand-gradient grid place-items-center">
-              <Music className="h-16 w-16 text-white/90" />
-            </div>
-          )}
+        <div className="relative w-full max-w-sm aspect-square rounded-3xl overflow-hidden shadow-2xl bg-white dark:bg-black">
+          {/* Décembre 2026 : plus d'image par défaut (pochette ou dégradé) : seulement les photos qui défilent, ou
+              l'image Chay quand ce titre n'en a pas (ImagesDefilantes). */}
           {/* Image qui défile (1.3.34), puis le texte par-dessus (Admin › Multimédia › Lecteur audio). */}
           <ImagesDefilantes piste={currentTrack} />
           <TexteDefilantCouverture piste={currentTrack} />

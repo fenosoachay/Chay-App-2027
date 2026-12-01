@@ -388,8 +388,9 @@ export default function PlaylistCategoryView({
                     onClick={() => {
                       const i = audioTracks.findIndex((a) => a.id === t.id);
                       if (currentTrack?.id === t.track_id) {
-                        if (isPlaying) requestOpenAudioPlayer();
-                        else toggle();
+                        // Décembre 2026 : en pause aussi, la lecture reprend ET le lecteur s'ouvre.
+                        if (!isPlaying) toggle();
+                        requestOpenAudioPlayer();
                       } else if (i >= 0) {
                         playQueue(filePlaylist(tracks, category), i);
                       }

@@ -17,7 +17,8 @@ import { useLibellesMedia } from "@/hooks/useLibellesMedia";
 import { arbrePlaylists, contenusNonRanges, playlistDe } from "@/lib/playlistsArbre";
 import { hasOpenOverlay, useBackHandler } from "@/hooks/useBackHandler";
 import { useAuth } from "@/lib/AuthContext";
-import { YOUTUBE_SECTIONS, normalizeSection } from "@/lib/mediaConstants";
+import { CATEGORIES, YOUTUBE_SECTIONS, normalizeSection } from "@/lib/mediaConstants";
+import { SOUS_TITRES } from "@/components/media/CategoryGrid";
 import { appliquerOrdre, cleGalerie } from "@/lib/ordreMedia";
 import { enregistrerOrdreMedia, useOrdresMedia } from "@/hooks/useOrdreMedia";
 import { useToast } from "@/components/ui/use-toast";
@@ -335,14 +336,22 @@ export default function MediaCategory({
   // eslint-disable-next-line react-hooks/exhaustive-deps -- volontaire : relancé seulement sur ces valeurs
   }, [targetImageId, gallery]);
 
+  const infoSection = CATEGORIES.find((c) => c.id === cat);
   return (
     <div>
       {cat !== "paroles" && (
-      <div className="flex items-center gap-3 mb-5">
-        <button onClick={handleBack} className="h-9 w-9 grid place-items-center rounded-full border border-border hover:bg-muted">
-          <ChevronLeft className="h-5 w-5" />
-        </button>
-        <h2 className="font-display font-extrabold text-2xl">{libelles[cat] || TITLES[cat]}</h2>
+      // Décembre 2026 : design « Aurore » : bandeau aux couleurs de la section, grande icône en filigrane.
+      <div className={`chay-aurore-hero mb-5 bg-gradient-to-br p-4 md:p-6 ${infoSection?.tone || "from-[#4A6CFE] to-[#FF57B2]"}`}>
+        {infoSection?.icon && <infoSection.icon className="pointer-events-none absolute -bottom-6 -right-4 h-32 w-32 text-white/15 md:h-40 md:w-40" aria-hidden="true" />}
+        <div className="relative flex items-center gap-3">
+          <button onClick={handleBack} aria-label="Retour" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white/20 backdrop-blur hover:bg-white/30">
+            <ChevronLeft className="h-5 w-5" />
+          </button>
+          <div className="min-w-0">
+            <h2 className="truncate font-display text-2xl font-extrabold md:text-3xl">{libelles[cat] || TITLES[cat]}</h2>
+            {SOUS_TITRES[cat] && <p className="truncate text-sm text-white/80">{SOUS_TITRES[cat]}</p>}
+          </div>
+        </div>
       </div>
       )}
 

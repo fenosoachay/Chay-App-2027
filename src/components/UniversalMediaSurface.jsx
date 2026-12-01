@@ -74,9 +74,13 @@ const computeBufferedRatio = (el) => {
   }
 };
 
+// Décembre 2026 : heures pour les films (« 2:25:24 » au lieu de « 145:24 »).
 const formatTime = (seconds) => {
   const total = Math.max(0, Math.floor(Number(seconds) || 0));
-  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = String(total % 60).padStart(2, "0");
+  return h ? `${h}:${String(m).padStart(2, "0")}:${s}` : `${m}:${s}`;
 };
 
 export default function UniversalMediaSurface() {
@@ -473,17 +477,6 @@ const playVideo = (source) => {
     inactiviteRef.current = setTimeout(() => setCommandesVisibles(false), 3000);
   };
   useEffect(() => { if (pleinEcranWeb) reveillerCommandes(); else setCommandesVisibles(true); }, [pleinEcranWeb]);
-  // Pour YouTube en plein écran : on écoute aussi les mouvements de souris pour réafficher les boutons
-  useEffect(() => {
-    if (!pleinEcranFilm || !isYouTube) return;
-    const handleMove = () => reveillerCommandes();
-    window.addEventListener("mousemove", handleMove);
-    window.addEventListener("touchstart", handleMove, { passive: true });
-    return () => {
-      window.removeEventListener("mousemove", handleMove);
-      window.removeEventListener("touchstart", handleMove);
-    };
-  }, [pleinEcranFilm, isYouTube]);
   // YouTube sur téléphone : plein écran de la page (paysage, barres masquées) ; le lecteur couvre l'écran.
   const [pleinEcranAppli, setPleinEcranAppli] = useState(false);
   const basculerPleinEcranAppli = (actif) => {
@@ -495,10 +488,20 @@ const playVideo = (source) => {
     if (pleinEcranAppli && (!isFullPlayer || !isYouTube)) basculerPleinEcranAppli(false);
   }, [isFullPlayer, isYouTube]); // eslint-disable-line react-hooks/exhaustive-deps
   const pleinEcranFilm = (pleinEcranWeb && (isVideo || isYouTube)) || (pleinEcranAppli && isYouTube);
-  // YouTube : la vidéo capte les touchers, on ne peut donc pas savoir quand réafficher les boutons : ils restent
-  // visibles, en haut (les commandes de YouTube sont en bas).
-  // MAIS : quand la vidéo joue bien (isPlaying), on cache les boutons après 3s d'inactivité comme pour les vidéos normales
-  const commandesYoutubeFixes = pleinEcranFilm && isYouTube && !(control?.isPlaying && commandesVisibles);
+  // YouTube : les boutons sont en haut à droite (les commandes de YouTube sont en bas). Décembre 2026 : ils
+  // s'effacent 3 s après le début de la lecture et restent visibles en pause. La vidéo capte les touchers : une
+  // zone invisible en haut à droite les fait réapparaître d'un toucher.
+  const commandesYoutubeFixes = pleinEcranFilm && isYouTube;
+  const youtubeEnLecture = Boolean(control?.isPlaying);
+  useEffect(() => {
+    if (!commandesYoutubeFixes) return;
+    if (youtubeEnLecture) reveillerCommandes();
+    else { clearTimeout(inactiviteRef.current); setCommandesVisibles(true); }
+  }, [commandesYoutubeFixes, youtubeEnLecture]);
+  const reveillerSiLecture = () => {
+    if (youtubeEnLecture) reveillerCommandes();
+    else setCommandesVisibles(true);
+  };
   const basculerPleinEcranWeb = () => {
     if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
     else racineRef.current?.requestFullscreen?.().catch(() => {});
@@ -889,8 +892,9 @@ const playVideo = (source) => {
       {control && (
         <>
           {isNativeAndroidPlayer && isVideo && showEmbeddedPlayer && (
-            <div className="mx-auto flex w-full max-w-5xl items-center gap-3 px-1 text-xs text-white/75">
-              <span className="w-10 text-right tabular-nums">{formatTime(control.currentTime)}</span>
+            // Décembre 2026 : temps en petit, sur une seule ligne (ils passaient sur deux lignes, trop grands).
+            <div className="mx-auto flex w-full max-w-5xl items-center gap-2.5 px-1 text-white/70" style={{ fontSize: "0.6875rem" }}>
+              <span className="shrink-0 whitespace-nowrap text-right font-semibold tabular-nums">{formatTime(control.currentTime)}</span>
               <input
                 type="range"
                 min="0"
@@ -907,14 +911,23 @@ const playVideo = (source) => {
                   });
                 }}
               />
-              <span className="w-10 tabular-nums">{formatTime(control.duration)}</span>
+              <span className="shrink-0 whitespace-nowrap font-semibold tabular-nums">{formatTime(control.duration)}</span>
             </div>
+          )}
+          {commandesYoutubeFixes && !commandesVisibles && (
+            <button
+              type="button"
+              onClick={reveillerSiLecture}
+              aria-label="Afficher les boutons du lecteur"
+              className="absolute right-0 top-0 z-30 h-24 w-56 bg-transparent"
+            />
           )}
           {isYouTube && !pleinEcranFilm && <PlayerQueueList queue={control.queue} index={control.queueIndex} onSelect={control.playAt} />}
           <div
+            onPointerDown={commandesYoutubeFixes ? reveillerSiLecture : undefined}
             className={commandesYoutubeFixes
-              ? "absolute right-3 top-3 z-30 flex items-center gap-2 rounded-full bg-black/50 px-2 py-1 backdrop-blur"
-              : pleinEcranFilm && isYouTube
+              ? `absolute right-3 top-3 z-30 flex items-center gap-2 rounded-full bg-black/50 px-2 py-1 backdrop-blur transition-opacity duration-300 ${commandesVisibles ? "opacity-100" : "pointer-events-none opacity-0"}`
+              : pleinEcranFilm
               ? `absolute inset-x-0 bottom-16 z-30 flex items-center justify-center gap-5 transition-opacity duration-300 ${commandesVisibles ? "opacity-100" : "pointer-events-none opacity-0"}`
               : "flex items-center justify-center gap-5 pb-[max(0.5rem,var(--sa-bottom))]"}
           >
@@ -933,7 +946,7 @@ const playVideo = (source) => {
             {isVideo && showEmbeddedPlayer && (
               <button type="button" onClick={() => deplacerVideo(10)} aria-label="Avancer de 10 secondes" className="grid h-12 w-12 place-items-center rounded-full hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"><RotateCw /></button>
             )}
-            {isYouTube && showEmbeddedPlayer && !commandesYoutubeFixes && (
+            {isYouTube && showEmbeddedPlayer && (
               <button
                 type="button"
                 onClick={() => (isNativeAndroidPlayer ? basculerPleinEcranAppli(!pleinEcranAppli) : basculerPleinEcranWeb())}

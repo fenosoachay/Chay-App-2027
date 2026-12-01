@@ -1,6 +1,7 @@
 import React from "react";
 import { Music } from "lucide-react";
 import { filePlaylist } from "@/lib/fileLecture";
+import { requestOpenAudioPlayer } from "@/lib/playerUi";
 import { texteEcoutes } from "@/lib/classementMusique";
 
 // 1.4.1 : Multimédia › Musique : « Les musiques les plus écoutées », directement sous toutes les playlists.
@@ -41,7 +42,8 @@ export default function ClassementMusique({ pistes: toutes, currentTrack, isPlay
   const pistes = (toutes || []).slice(0, NB_CLASSEMENT);
   const file = filePlaylist(pistes, "music");
   const jouer = (piste) => {
-    if (currentTrack?.id === piste.track_id) { if (!isPlaying) toggle(); return; }
+    // Décembre 2026 : toucher le titre en cours rouvre toujours le lecteur (avant : rien ne se passait).
+    if (currentTrack?.id === piste.track_id) { if (!isPlaying) toggle(); requestOpenAudioPlayer(); return; }
     const i = file.findIndex((f) => f.id === piste.track_id);
     if (i >= 0) playQueue(file, i);
   };

@@ -14,7 +14,8 @@ import { IMAGE_ATTENTE } from "@/lib/attenteMedia";
 // lecteur ou au titre suivant (avant : gardé jusqu'à la fermeture de l'app).
 let cache = null; // Promise<{ rows, parents }>
 let chargeLe = 0;
-function chargerImages() {
+let dernier = null; // dernières images reçues : affichées tout de suite à l'ouverture suivante (Décembre 2026)
+export function chargerImages() {
   if (!cache || Date.now() - chargeLe > 10000) {
     chargeLe = Date.now();
     cache = (async () => {
@@ -25,7 +26,8 @@ function chargerImages() {
         const pl = await base44.entities.Playlist.list("-created_date", 2000).catch(() => []);
         parents = new Map((Array.isArray(pl) ? pl : []).filter((p) => p.parent_id).map((p) => [p.id, p.parent_id]));
       }
-      return { rows: liste, parents };
+      dernier = { rows: liste, parents };
+      return dernier;
     })();
   }
   return cache;
@@ -104,17 +106,11 @@ function Fondu({ g, cote }) {
   ));
 }
 
-/** Image de fallback "chay chay chay" quand aucune image défilante n'est configurée. */
-function ImageFallback() {
-  return (
-    <div className="absolute inset-0 grid place-items-center bg-white dark:bg-black">
-      <img src={IMAGE_ATTENTE} alt="Chay" className="max-w-[80%] max-h-[80%] object-contain" />
-    </div>
-  );
-}
-
+// Décembre 2026 : plus jamais l'image par défaut avant les photos qui défilent. Pendant le premier chargement, la
+// case reste unie (noir ou blanc) ; s'il n'y a aucune photo pour ce titre, l'image Chay (« chay chay chay »).
+// Les images sont préchargées dès le lancement du titre (AutoOpenAudioPlayer) et gardées pour la fois suivante.
 function ImagesDefilantes({ piste }) {
-  const [donnees, setDonnees] = useState(null);
+  const [donnees, setDonnees] = useState(dernier);
   const [tour, setTour] = useState(0);
   const boite = useRef(null);
   useEffect(() => {
@@ -134,12 +130,10 @@ function ImagesDefilantes({ piste }) {
     const id = setTimeout(() => setTour((t) => t + 1), dureeGroupe(g) * 1000);
     return () => clearTimeout(id);
   }, [g, groupes.length]);
-
-  // Pas de groupes configurés : afficher l'image de fallback "chay chay chay"
+  if (!donnees) return <div className="absolute inset-0 bg-white dark:bg-black" aria-hidden="true" />;
   if (!groupes.length) {
-    return <ImageFallback />;
+    return <img src={IMAGE_ATTENTE} alt="" aria-hidden="true" draggable={false} className="absolute inset-0 h-full w-full select-none object-cover" />;
   }
-
   return (
     <div ref={boite} className="absolute inset-0 overflow-hidden bg-white dark:bg-black" aria-hidden="true">
       <style>{CSS_IMAGES}</style>
