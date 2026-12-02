@@ -52,7 +52,7 @@ export default function FicheMembre({ membreId, onFermer }) {
   const p = fiche?.parcours || {};
   return (
     <Dialog open={Boolean(membreId)} onOpenChange={(v) => !v && onFermer()}>
-      <DialogContent className="max-w-2xl max-h-[88vh] overflow-y-auto sm:rounded-3xl">
+      <DialogContent className="w-[calc(100%-1.5rem)] max-w-2xl max-h-[88vh] overflow-y-auto rounded-3xl">
         <DialogHeader>
           <div className="flex items-center gap-3">
             {fiche?.identite.photo ? (
@@ -63,7 +63,7 @@ export default function FicheMembre({ membreId, onFermer }) {
             <div className="min-w-0 text-left">
               <DialogTitle className="truncate text-2xl">{nom}</DialogTitle>
               <DialogDescription>
-                {fiche ? `${NIVEAUX[fiche.compte.niveau] || "Utilisateur"}${fiche.compte.role === "admin" ? " · Admin" : ""} · inscrit le ${dateFr(fiche.compte.cree)}` : "Chargement…"}
+                {fiche ? `${NIVEAUX[fiche.compte.niveau] || "Utilisateur"}${fiche.compte.role === "admin" ? " · Admin" : ""} · inscrit le ${dateFr(fiche.compte.cree)}` : erreur ? "Fiche indisponible" : "Chargement…"}
               </DialogDescription>
             </div>
           </div>

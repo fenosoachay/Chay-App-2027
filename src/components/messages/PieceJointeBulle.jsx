@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Download, FileText, File as FichierIcone, Film, Music, Pause, Play } from "lucide-react";
 import { formatBytes } from "@/lib/upload";
 import { formatDuree, ondeDe } from "@/lib/piecesJointes";
-import { lancerFilm } from "@/components/player/VideoPlayer";
+import { openExternal } from "@/lib/openExternal";
 
 // Pièces jointes des messages (1.3.35) : message vocal et audio (lecteur avec onde, vitesse 1× / 1,5× / 2×),
 // vidéo (lecture dans la bulle), photo, document et fichier (ouvrir / télécharger).
@@ -124,13 +124,78 @@ function CarteFichier({ pj, mine }) {
 // Décembre 2026 : les vidéos des messages ne se lisaient pas (lecteur intégré de la WebView : formats des
 // téléphones, HEVC ou .mov, souvent refusés). Dans la bulle : une image de la vidéo et un grand bouton Lecture ;
 // toucher ouvre le lecteur vidéo de l'app (ExoPlayer sur Android : bien plus de formats, plein écran).
+// Décembre 2026 : comme Messenger, la vidéo se lit DANS la bulle (plus dans le lecteur des films). Une vidéo que
+// le téléphone ne sait pas décoder (ex. iPhone HDR : HEVC 10 bits HLG) affiche une carte claire avec
+// « Ouvrir avec une autre application » et « Télécharger » au lieu d'une erreur technique.
 function VideoMessage({ pj }) {
+  const video = useRef(null);
+  const [lecture, setLecture] = useState(false);
   const [apercu, setApercu] = useState(true);
+  const [illisible, setIllisible] = useState(false);
+  const [ratio, setRatio] = useState(null);
+
+  useEffect(() => () => { if (enCours === video.current) enCours = null; }, []);
+
+  const lancer = () => {
+    setLecture(true);
+    requestAnimationFrame(() => {
+      const v = video.current;
+      if (!v) return;
+      if (enCours && enCours !== v) enCours.pause?.();
+      enCours = v;
+      v.play?.().catch(() => {});
+    });
+  };
+  const surMeta = (e) => {
+    const { videoWidth: w, videoHeight: h } = e.currentTarget;
+    if (w > 0 && h > 0) setRatio(w / h);
+  };
+  const surErreur = () => { if (lecture) setIllisible(true); else setApercu(false); };
+  const cadre = { aspectRatio: ratio ? String(Math.min(Math.max(ratio, 0.56), 1.78)) : "4 / 3" };
+
+  if (illisible) {
+    return (
+      <div className="w-[15.5rem] max-w-full rounded-[10px] bg-gradient-to-br from-[#1e1640] to-[#0e0c22] p-4 text-white">
+        <Film className="h-8 w-8 text-white/60" aria-hidden="true" />
+        <p className="mt-2 text-sm font-bold">Vidéo non lisible sur ce téléphone</p>
+        <p className="mt-1 text-xs text-white/70">Son format (souvent une vidéo HDR d'iPhone) n'est pas pris en charge par ce téléphone.</p>
+        <div className="mt-3 flex flex-col gap-2">
+          <button type="button" onClick={() => openExternal(pj.url).catch(() => {})} className="rounded-full bg-white px-3 py-2 text-xs font-bold text-black">
+            Ouvrir avec une autre application
+          </button>
+          <a href={pj.url} download={pj.nom || "video.mp4"} className="flex items-center justify-center gap-1.5 rounded-full border border-white/30 px-3 py-2 text-xs font-bold">
+            <Download className="h-4 w-4" aria-hidden="true" /> Télécharger
+          </a>
+        </div>
+      </div>
+    );
+  }
+
+  if (lecture) {
+    return (
+      <div className="w-[15.5rem] max-w-full overflow-hidden rounded-[10px] bg-black" style={cadre}>
+        <video
+          ref={video}
+          src={pj.url}
+          controls
+          autoPlay
+          playsInline
+          preload="auto"
+          onLoadedMetadata={surMeta}
+          onPlay={(e) => { if (enCours && enCours !== e.currentTarget) enCours.pause?.(); enCours = e.currentTarget; }}
+          onError={surErreur}
+          className="h-full w-full bg-black object-contain"
+        />
+      </div>
+    );
+  }
+
   return (
     <button
       type="button"
-      onClick={() => lancerFilm({ src: pj.url, title: pj.nom || "Vidéo" })}
-      className="relative block h-44 w-[15.5rem] max-w-full overflow-hidden rounded-[10px] bg-black"
+      onClick={lancer}
+      className="relative block w-[15.5rem] max-w-full overflow-hidden rounded-[10px] bg-black"
+      style={cadre}
       aria-label="Lire la vidéo"
     >
       {apercu ? (
@@ -139,7 +204,8 @@ function VideoMessage({ pj }) {
           muted
           playsInline
           preload="metadata"
-          onError={() => setApercu(false)}
+          onLoadedMetadata={surMeta}
+          onError={surErreur}
           className="pointer-events-none h-full w-full object-cover"
           aria-hidden="true"
         />

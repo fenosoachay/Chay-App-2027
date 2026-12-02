@@ -33,9 +33,15 @@ export default function CibleNotificationAccueil() {
   // La cible est gardée ici et l'adresse est nettoyée TOUT DE SUITE : avant, la fenêtre se refermait puis
   // revenait à chaque retour sur l'accueil (le retour retombait sur l'adresse « ?contenu= »).
   // Décembre 2026 : l'accueil peut être remonté juste après l'ouverture (chargement du compte) ; l'adresse
-  // étant déjà nettoyée, la cible était perdue et la fenêtre ne s'ouvrait jamais. On la garde 15 s en mémoire.
-  const [cible, setCibleEtat] = useState(() => (cibleMemoire && Date.now() - cibleMemoire.t < 15000 ? cibleMemoire.c : null));
+  // étant déjà nettoyée, la cible était perdue et la fenêtre ne s'ouvrait jamais. On la garde 8 s en mémoire,
+  // et on l'oublie dès que la fenêtre s'affiche (sinon elle revenait en repassant par l'accueil).
+  const [cible, setCibleEtat] = useState(() => (cibleMemoire && Date.now() - cibleMemoire.t < 8000 ? cibleMemoire.c : null));
   const setCible = (c) => { cibleMemoire = c ? { c, t: Date.now() } : null; setCibleEtat(c); };
+  // Quitter l'accueil (autre onglet) oublie aussi la cible : seul un remontage immédiat (< 2 s) la reprend.
+  useEffect(() => {
+    const debut = Date.now();
+    return () => { if (Date.now() - debut > 2000) cibleMemoire = null; };
+  }, []);
   const [fiche, setFiche] = useState(null);
   const [introuvable, setIntrouvable] = useState(false);
 
@@ -56,7 +62,7 @@ export default function CibleNotificationAccueil() {
       .get(cible.id)
       .then((r) => {
         if (!actif) return;
-        if (!r) { setIntrouvable(true); return; }
+        if (!r) { cibleMemoire = null; setIntrouvable(true); return; }
         // Contenu publié (paroles, verset, chanson, vidéo, article…) : on va directement sur le contenu.
         if (cible.collection === "Content") {
           const route = routeContenu(r);
@@ -66,6 +72,7 @@ export default function CibleNotificationAccueil() {
             return;
           }
         }
+        cibleMemoire = null;
         setFiche(r);
       })
       .catch(() => { if (actif) setIntrouvable(true); });
