@@ -127,7 +127,13 @@ export default function BibleDictionary({ onBack }) {
                 empty={showFavorites ? "Aucun mot favori pour le moment." : "Aucun mot trouvé."}
               />
             ) : (
-              <DictionaryLetterGrid available={letters} onPick={goLetter} />
+              <>
+                <DictionaryLetterGrid available={letters} onPick={goLetter} />
+                {/* 1.4.8 : la source, demandée protestante : tous les articles viennent du Westphal. */}
+                <p className="mx-auto mt-5 max-w-md px-4 text-center text-xs leading-relaxed text-white/60">
+                  Dictionnaire encyclopédique de la Bible, Alexandre Westphal (pasteur), éditions protestantes « Je Sers ».
+                </p>
+              </>
             )}
           </motion.div>
         </AnimatePresence>

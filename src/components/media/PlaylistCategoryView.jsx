@@ -30,7 +30,8 @@ import BadgeAudience from "@/components/media/BadgeAudience";
 import { useBackHandler } from "@/hooks/useBackHandler";
 
 // Entité d'où vient la description d'un titre (champ « Description » de l'admin), par section.
-const ENTITE_DESCRIPTION = { films: "Video", enfants: "VideoEnfant", sermons: "Sermon" };
+// 1.4.8 : aussi la musique (champ MusicTrack.description ajouté par la migration 1.4.8).
+const ENTITE_DESCRIPTION = { music: "MusicTrack", films: "Video", enfants: "VideoEnfant", sermons: "Sermon" };
 
 /** Compteur discret (écoutes ou vues) d'un titre : PlaylistTrack.listen_count, mis à jour pendant la session. */
 function CompteurPiste({ piste, unite, Icone }) {

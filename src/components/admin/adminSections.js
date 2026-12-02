@@ -279,6 +279,7 @@ export const SECTIONS = [
       { name: "audience", label: "C'est pour", type: "select", required: true, options: AUDIENCES },
       { name: "title", label: "Titre", type: "text", required: true },
       { name: "artist", label: "Artiste", type: "text" },
+      { name: "description", label: "Description", type: "textarea" }, // 1.4.8 (champ : migration 1.4.8)
       { name: "audio_url", label: "Audio", type: "file", accept: "audio/*", required: true },
     ],
     showPlaylist: true,
