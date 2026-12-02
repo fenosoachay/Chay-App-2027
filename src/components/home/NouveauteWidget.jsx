@@ -17,6 +17,18 @@ const MEDIA_TYPES = [
   "wallpaper"
 ];
 
+// Collections dont la lecture suit « C'est pour » : une ressource réservée n'est pas renvoyée (erreur 404).
+const VERIFIABLES = ["MusicTrack", "Sermon", "Video", "YouTubeVideo", "GalleryImage", "Article", "CoupDeCoeur"];
+async function contenuVisible(c) {
+  try {
+    if (c.resource_id && VERIFIABLES.includes(c.resource_type)) await base44.entities[c.resource_type].get(c.resource_id);
+    if (c.playlist_id) await base44.entities.Playlist.get(c.playlist_id);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 // Panneau (gauche « Préc. » ou droite « Nouv. ») du widget de nouveautés.
 // blink = true (panneau « Nouv. » uniquement) fait clignoter le libellé et son
 // icône pour attirer l'œil sur la nouveauté (voir .blink-label dans index.css).
@@ -68,13 +80,23 @@ export default function NouveauteWidget() {
   const [active, setActive] = useState(null);
 
   useEffect(() => {
+    let actif = true;
     base44.entities.Content
-      .filter({ status: "published" }, "-published_at", 10)
-      .then((list) => {
-        const filtered = Array.isArray(list) ? list.filter((c) => MEDIA_TYPES.includes(c.type)) : [];
-        setItems(filtered);
+      .filter({ status: "published" }, "-published_at", 15)
+      .then(async (list) => {
+        const candidats = Array.isArray(list) ? list.filter((c) => MEDIA_TYPES.includes(c.type)) : [];
+        // 1.4.8 : seulement ce que CE compte peut voir (Utilisateur / Membre / VIP). Le serveur filtre déjà les
+        // nouveautés selon leur « C'est pour » ; on vérifie aussi le contenu et sa playlist (une ancienne nouveauté
+        // d'une playlist devenue réservée restait visible par tous).
+        const visibles = [];
+        for (const c of candidats) {
+          if (visibles.length >= 2) break;
+          if (await contenuVisible(c)) visibles.push(c);
+        }
+        if (actif) setItems(visibles);
       })
-      .catch(() => setItems([]));
+      .catch(() => { if (actif) setItems([]); });
+    return () => { actif = false; };
   }, []);
 
   const open = (c) => {

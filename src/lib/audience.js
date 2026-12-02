@@ -24,3 +24,12 @@ export function peutVoir({ role, niveau } = {}, audience) {
   if (a === "vip") return niveau === "vip";
   return true;
 }
+
+/** 1.4.8 : rang d'une audience (0 Utilisateur, 1 Membre, 2 VIP) ; plus le rang est haut, plus c'est réservé. */
+export const rangAudience = (v) => ({ membre: 1, vip: 2 })[String(v || "")] || 0;
+
+/** Audience minimale d'une sous-playlist : celle de sa playlist parente (jamais plus ouverte). */
+export const audienceMin = (parent) => (["membre", "vip"].includes(parent) ? parent : "tous");
+
+/** La plus réservée de plusieurs audiences (contenu dans une playlist réservée : réservé aussi). */
+export const audiencePlusReservee = (...liste) => liste.reduce((a, b) => (rangAudience(b) > rangAudience(a) ? b : a), "tous");

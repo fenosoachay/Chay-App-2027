@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Heart, Pause, Play } from "lucide-react";
+import { useSearchParams } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { useAudioPlayer } from "@/lib/AudioPlayerContext";
 import { choisirCoupDeCoeur, minutes, pisteDe, titreDuMois } from "@/lib/coupDeCoeur";
@@ -76,17 +77,43 @@ function BordAnime() {
 
 export default function CoupDeCoeurSection({ refreshKey = 0 }) {
   const [coeur, setCoeur] = useState(null);
+  const [charge, setCharge] = useState(false);
   const { currentTrack, isPlaying, currentTime, duration, play, toggle } = useAudioPlayer();
+  // 1.4.8 : notification du Coup de cœur (?coeur=) : la pastille vient au centre de l'écran et brille en or
+  // (la pastille elle-même, sans badge), puis l'adresse est nettoyée.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const depuisNotif = searchParams.get("coeur");
+  const [brille, setBrille] = useState(false);
+  const sectionRef = useRef(null);
 
   useEffect(() => {
     let vivant = true;
     base44.entities.CoupDeCoeur.filter({ actif: true }, "-debut", 20)
       .then((liste) => { if (vivant) setCoeur(choisirCoupDeCoeur(Array.isArray(liste) ? liste : [])); })
-      .catch(() => { if (vivant) setCoeur(null); });
+      .catch(() => { if (vivant) setCoeur(null); })
+      .finally(() => { if (vivant) setCharge(true); });
     return () => { vivant = false; };
   }, [refreshKey]);
 
   const piste = useMemo(() => (coeur ? pisteDe(coeur) : null), [coeur]);
+
+  useEffect(() => {
+    if (!depuisNotif || !charge) return;
+    const suite = new URLSearchParams(searchParams);
+    suite.delete("coeur");
+    setSearchParams(suite, { replace: true });
+    if (!coeur) return; // plus affiché (ou réservé) : rien à montrer
+    setBrille(true);
+    // Plusieurs fois : les sections au-dessus (verset, réunion…) finissent de charger et poussent la pastille.
+    const viser = () => sectionRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    [0, 700, 1600].forEach((ms) => setTimeout(viser, ms));
+  }, [depuisNotif, charge]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!brille) return undefined;
+    const t = setTimeout(() => setBrille(false), 7000);
+    return () => clearTimeout(t);
+  }, [brille]);
+
   if (!coeur || !piste) return null;
 
   const actuel = currentTrack?.id === piste.id;
@@ -105,8 +132,8 @@ export default function CoupDeCoeurSection({ refreshKey = 0 }) {
   // qui se remplit au fil du chant ; petites barres qui dansent pendant l'écoute ; les deux lignes (rose et bleue)
   // courent toujours autour. Mode clair : pastille claire, lignes plus soutenues (bien visibles sur fond clair).
   return (
-    <section className="mt-6" aria-label={titreDuMois()}>
-      <div className="chay-coeur chay-ilot relative flex items-center gap-3.5 rounded-full py-3 pl-3 pr-5">
+    <section ref={sectionRef} className="mt-6" aria-label={titreDuMois()}>
+      <div className={`chay-coeur chay-ilot relative flex items-center gap-3.5 rounded-full py-3 pl-3 pr-5 ${brille ? "chay-brille" : ""}`}>
         <BordAnime />
         <button
           type="button"

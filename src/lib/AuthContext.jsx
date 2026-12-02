@@ -6,6 +6,7 @@ import { appParams } from '@/lib/app-params';
 import { readLocalSession, saveLocalSession, clearLocalSession } from '@/lib/localSession';
 import { decisionApresEchec, decisionHorsLigne, doitVerifierAuRetour, etatInitial } from '@/lib/sessionPolicy';
 import { desactiverAvantDeconnexion } from '@/lib/deviceTokenSync';
+import { arreterToutesLectures } from '@/lib/arretLectures';
 
 // Jeton lu au moment voulu (et non figé au chargement du module : après une connexion dans la même
 // session, appParams.token ne le connaît pas).
@@ -263,6 +264,8 @@ export const AuthProvider = ({ children }) => {
   // Déconnexion explicite : on vide la session locale, puis on revient à
   // l'accueil invité ("/"), jamais vers /login.
   const logout = (shouldRedirect = true) => {
+    // 1.4.8 : la musique (et la radio, les vidéos) s'arrête tout de suite, aussi le lecteur Android.
+    arreterToutesLectures();
     // 1.3.43 : cet appareil ne reçoit plus les notifications du compte qui se déconnecte (fait AVANT de quitter
     // la session, sinon le serveur refuse). 2,5 s au plus, puis la déconnexion continue quoi qu'il arrive.
     // Déconnexion forcée (session déjà invalide) : tout de suite, comme avant.

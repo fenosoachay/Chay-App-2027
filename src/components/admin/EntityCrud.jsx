@@ -944,7 +944,8 @@ export default function EntityCrud({
         }}
         category={CATEGORIE_PLAYLIST[entity] || "other"}
         playlist={editingPlaylist}
-        parent={parentPourCreation}
+        // Modification d'une sous-playlist : sa playlist parente (pour « C'est pour », jamais plus ouverte qu'elle).
+        parent={parentPourCreation || (editingPlaylist?.parent_id ? playlists.find((p) => p.id === editingPlaylist.parent_id) || null : null)}
       />
     </div>
   );

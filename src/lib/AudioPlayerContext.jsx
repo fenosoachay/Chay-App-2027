@@ -16,6 +16,7 @@ import {
 } from "@/lib/androidExoPlayer";
 import { doitFondre, useNonStop } from "@/lib/nonStop";
 import { cleFile, reordonnerFile } from "@/lib/fileLecture";
+import { EVENEMENT_ARRET } from "@/lib/arretLectures";
 
 // Valeur par défaut : après une mise à jour de l'app, un composant peut être
 // évalué avant que le fournisseur soit monté (ou avec un module de contexte
@@ -421,6 +422,14 @@ export function AudioPlayerProvider({ children }) {
     return optimisticSeek(t);
   };
 
+  // 1.4.8 : déconnexion : tout s'arrête (arretLectures.js).
+  const stopRef = useRef(null);
+  useEffect(() => {
+    const arreter = () => stopRef.current?.();
+    window.addEventListener(EVENEMENT_ARRET, arreter);
+    return () => window.removeEventListener(EVENEMENT_ARRET, arreter);
+  }, []);
+
   const stop = () => {
     annulerFondu();
     const audio = audioRef.current;
@@ -443,6 +452,7 @@ export function AudioPlayerProvider({ children }) {
     setCurrentTime(0);
     setDuration(0);
   };
+  stopRef.current = stop;
 
   const toggleShuffle = useCallback(() => {
     setShuffle((s) => {

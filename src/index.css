@@ -599,6 +599,8 @@ html[data-police-grande] .flex:not(.flex-col):not([data-barre-icones]) > .flex-1
 :root:not(.dark) .chay-ilot-piste { stroke: rgba(90, 60, 160, .14); }
 :root:not(.dark) .chay-ilot-etiquette { color: #C2185B; }
 :root:not(.dark) .chay-ilot-artiste, :root:not(.dark) .chay-ilot-temps { color: rgba(29, 20, 51, .6); }
+/* 1.4.8 : Coup de cœur ouvert depuis sa notification : lueur or (comme .chay-brille), aussi en mode clair. */
+.chay-ilot.chay-brille, :root:not(.dark) .chay-ilot.chay-brille { box-shadow: 0 0 0 1px rgba(255, 184, 0, .45), 0 0 30px 6px rgba(255, 184, 0, .45), 0 0 60px 14px rgba(255, 140, 0, .2); }
 
 /* Décembre 2026 : bouton « En lecture » (AutoOpenAudioPlayer.jsx) : rouvre le lecteur à tout moment. */
 .chay-en-lecture { background: linear-gradient(135deg, #4A6CFE, #8A56E2 55%, #FF52B4); box-shadow: 0 10px 26px rgba(138, 86, 226, .45); }

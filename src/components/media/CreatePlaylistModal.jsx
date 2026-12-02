@@ -19,6 +19,7 @@ import ImageCrop from "@/components/media/ImageCrop";
 import PlaylistCover from "@/components/media/PlaylistCover";
 import { isValidPlaylistImageUrl } from "@/lib/playlist";
 import { AFFICHAGES, affichageDe } from "@/lib/affichagePlaylist";
+import { AUDIENCES, audienceMin, rangAudience } from "@/lib/audience";
 
 export default function CreatePlaylistModal({
   open,
@@ -35,6 +36,9 @@ export default function CreatePlaylistModal({
   // Vidéos des enfants (1.3.26) : mêmes choix que la section Vidéo.
   const estVideo = ["films", "enfants"].includes(playlist?.category || category);
   const [affichage, setAffichage] = useState("");
+  // 1.4.8 : « C'est pour » (Utilisateur / Membre / VIP). Une sous-playlist n'est jamais plus ouverte que sa playlist.
+  const [audience, setAudience] = useState("tous");
+  const minimum = audienceMin(parent?.audience);
   const [coverUrl, setCoverUrl] = useState(null);
   const [rawFile, setRawFile] = useState(null);
   const [uploading, setUploading] = useState(false);
@@ -50,6 +54,7 @@ export default function CreatePlaylistModal({
       setName(playlist?.name || "");
       setDescription(playlist?.description || "");
       setAffichage(playlist ? affichageDe(playlist) : "");
+      setAudience(playlist?.audience || parent?.audience || "tous");
       setCoverUrl(playlist?.cover_url || null);
       setRawFile(null);
       setUploading(false);
@@ -114,6 +119,7 @@ export default function CreatePlaylistModal({
         // Sous-playlist : rattachée à sa playlist (la modification garde le rattachement existant).
         parent_id: playlist ? playlist.parent_id || "" : parent?.id || "",
         ...(estVideo ? { affichage } : {}),
+        audience: rangAudience(audience) < rangAudience(minimum) ? minimum : audience,
       };
       const playlistId = playlist?.id || pendingPlaylistIdRef.current;
       let savedPlaylist;
@@ -275,6 +281,34 @@ export default function CreatePlaylistModal({
               rows={2}
               placeholder="Quelques mots…"
             />
+          </div>
+
+          <div className="space-y-2">
+            <Label>C'est pour</Label>
+            <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="C'est pour">
+              {AUDIENCES.map((a) => {
+                const interdit = rangAudience(a.value) < rangAudience(minimum);
+                return (
+                  <button
+                    key={a.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={audience === a.value}
+                    disabled={interdit}
+                    onClick={() => setAudience(a.value)}
+                    className={`rounded-full border-2 px-3 py-2 text-sm font-bold transition disabled:opacity-35 ${audience === a.value ? "border-primary bg-primary/10 text-primary" : "border-border"}`}
+                  >
+                    {a.label}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="text-[0.8125rem] text-foreground/60">
+              {audience === "vip" ? "Seuls les VIP (et les admins) voient cette playlist."
+                : audience === "membre" ? "Les membres et les VIP voient cette playlist."
+                : "Tous les comptes inscrits voient cette playlist."}
+              {rangAudience(minimum) > 0 && ` La playlist parente est réservée (${AUDIENCES.find((a) => a.value === minimum)?.label}) : la sous-playlist l'est au moins autant.`}
+            </p>
           </div>
 
           {estVideo && (

@@ -6,6 +6,7 @@ import React, {
   useState,
 } from "react";
 import { RADIO_URL, RADIO_LOGO } from "@/lib/mediaConstants";
+import { EVENEMENT_ARRET } from "@/lib/arretLectures";
 import { getPublicOrigin } from "@/lib/publicOrigin";
 import { isRadioMseSupported, startRadioStream } from "@/lib/radioMse";
 import { MEDIA_PLAYER_BUFFERING_POLICY, useMediaPlayerState } from "@/hooks/useMediaPlayerState";
@@ -204,6 +205,15 @@ export function RadioPlayerProvider({ children }) {
   };
 
   const toggle = () => (isPlaying || isLoading || preparing ? stop() : play());
+
+  // 1.4.8 : déconnexion : la radio s'arrête aussi (arretLectures.js).
+  const stopRadioRef = useRef(null);
+  stopRadioRef.current = stop;
+  useEffect(() => {
+    const arreter = () => stopRadioRef.current?.();
+    window.addEventListener(EVENEMENT_ARRET, arreter);
+    return () => window.removeEventListener(EVENEMENT_ARRET, arreter);
+  }, []);
 
   const setVolume = (v) => {
     const c = Math.min(1, Math.max(0, v));

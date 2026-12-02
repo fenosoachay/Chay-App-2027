@@ -24,6 +24,7 @@ export function routeContenu(c) {
   if (id && type === "Paroles") return `/media?cat=paroles&parole=${q(id)}`;
   if (id && type === "Verset") return `/media?cat=verset&verset=${q(id)}`;
   if (id && type === "Announcement") return `/?annonce=${q(id)}`;
+  if (id && type === "CoupDeCoeur") return `/?coeur=${q(id)}`; // 1.4.8 : accueil › Coup de cœur, qui brille
   return c.id ? `/?contenu=${q(c.id)}` : "/media";
 }
 

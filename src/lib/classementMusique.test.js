@@ -43,3 +43,12 @@ test("rangées de 5 jusqu'à épuisement, et écoutes lisibles", () => {
   assert.equal(texteEcoutes(0), "0 écoute");
   assert.match(texteEcoutes(1520), /^1\s520 écoutes$/);
 });
+
+test("1.4.8 : les titres d'une sous-playlist dont la playlist parente est réservée (absente) ne sont pas classés", () => {
+  const pls = [{ id: "s1", parent_id: "vip1", category: "music" }, { id: "p2", category: "music" }];
+  const pistes = [
+    { playlist_id: "s1", track_id: "t1", audio_url: "a", listen_count: 50, title: "Caché" },
+    { playlist_id: "p2", track_id: "t2", audio_url: "b", listen_count: 3, title: "Visible" },
+  ];
+  assert.deepEqual(classerMusiques(pls, pistes).map((t) => t.track_id), ["t2"]);
+});

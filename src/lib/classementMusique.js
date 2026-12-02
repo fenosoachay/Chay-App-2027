@@ -8,7 +8,11 @@ const nombre = (v) => Math.max(0, Math.floor(Number(v) || 0));
 
 /** Titres de Musique classés : [{ ...ligne PlaylistTrack, ecoutes, rang }] (un titre présent dans plusieurs playlists une seule fois). */
 export function classerMusiques(playlists, playlistTracks) {
-  const pls = (Array.isArray(playlists) ? playlists : []).filter((p) => p && categorieDe(p) === "music");
+  const toutes = (Array.isArray(playlists) ? playlists : []).filter((p) => p && categorieDe(p) === "music");
+  // 1.4.8 : une sous-playlist dont la playlist parente n'est pas visible pour ce compte (réservée) ne compte pas.
+  const visibles = new Set(toutes.map((p) => p.id));
+  const accessible = (p, n = 0) => !p.parent_id || (n < 6 && visibles.has(p.parent_id) && accessible(toutes.find((q) => q.id === p.parent_id), n + 1));
+  const pls = toutes.filter((p) => accessible(p));
   const ids = new Set(pls.map((p) => p.id));
   const pochettes = new Map(pls.map((p) => [p.id, p.cover_url || ""]));
   const parTitre = new Map();
