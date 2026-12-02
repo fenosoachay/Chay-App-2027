@@ -101,7 +101,7 @@ export default function NotificationBanner() {
 
   if (!banner) return null;
   return (
-    <div className="fixed top-3 left-1/2 -translate-x-1/2 z-[60] w-[92%] max-w-md">
+    <div className="fixed left-1/2 -translate-x-1/2 z-[60] w-[92%] max-w-md" style={{ top: "calc(var(--sa-top, 0px) + 0.75rem)" }}>
       <button
         onClick={open}
         className="w-full text-left rounded-2xl border border-border bg-card/95 backdrop-blur shadow-lg p-3 flex items-center gap-3 animate-float-in"

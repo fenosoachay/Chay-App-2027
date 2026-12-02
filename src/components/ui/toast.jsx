@@ -6,13 +6,23 @@ import { cn } from "@/lib/utils";
 
 const ToastProvider = ToastPrimitives.Provider;
 
-const ToastViewport = React.forwardRef(({ className, ...props }, ref) => (
+// Décembre 2026 : les bandeaux (toasts) restent DANS l'appli : rien sous l'heure et les icônes d'Android en haut,
+// ni sous la barre des boutons en bas (marges système --sa-*, comme le reste de l'appli).
+const MARGES_TOAST = {
+  paddingTop: "calc(var(--sa-top, 0px) + 1rem)",
+  paddingBottom: "calc(var(--sa-bottom, 0px) + 1rem)",
+  paddingLeft: "calc(var(--sa-left, 0px) + 1rem)",
+  paddingRight: "calc(var(--sa-right, 0px) + 1rem)",
+};
+
+const ToastViewport = React.forwardRef(({ className, style, ...props }, ref) => (
   <ToastPrimitives.Viewport
     ref={ref}
     className={cn(
       "fixed top-0 z-[100] flex max-h-screen w-full flex-col-reverse p-4 sm:bottom-0 sm:right-0 sm:top-auto sm:flex-col md:max-w-[420px]",
       className
     )}
+    style={{ ...MARGES_TOAST, ...style }}
     {...props}
   />
 ));
