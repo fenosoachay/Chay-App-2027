@@ -24,6 +24,7 @@ import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { JEUX, grouperJeux } from "@/lib/jeuxCategories";
 import ScoreBoard from "@/components/jeux/ScoreBoard";
+import IconeDavid from "@/components/jeux/IconeDavid";
 import BoutonSon from "@/components/BoutonSon";
 import EauxProfondes from "@/components/jeux/EauxProfondes";
 import BarreJeux, { PhraseBrillante, TEINTES } from "@/components/jeux/BarreJeux";
@@ -39,6 +40,7 @@ const APPARENCE = {
   enigmes: { icon: KeyRound, tone: "from-[#3EC28F] to-[#4A6CFE]" },
   ouvastu: { icon: Signpost, tone: "from-[#FF8A3D] to-[#FF4D2D]" },
   fronde: { icon: Target, tone: "from-[#7cc6ff] to-[#4A6CFE]" },
+  david: { icon: IconeDavid, tone: "from-[#4B2A7B] to-[#D4A72C]", grande: true }, // 1.4.8 : tête de David couronnée
 };
 const GAMES = JEUX.map((j) => ({ ...j, ...APPARENCE[j.id], live: true }));
 

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Lock, Search, Smartphone, Unlock } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 import ArticleCard from "@/components/media/ArticleCard";
@@ -23,6 +23,7 @@ import { appliquerOrdre, cleGalerie } from "@/lib/ordreMedia";
 import { enregistrerOrdreMedia, useOrdresMedia } from "@/hooks/useOrdreMedia";
 import { useToast } from "@/components/ui/use-toast";
 import BlocOrdonnable from "@/components/media/BlocOrdonnable";
+import { faireBrillerEcran } from "@/lib/ecranBrille";
 
 const TITLES = {
   radio: "Radio",
@@ -173,7 +174,7 @@ function GalerieSousPlaylist({ images, targetImageId, clearTarget, onItemUpdated
   useEffect(() => {
     if (!targetImageId) return;
     const i = images.findIndex((g) => g.id === targetImageId);
-    if (i >= 0) setIdx(i);
+    if (i >= 0) { setIdx(i); faireBrillerEcran(); } // 1.4.8 : photo ouverte depuis une notification
   }, [targetImageId, images]);
   return (
     <>
@@ -222,6 +223,7 @@ export default function MediaCategory({
   });
   const targetVideoId = searchParams.get("video");
   const targetImageId = searchParams.get("image");
+  const photoBrillee = useRef(null);
   const [ytSection, setYtSection] = useState(null);
   const [gallerySection, setGallerySection] = useState(null);
   const [galleryIdx, setGalleryIdx] = useState(null);
@@ -321,6 +323,8 @@ export default function MediaCategory({
       return;
     }
 
+    // 1.4.8 : photo ouverte depuis une notification : le tour de l'écran clignote en or (une fois par photo).
+    if (photoBrillee.current !== targetImageId) { photoBrillee.current = targetImageId; faireBrillerEcran(); }
     const section = normalizeSection(target.category);
     if (section) {
       // Même ordre que l'affichage (ordre de l'admin) : l'indice ouvert est celui de la photo visée.

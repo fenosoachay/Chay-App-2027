@@ -31,7 +31,7 @@ function Affiche({ v, cible, chargement, onOuvrir, refNoeud }) {
     >
       <span
         className={`relative block aspect-[2/3] overflow-hidden rounded-xl bg-black ring-offset-2 ring-offset-background group-focus-visible:ring-2 group-focus-visible:ring-primary ${
-          cible ? "ring-2 ring-primary" : ""
+          cible ? "chay-brille-tuile" : "" // 1.4.8 : film visé par une notification : clignote en or
         }`}
       >
         {v.cover_url ? (

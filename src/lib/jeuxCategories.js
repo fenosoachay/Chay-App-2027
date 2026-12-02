@@ -15,6 +15,7 @@ export const JEUX = [
   { id: "enigmes", name: "Énigmes", path: "/enigmes", slotDefaut: "game" }, // 1.3.32
   { id: "ouvastu", name: "Où vas-tu ?", path: "/ou-vas-tu", slotDefaut: "game" }, // 1.3.32
   { id: "fronde", name: "Chay Fronde", path: "/chay-fronde", slotDefaut: "playmobile" }, // 1.3.32
+  { id: "david", name: "La vie de David", path: "/vie-de-david", slotDefaut: "game" }, // 1.4.8
 ];
 
 // 1.3.43 : noms en français. Les anciens noms de départ (« Chay Game », « Chay PlayMobile ») encore enregistrés

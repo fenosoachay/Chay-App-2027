@@ -43,6 +43,7 @@ const Games = lazy(() => import("@/pages/Games"));
 const EmojisGame = lazy(() => import("@/components/games/EmojisGame"));
 const MotsCroises = lazy(() => import("@/pages/MotsCroises"));
 const Enigmes = lazy(() => import("@/pages/Enigmes"));
+const VieDeDavid = lazy(() => import("@/pages/VieDeDavid")); // 1.4.8
 const OuVasTu = lazy(() => import("@/pages/OuVasTu"));
 const ChayFronde = lazy(() => import("@/pages/ChayFronde"));
 const Quiz = lazy(() => import("@/pages/Quiz"));
@@ -68,6 +69,7 @@ const Messages = lazy(() => import("@/pages/Messages"));
 import AppLoader from '@/components/AppLoader';
 import ErrorBoundary from '@/components/ErrorBoundary';
 import { AudioPlayerProvider } from '@/lib/AudioPlayerContext';
+import EcranBrille from '@/components/EcranBrille';
 import { RadioPlayerProvider } from '@/lib/RadioContext';
 import { SplashScreen as CapacitorSplashScreen } from '@capacitor/splash-screen';
 import { CapacitorBackHandler } from './components/CapacitorBackHandler';
@@ -138,6 +140,7 @@ const AuthenticatedApp = () => {
           <Route path="/personality-quiz" element={<Navigate to="/games" replace />} />
           <Route path="/mots-croises" element={<MotsCroises />} />
           <Route path="/enigmes" element={<Enigmes />} />
+          <Route path="/vie-de-david" element={<VieDeDavid />} />
           <Route path="/ou-vas-tu" element={<OuVasTu />} />
           <Route path="/chay-fronde" element={<ChayFronde />} />
           {/* 1.3.29 : Brique est un jeu de Chay Enfants. */}
@@ -211,6 +214,8 @@ function App() {
 
   return (
     <AuthProvider>
+      {/* 1.4.8 : contenu plein écran ouvert depuis une notification : tour de l'écran en or. */}
+      <EcranBrille />
       <PreferencesProvider>
       <QueryClientProvider client={queryClientInstance}>
         <NetworkProvider>

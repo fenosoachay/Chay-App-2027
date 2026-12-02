@@ -3,6 +3,7 @@ import { Play } from "lucide-react";
 import DefilementVertical from "@/components/media/DefilementVertical";
 import BadgeAudience from "@/components/media/BadgeAudience";
 import { IMAGE_ATTENTE } from "@/lib/attenteMedia";
+import { faireBrillerEcran } from "@/lib/ecranBrille";
 
 // Playlist « Drôle » (section Vidéo) : toutes les vidéos d'abord, en grille de vignettes verticales 9:16 ;
 // toucher une vidéo l'ouvre en plein écran façon TikTok, et on fait défiler jusqu'à la dernière.
@@ -32,7 +33,7 @@ export default function VideosVerticales({ pistes, descriptions, titre, cibleId 
   useEffect(() => {
     if (!cibleId || cibleOuverte.current) return;
     const i = items.findIndex((v) => v.track_id === cibleId);
-    if (i >= 0) { cibleOuverte.current = true; setDepart(i); }
+    if (i >= 0) { cibleOuverte.current = true; setDepart(i); faireBrillerEcran(); }
   }, [cibleId, items]);
 
   if (!items.length) {

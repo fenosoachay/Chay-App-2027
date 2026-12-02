@@ -14,6 +14,7 @@ import { applySavedOrder, shuffleArray } from "@/lib/youtubePrefs";
 import { appliquerOrdre, cleYoutube } from "@/lib/ordreMedia";
 import { enregistrerOrdreMedia, useOrdresMedia } from "@/hooks/useOrdreMedia";
 import { useToast } from "@/components/ui/use-toast";
+import { faireBrillerEcran } from "@/lib/ecranBrille";
 
 const SECTION_LABELS = { culte: "Culte", louange: "Louange", celebration: "Célébration" };
 
@@ -256,7 +257,7 @@ export default function YouTubeCategoryView({ section, youtube = [], targetVideo
   useEffect(() => {
     if (!targetVideoId) return;
     const targetIndex = queueItems.findIndex((video) => video.id === targetVideoId);
-    if (targetIndex >= 0) startVideoAt(targetIndex);
+    if (targetIndex >= 0) { startVideoAt(targetIndex); faireBrillerEcran(); }
     else setPlayingId(null);
   }, [targetVideoId]); // eslint-disable-line react-hooks/exhaustive-deps
 

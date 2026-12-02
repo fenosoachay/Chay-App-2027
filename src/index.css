@@ -635,6 +635,20 @@ html[data-police-grande] .flex:not(.flex-col):not([data-barre-icones]) > .flex-1
 .chay-badge-notif { color: #1a1200; background: linear-gradient(135deg, #FFD24D, #FFB800); box-shadow: 0 0 18px 2px rgba(255, 184, 0, .6); animation: chay-badge-clignote .25s ease-in-out 12 alternate; }
 @keyframes chay-badge-clignote { from { opacity: 1; box-shadow: 0 0 22px 4px rgba(255, 184, 0, .85); } to { opacity: .3; box-shadow: 0 0 0 0 rgba(255, 184, 0, 0); } }
 .chay-brille-ligne { animation: chay-or-ligne 5s ease-out 1 both; }
+/* 1.4.8 : vignette visée (affiche de film, photo…) : clignote en or puis s'efface ; tour de l'écran pour un contenu
+   ouvert en plein écran (EcranBrille.jsx). */
+.chay-brille-tuile { animation: chay-or-tuile 5s ease-out 1 both; }
+@keyframes chay-or-tuile {
+  0%, 10%, 20%, 30%, 40%, 50%, 65% { box-shadow: 0 0 0 3px #FFB800, 0 0 26px 6px rgba(255, 184, 0, .6); }
+  5%, 15%, 25%, 35%, 45% { box-shadow: 0 0 0 3px rgba(255, 184, 0, .2), 0 0 0 0 rgba(255, 184, 0, 0); }
+  100% { box-shadow: 0 0 0 3px rgba(255, 184, 0, 0), 0 0 26px 6px rgba(255, 184, 0, 0); }
+}
+.chay-ecran-brille { animation: chay-or-ecran 4s ease-out 1 both; }
+@keyframes chay-or-ecran {
+  0%, 8%, 16%, 24%, 32%, 40%, 55% { box-shadow: inset 0 0 0 4px #FFB800, inset 0 0 40px 10px rgba(255, 184, 0, .55); }
+  4%, 12%, 20%, 28%, 36% { box-shadow: inset 0 0 0 4px rgba(255, 184, 0, .15), inset 0 0 0 0 rgba(255, 184, 0, 0); }
+  100% { box-shadow: inset 0 0 0 4px rgba(255, 184, 0, 0), inset 0 0 40px 10px rgba(255, 184, 0, 0); }
+}
 @keyframes chay-or-ligne {
   0%, 10%, 20%, 30%, 40%, 50%, 65% { box-shadow: inset 0 0 0 2px #FFB800, 0 0 24px 4px rgba(255, 184, 0, .55); }
   5%, 15%, 25%, 35%, 45% { box-shadow: inset 0 0 0 2px rgba(255, 184, 0, .15), 0 0 0 0 rgba(255, 184, 0, 0); }
@@ -645,3 +659,10 @@ html[data-police-grande] .flex:not(.flex-col):not([data-barre-icones]) > .flex-1
 .chay-direct-banniere { background: linear-gradient(110deg, #e0213a, #ff4d6d 55%, #ff52b4); }
 .chay-direct-point::after { content: ""; position: absolute; inset: -4px; border-radius: 9999px; border: 2px solid #fff; animation: chay-direct-pulse 1.6s ease-out infinite; }
 @keyframes chay-direct-pulse { from { transform: scale(.6); opacity: 1; } to { transform: scale(1.8); opacity: 0; } }
+
+/* 1.4.8 : La vie de David (VieDeDavid.jsx). Le chapitre à jouer et le défi final « respirent » en or, et l'arbre
+   restauré rayonne ; joué aussi avec « moins d'animations » (demande : les animations restent partout). */
+.chay-david-pouls { animation: chay-david-pouls 2.2s ease-in-out infinite; }
+@keyframes chay-david-pouls { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 210, 77, .55); } 50% { box-shadow: 0 0 0 7px rgba(255, 210, 77, 0); } }
+.chay-david-lueur { animation: chay-david-lueur 2.8s ease-in-out infinite; }
+@keyframes chay-david-lueur { 0%, 100% { filter: drop-shadow(0 0 10px rgba(255, 210, 77, .35)); } 50% { filter: drop-shadow(0 0 28px rgba(255, 210, 77, .75)); } }

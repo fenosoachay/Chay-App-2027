@@ -51,6 +51,11 @@ test("score board 1.3.26 : le Puzzle est un jeu d'enfant (sauf ancienne app sans
   assert.ok(sc.JEUX.adulte.includes("enigmes")); // 1.3.32
   assert.equal(sc.pointsClient("enigmes", { enigme: 1, niveau: 1, etoiles: 3 }), 25);
   assert.equal(sc.pointsClient("enigmes", { enigme: 9, niveau: 1, etoiles: 3 }), 0);
+  assert.ok(sc.JEUX.adulte.includes("david")); // 1.4.8
+  assert.equal(sc.pointsClient("david", { etape: 2, chapitre: 3, bonnes: 8 }), 80);
+  assert.equal(sc.pointsClient("david", { etape: 1, chapitre: 3, bonnes: 6 }), 0);
+  assert.equal(sc.pointsClient("david", { etape: 4, bonnes: 18 }), 360);
+  assert.equal(sc.pointsClient("david", { etape: 3, chapitre: 11, bonnes: 9 }), 0);
   assert.equal(sc.pointsClient("ouvastu", { fin: "magasin-2" }), 20);
   assert.equal(sc.pointsClient("ouvastu", { fin: "<script>" }), 0);
   assert.equal(sc.pointsClient("fronde", { niveau: 20, etoiles: 3 }), 75);

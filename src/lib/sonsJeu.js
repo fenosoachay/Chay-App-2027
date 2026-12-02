@@ -61,10 +61,12 @@ const SONS = {
   victoire: (c) => { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => note(c, f, i * 0.1, 0.24, "triangle", 0.16)); },
   // Fin de partie : notes qui descendent.
   fin: (c) => { [523, 440, 349, 262].forEach((f, i) => note(c, f, i * 0.14, 0.25, "sine", 0.15)); },
+  // 1.4.8 (La vie de David) : arpège de harpe, pour un fragment de l'Arbre de vie ou le certificat.
+  harpe: (c) => { [294, 370, 440, 587, 740, 880, 1175].forEach((f, i) => note(c, f, i * 0.07, 0.9, "triangle", 0.11)); },
 };
-const VIBRATIONS = { pose: 12, refus: [20, 40, 20], ligne: 35, record: [30, 50, 30], fin: 80, clic: 0, bon: 15, faux: [25, 40, 25], victoire: [40, 60, 40] };
+const VIBRATIONS = { pose: 12, refus: [20, 40, 20], ligne: 35, record: [30, 50, 30], fin: 80, clic: 0, bon: 15, faux: [25, 40, 25], victoire: [40, 60, 40], harpe: [20, 30, 20, 30, 40] };
 
-/** Joue un son (pose, refus, ligne, record, fin, clic, bon, faux, victoire) et la vibration qui va avec. */
+/** Joue un son (pose, refus, ligne, record, fin, clic, bon, faux, victoire, harpe) et la vibration qui va avec. */
 export function jouerSon(nom, n = 1) {
   if (!sonsActifs()) return;
   vibrer(VIBRATIONS[nom] || 0);

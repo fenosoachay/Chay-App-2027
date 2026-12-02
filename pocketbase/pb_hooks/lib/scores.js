@@ -7,10 +7,10 @@
 //  - général (tous les jeux additionnés) ou un seul jeu.
 
 const JEUX = {
-  adulte: ['trivia', 'scramble', 'emoji', 'motscroises', 'enigmes', 'ouvastu', 'fronde'], // 1.3.31 : Mots croisés ; 1.3.32 : Énigmes, Où vas-tu ?, Chay Fronde
+  adulte: ['trivia', 'scramble', 'emoji', 'motscroises', 'enigmes', 'ouvastu', 'fronde', 'david'], // 1.3.31 : Mots croisés ; 1.3.32 : Énigmes, Où vas-tu ?, Chay Fronde
   enfant: ['memory', 'puzzle', 'brique', 'voiture'], // 1.3.29 : Brique ; 1.3.30 : Libère la voiture
 };
-const JEUX_CLIENT = ['emoji', 'brique', 'puzzle', 'memory', 'voiture', 'motscroises', 'enigmes', 'ouvastu', 'fronde']; // scores envoyés par l'app (bornés ici)
+const JEUX_CLIENT = ['emoji', 'brique', 'puzzle', 'memory', 'voiture', 'motscroises', 'enigmes', 'ouvastu', 'fronde', 'david']; // scores envoyés par l'app (bornés ici)
 const MULT = { easy: 1, medium: 2, hard: 3, ultra_hard: 4, facile: 1, moyen: 2, difficile: 3 };
 const PLAFOND = 1000;
 const AVATARS = ['🦁', '🐑', '🕊️', '🐟', '🐘', '🦒', '🐻', '🐰', '🦊', '🐢', '🐝', '🦋', '🐳', '🐧', '🦉', '🐞'];
@@ -57,6 +57,18 @@ function pointsFronde(niveau, etoiles) {
   const e = entier(etoiles);
   return n >= 1 && n <= 60 && e >= 1 && e <= 3 ? (5 + n) * e : 0;
 }
+/**
+ * La vie de David (1.4.8) : chapitre réussi la première fois (étape 1 à 3, chapitre 1 à 10, 7 à 10 bonnes réponses)
+ * -> 5 × étape × bonnes ; défi final réussi (étape 4, 15 à 20 bonnes) -> 20 × bonnes. Même règle : src/lib/jeuDavid.js.
+ */
+function pointsDavid(etape, chapitre, bonnes) {
+  const e = entier(etape);
+  const c = entier(chapitre);
+  const b = entier(bonnes);
+  if (e >= 1 && e <= 3) return c >= 1 && c <= 10 && b >= 7 && b <= 10 ? 5 * e * b : 0;
+  if (e === 4) return b >= 15 && b <= 20 ? 20 * b : 0;
+  return 0;
+}
 /** Libère la voiture (1.3.30) : niveau 1 à 30, 1 à 3 étoiles -> (10 + 2 × niveau) × étoiles. */
 function pointsVoiture(niveau, etoiles) {
   const n = entier(niveau);
@@ -84,6 +96,7 @@ function pointsClient(jeu, b) {
   if (jeu === 'enigmes') return pointsEnigme(d.enigme, d.niveau, d.etoiles);
   if (jeu === 'ouvastu') return pointsOuVasTu(d.fin);
   if (jeu === 'fronde') return pointsFronde(d.niveau, d.etoiles);
+  if (jeu === 'david') return pointsDavid(d.etape, d.chapitre, d.bonnes);
   return 0;
 }
 
@@ -144,6 +157,6 @@ function classer(lignes) {
 
 module.exports = {
   JEUX, JEUX_CLIENT, AVATARS, PLAFOND,
-  pointsQuiz, pointsMemory, pointsBrique, pointsEmoji, pointsPuzzle, pointsVoiture, pointsMotsCroises, pointsEnigme, pointsOuVasTu, pointsFronde, pointsClient,
+  pointsQuiz, pointsMemory, pointsBrique, pointsEmoji, pointsPuzzle, pointsVoiture, pointsMotsCroises, pointsEnigme, pointsOuVasTu, pointsFronde, pointsDavid, pointsClient,
   pseudoValide, avatarValide, espaceDe, debutPeriode, datePb, classer,
 };

@@ -21,6 +21,7 @@ export const JEUX_ADULTES = [
   { id: "enigmes", label: "Énigmes" },
   { id: "ouvastu", label: "Où vas-tu ?" },
   { id: "fronde", label: "Chay Fronde" },
+  { id: "david", label: "La vie de David" }, // 1.4.8
 ];
 // 1.3.26 : le Puzzle est un jeu des enfants (Chay Enfants › Jeux).
 // 1.3.29 : Brique ; 1.3.30 : Libère la voiture.

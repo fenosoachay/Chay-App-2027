@@ -97,7 +97,7 @@ function Bulle({ jeu, taille, onOpen, refEl }) {
       }}
     >
       <span className={`grid h-[52%] w-[52%] place-items-center rounded-full bg-gradient-to-br ${jeu.tone} text-white shadow-[0_0_22px_rgba(255,255,255,0.35)]`}>
-        {jeu.placeholder ? <span className="text-xl" aria-hidden="true">⏳</span> : <Icone className="h-[55%] w-[55%]" aria-hidden="true" />}
+        {jeu.placeholder ? <span className="text-xl" aria-hidden="true">⏳</span> : <Icone className={jeu.grande ? "h-[88%] w-[88%] translate-y-[3%]" : "h-[55%] w-[55%]"} aria-hidden="true" />}
       </span>
       {/* reflet en arc */}
       <span className="pointer-events-none absolute left-[20%] top-[13%] h-[12%] w-[26%] -rotate-[30deg] rounded-full" style={{ background: "radial-gradient(closest-side, rgba(255,255,255,0.85), rgba(255,255,255,0))" }} aria-hidden="true" />
