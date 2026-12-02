@@ -11,6 +11,7 @@ import CompteurVues from "@/components/media/CompteurVues";
 import { ChevronRight, Music } from "lucide-react";
 import TexteRiche from "./TexteRiche";
 import LecteurParole from "./LecteurParole";
+import BadgeNotification from "@/components/BadgeNotification";
 
 
 function Body({ body }) {
@@ -65,6 +66,7 @@ export default function ParolesCard({ texte, variante = "carte" }) {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className={`max-w-2xl max-h-[88vh] overflow-y-auto sm:rounded-3xl ${depuisNotif ? "chay-brille" : ""}`}>
           <div className="pr-7">
+            {depuisNotif && <BadgeNotification className="mb-3" />}
             <DialogHeader className="flex-row items-start gap-3 space-y-0">
               <DialogTitle className="min-w-0 flex-1 font-display text-2xl md:text-3xl font-extrabold leading-[1.15] tracking-normal text-foreground">
                 {texte.title}

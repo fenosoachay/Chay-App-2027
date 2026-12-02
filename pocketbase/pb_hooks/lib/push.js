@@ -157,8 +157,8 @@ function deliverTargets(targetsIn, notification, attempts) {
   }
   const out = {
     // invalid : échecs dus au destinataire (jeton / abonnement périmé…), comptés AUSSI dans failed.
-    fcm: { found: targets.fcm.length, sent: 0, failed: 0, removed: 0, queued: 0, invalid: 0 },
-    web: { found: targets.web.length, sent: 0, failed: 0, removed: 0, queued: 0, invalid: 0 },
+    fcm: { found: targets.fcm.length, sent: 0, failed: 0, removed: 0, queued: 0, invalid: 0, raisons: {} },
+    web: { found: targets.web.length, sent: 0, failed: 0, removed: 0, queued: 0, invalid: 0, raisons: {} },
     fcmError: null,
     webSkipped: null,
     perRef: {},
@@ -185,8 +185,8 @@ function deliverTargets(targetsIn, notification, attempts) {
     const r = callSidecar(cfg, notification, fcm, web);
     if (!r.ok) {
       // Sidecar injoignable : tout est remis en file.
-      for (const t of fcm) { out.fcm.failed++; if (attempts < MAX_ATTEMPTS) { enqueue('fcm', t.ref, notification, attempts, r.reason); out.fcm.queued++; } out.perRef[t.ref] = { ok: false }; }
-      for (const t of web) { out.web.failed++; if (attempts < MAX_ATTEMPTS) { enqueue('web', t.ref, notification, attempts, r.reason); out.web.queued++; } out.perRef[t.ref] = { ok: false }; }
+      for (const t of fcm) { out.fcm.failed++; out.fcm.raisons[r.reason] = (out.fcm.raisons[r.reason] || 0) + 1; if (attempts < MAX_ATTEMPTS) { enqueue('fcm', t.ref, notification, attempts, r.reason); out.fcm.queued++; } out.perRef[t.ref] = { ok: false }; }
+      for (const t of web) { out.web.failed++; out.web.raisons[r.reason] = (out.web.raisons[r.reason] || 0) + 1; if (attempts < MAX_ATTEMPTS) { enqueue('web', t.ref, notification, attempts, r.reason); out.web.queued++; } out.perRef[t.ref] = { ok: false }; }
       out.fcmError = out.fcmError || (fcm.length ? r.reason : null);
       out.webSkipped = out.webSkipped || (web.length ? r.reason : null);
       continue;
@@ -201,8 +201,13 @@ function deliverTargets(targetsIn, notification, attempts) {
         out.perRef[res.ref] = { ok: Boolean(res.ok) };
         if (res.ok) { c.sent++; continue; }
         c.failed++;
+        // Décembre 2026 : raison de chaque échec, renvoyée au bouton « Tester le push » (et au journal).
+        const raison = String(res.classification || 'inconnue').slice(0, 40);
+        c.raisons[raison] = (c.raisons[raison] || 0) + 1;
         if (bilan().isRecipientSideFailure(res)) c.invalid++;
-        if (res.invalid) {
+        // Jeton d'une ANCIENNE installation (autre projet Firebase, APK Base44) : il échouera toujours ; avant,
+        // il restait actif et faisait « 1 envoi Android échoué » à chaque test. Il est supprimé comme un jeton périmé.
+        if (res.invalid || (canal === 'fcm' && raison === 'SENDER_ID_MISMATCH')) {
           if (removeTarget(collection, res.ref)) c.removed++;
         } else if (res.retry && attempts < MAX_ATTEMPTS) {
           enqueue(canal, res.ref, notification, attempts, res.classification);
@@ -241,13 +246,15 @@ function sendToUsers(userIdsIn, notificationIn, label) {
   });
   $app.logger().info('[push] envoi', 'fonction', label || '', 'destinataires', targets.ids.length,
     'android', `${r.fcm.sent}/${r.fcm.found}`, 'navigateur', `${r.web.sent}/${r.web.found}`,
-    'supprimes', r.fcm.removed + r.web.removed, 'en_file', r.fcm.queued + r.web.queued);
+    'supprimes', r.fcm.removed + r.web.removed, 'en_file', r.fcm.queued + r.web.queued,
+    'raisons_android', JSON.stringify(r.fcm.raisons), 'raisons_navigateur', JSON.stringify(r.web.raisons));
   const res = {
     sent: r.fcm.sent,
     failed: r.fcm.failed,
     tokensFound: r.fcm.found,
     invalidDeactivated: r.fcm.removed,
     invalid: r.fcm.invalid,
+    failureReasons: r.fcm.raisons,
     fcmError: r.fcmError,
     firebaseResponses: [],
     webPush: {
@@ -256,6 +263,7 @@ function sendToUsers(userIdsIn, notificationIn, label) {
       subscriptions: r.web.found,
       deactivated: r.web.removed,
       invalid: r.web.invalid,
+      failureReasons: r.web.raisons,
       skipped: r.webSkipped,
       byUser: recipients.map((x) => ({ recipientIndex: x.recipientIndex, attempted: x.web.attempted, succeeded: x.web.succeeded, failed: x.web.failed })),
     },

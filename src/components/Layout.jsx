@@ -131,6 +131,9 @@ export default function Layout() {
       ? location.pathname === path
       : location.pathname === path || location.pathname.startsWith(path + "/");
     if (isActive) return path; // tapping the active tab resets to its root
+    // Décembre 2026 : l'accueil revient toujours à l'accueil simple. Avant, l'adresse d'une notification
+    // (?verset=, ?annonce=) était gardée et sa fenêtre se rouvrait à chaque retour sur l'accueil.
+    if (path === "/") return path;
     if (path === "/media") return path; // Multimédia revient toujours à la grille d'accueil
     if (path === "/messages") return path; // Messages revient toujours à la liste des conversations
     if (path === "/bible") return path; // La Bible revient toujours au menu des modules

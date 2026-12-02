@@ -13,6 +13,7 @@ import ContentDetailDialog from "./ContentDetailDialog";
 import { cibleAccueil, libelleAnnonce, reunionPassee } from "@/lib/cibleAccueil";
 import { toast } from "@/components/ui/use-toast";
 import { routeContenu } from "@/lib/routesNotification";
+import BadgeNotification from "@/components/BadgeNotification";
 
 const dateFr = (v) => {
   if (!v) return "";
@@ -124,6 +125,7 @@ export default function CibleNotificationAccueil() {
     <Dialog open onOpenChange={(v) => !v && fermer()}>
       <DialogContent className="chay-brille w-[calc(100%-1.5rem)] max-w-2xl max-h-[85vh] overflow-y-auto rounded-2xl">
         <DialogHeader>
+          <BadgeNotification className="mx-auto sm:mx-0" />
           <DialogTitle className="text-2xl">{titre}</DialogTitle>
           {sousTitre ? <DialogDescription>{sousTitre}</DialogDescription> : null}
         </DialogHeader>

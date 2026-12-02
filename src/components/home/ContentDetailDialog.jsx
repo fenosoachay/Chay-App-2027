@@ -11,6 +11,7 @@ import {
 import FullImage from "@/components/ui/FullImage";
 import VideoPlayer from "@/components/player/VideoPlayer";
 import ReactMarkdown from "react-markdown";
+import BadgeNotification from "@/components/BadgeNotification";
 
 const TYPE_LABELS = {
   audio: "Audio",
@@ -45,6 +46,7 @@ export default function ContentDetailDialog({ item, open, onOpenChange, brille =
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className={`max-w-2xl max-h-[85vh] overflow-y-auto ${brille ? "chay-brille" : ""}`}>
+        {brille && <BadgeNotification />}
         {/* Image entière, sans recadrage. */}
         <FullImage src={item.thumbnail_url} className="rounded-xl mb-4 bg-muted/40" />
 

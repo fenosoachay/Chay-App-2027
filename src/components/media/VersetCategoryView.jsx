@@ -9,6 +9,7 @@ import { useToast } from "@/components/ui/use-toast";
 import TexteRiche from "./TexteRiche";
 import CompteurVues from "@/components/media/CompteurVues";
 import { useLectureMinimale } from "@/hooks/useCompteurVues";
+import BadgeNotification from "@/components/BadgeNotification";
 
 // Décembre 2026 (style « A · Calendrier ») : la date du culte en page de calendrier (mois, jour, jour de semaine).
 export function partiesDate(value) {
@@ -153,6 +154,7 @@ function VersetCard({ verset }) {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className={`w-[calc(100%-1.5rem)] max-w-2xl max-h-[88vh] overflow-y-auto rounded-3xl ${depuisNotif ? "chay-brille" : ""}`}>
           <DialogTitle className="sr-only">{verset.title}</DialogTitle>
+          {depuisNotif && <BadgeNotification />}
           {date && (
             <p className="flex items-center gap-2 pr-7 font-display text-sm font-extrabold uppercase tracking-wide text-primary">
               <Calendar className="h-4 w-4" /> Culte du {date}

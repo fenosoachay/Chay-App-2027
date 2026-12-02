@@ -13,6 +13,7 @@ import TexteRiche from "@/components/media/TexteRiche";
 import CompteurVues from "@/components/media/CompteurVues";
 import BadgeAudience from "@/components/media/BadgeAudience";
 import { useLectureMinimale } from "@/hooks/useCompteurVues";
+import BadgeNotification from "@/components/BadgeNotification";
 
 
 // Le corps d'article existe sous deux formes :
@@ -98,6 +99,7 @@ export default function ArticleCard({ article }) {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className={`max-w-2xl max-h-[88vh] overflow-y-auto sm:rounded-3xl ${depuisNotif ? "chay-brille" : ""}`}>
           <div className="pr-7">
+            {depuisNotif && <BadgeNotification className="mb-3" />}
             {article.cover_url ? (
               // Image entière (recadrée à l'envoi ou non) : jamais recoupée à l'affichage.
               <FullImage src={article.cover_url} className="rounded-2xl mb-5 bg-muted/40" />

@@ -3,6 +3,21 @@ import { Loader2 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { PUSH_TEST_TARGET } from "@/lib/pushForeground";
 
+// Décembre 2026 : raison des envois échoués, en clair (renvoyée par le serveur : failureReasons).
+const RAISONS = {
+  unregistered_token: "appareil désinstallé ou ancien jeton (supprimé automatiquement)",
+  SENDER_ID_MISMATCH: "ancienne installation de l'application (supprimée automatiquement)",
+  expired_404: "abonnement navigateur expiré (supprimé)",
+  expired_410: "abonnement navigateur expiré (supprimé)",
+  vapid_key_mismatch_403: "abonnement navigateur créé avec une autre clé (supprimé)",
+  transport_error: "réseau indisponible, nouvel essai automatique",
+  sidecar_unreachable: "service d'envoi injoignable, nouvel essai automatique",
+};
+const detailRaisons = (r) => {
+  const liste = Object.entries(r || {}).map(([cle, n]) => `${n} × ${RAISONS[cle] || cle}`);
+  return liste.length ? ` Raison : ${liste.join(" ; ")}.` : "";
+};
+
 export default function PushTestButton({ channel, disabled = false }) {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState("");
@@ -26,7 +41,7 @@ export default function PushTestButton({ channel, disabled = false }) {
       if (channel === "browser") {
         if (data?.webPush?.sent) {
           setResult(`Le serveur a accepté l'envoi vers ${data.webPush.sent} abonnement(s) navigateur.`);
-          if (data.webPush.failed) setError(`${data.webPush.failed} envoi(s) navigateur ont échoué.`);
+          if (data.webPush.failed) setError(`${data.webPush.failed} envoi(s) navigateur ont échoué.${detailRaisons(data.webPush.failureReasons)}`);
         } else if (data?.webPush?.skipped) {
           setError(`Push navigateur indisponible : ${data.webPush.skipped}.`);
         } else if (!data?.webPush?.subscriptions) {
@@ -44,7 +59,7 @@ export default function PushTestButton({ channel, disabled = false }) {
             `Firebase a accepté l'envoi vers ${data.sent} appareil(s) Android. App ouverte, Android n'affiche pas de notification système : ` +
             "un bandeau « Notification de test reçue » doit apparaître dans quelques secondes. S'il n'apparaît pas, ce téléphone n'a pas reçu le push.",
           );
-          if (data.failed) setError(`${data.failed} envoi(s) Android ont échoué.`);
+          if (data.failed) setError(`${data.failed} envoi(s) Android ont échoué.${detailRaisons(data.failureReasons)}`);
         } else {
           setError("Firebase n'a confirmé aucun envoi. Consultez les journaux du serveur.");
         }
