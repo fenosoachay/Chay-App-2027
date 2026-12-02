@@ -29,3 +29,13 @@ export function annonceVisibleMaintenant(date, now = new Date()) {
 
 /** Genre de notification d'une annonce : réunion (type event) ou annonce. */
 export const genreAnnonce = (annonce) => (annonce && annonce.type === "event" ? "reunion" : "annonce");
+
+/**
+ * Décembre 2026 : réunion déjà passée (sa date est avant aujourd'hui) : la notification ne rouvre pas de fenêtre,
+ * un petit message « Cette réunion est terminée » suffit.
+ */
+export function reunionPassee(annonce, now = new Date()) {
+  if (!annonce || annonce.type !== "event") return false;
+  const jour = String(annonce.event_date || annonce.date || "").slice(0, 10);
+  return /^\d{4}-\d{2}-\d{2}$/.test(jour) && jour < aujourdHui(now);
+}

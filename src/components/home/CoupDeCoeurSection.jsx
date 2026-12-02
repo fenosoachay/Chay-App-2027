@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Heart, Pause, Play } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useAudioPlayer } from "@/lib/AudioPlayerContext";
-import { choisirCoupDeCoeur, minutes, onde, pisteDe, titreDuMois } from "@/lib/coupDeCoeur";
+import { choisirCoupDeCoeur, minutes, pisteDe, titreDuMois } from "@/lib/coupDeCoeur";
 
 // 1.4.1 : accueil › « Coup de cœur de ce mois », avant l'Accès rapide (version A, compacte).
 // Lecture dans la carte : grand bouton, onde qui se remplit (toucher l'onde = avancer), temps écoulé / total.
@@ -32,7 +32,8 @@ function BordAnime() {
     // Rayon réel des coins de la carte (il change avec la taille du texte choisie dans l'app) : les lignes suivent
     // exactement l'arrondi, au lieu d'un rayon fixe qui débordait des coins.
     const mesurer = () => {
-      const r = parseFloat(window.getComputedStyle(el).borderTopLeftRadius) || 24;
+      // Pastille (rounded-full : 9999px) : le rayon réel est la moitié de la hauteur (sinon SVG dessine une ellipse).
+      const r = Math.min(parseFloat(window.getComputedStyle(el).borderTopLeftRadius) || 24, el.offsetHeight / 2, el.offsetWidth / 2);
       setTaille((t) => (t && t.l === el.offsetWidth && t.h === el.offsetHeight && t.r === r ? t : { l: el.offsetWidth, h: el.offsetHeight, r }));
     };
     mesurer();
@@ -75,7 +76,7 @@ function BordAnime() {
 
 export default function CoupDeCoeurSection({ refreshKey = 0 }) {
   const [coeur, setCoeur] = useState(null);
-  const { currentTrack, isPlaying, currentTime, duration, play, toggle, seek } = useAudioPlayer();
+  const { currentTrack, isPlaying, currentTime, duration, play, toggle } = useAudioPlayer();
 
   useEffect(() => {
     let vivant = true;
@@ -86,71 +87,71 @@ export default function CoupDeCoeurSection({ refreshKey = 0 }) {
   }, [refreshKey]);
 
   const piste = useMemo(() => (coeur ? pisteDe(coeur) : null), [coeur]);
-  const barres = useMemo(() => onde(coeur?.id), [coeur?.id]);
   if (!coeur || !piste) return null;
 
   const actuel = currentTrack?.id === piste.id;
   const enLecture = actuel && isPlaying;
   const total = actuel && duration > 0 ? duration : 0;
   const progres = total ? Math.min(1, currentTime / total) : 0;
+  const R = 26; // anneau de progression autour du bouton
+  const tour = 2 * Math.PI * R;
 
   const lancer = () => {
     if (actuel) toggle();
     else play(piste);
   };
-  const avancer = (e) => {
-    const r = e.currentTarget.getBoundingClientRect();
-    const ratio = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
-    if (actuel && total) seek(ratio * total);
-    else if (!actuel) play(piste);
-  };
 
+  // Décembre 2026 (choix « D · Îlot ») : une pastille flottante compacte. Le bouton Lecture est entouré d'un anneau
+  // qui se remplit au fil du chant ; petites barres qui dansent pendant l'écoute ; les deux lignes (rose et bleue)
+  // courent toujours autour. Mode clair : pastille claire, lignes plus soutenues (bien visibles sur fond clair).
   return (
-    <section className="chay-coeur relative mt-6 overflow-hidden rounded-[1.5rem] p-4 text-white" aria-label={titreDuMois()}>
-      <BordAnime />
-      <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FF52B4]/15 px-3 py-1 text-[0.75rem] font-extrabold uppercase tracking-wide text-[#FF8FCB]">
-        <Heart className="h-3.5 w-3.5" fill="currentColor" /> {titreDuMois()}
-      </span>
-      {/* Novembre 2026 : plus de pochette (supprimée définitivement) : le titre et l'artiste seuls. */}
-      <div className="mt-3.5">
-        <div className="min-w-0">
-          <p className="font-display text-[1.1875rem] font-extrabold leading-tight line-clamp-2">{coeur.title}</p>
-          {coeur.artist && <p className="mt-1 truncate text-[0.8125rem] text-white/65">{coeur.artist}</p>}
-        </div>
-      </div>
-      <div className="mt-3.5 flex items-center gap-3">
+    <section className="mt-6" aria-label={titreDuMois()}>
+      <div className="chay-coeur chay-ilot relative flex items-center gap-3.5 rounded-full py-3 pl-3 pr-5">
+        <BordAnime />
         <button
           type="button"
           onClick={lancer}
           aria-label={enLecture ? "Mettre en pause" : `Écouter ${coeur.title}`}
-          className="chay-coeur-jouer grid h-14 w-14 shrink-0 place-items-center rounded-full"
+          className="relative grid h-[3.875rem] w-[3.875rem] shrink-0 place-items-center rounded-full"
         >
-          {enLecture ? <Pause className="h-6 w-6" fill="currentColor" /> : <Play className="ml-0.5 h-6 w-6" fill="currentColor" />}
+          <svg viewBox="0 0 62 62" className="absolute inset-0 h-full w-full -rotate-90" aria-hidden="true">
+            <defs>
+              <linearGradient id="chay-ilot-anneau" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stopColor="#4A6CFE" />
+                <stop offset=".5" stopColor="#8A56E2" />
+                <stop offset="1" stopColor="#FF52B4" />
+              </linearGradient>
+            </defs>
+            <circle cx="31" cy="31" r={R} fill="none" strokeWidth="4" className="chay-ilot-piste" />
+            <circle
+              cx="31" cy="31" r={R} fill="none" stroke="url(#chay-ilot-anneau)" strokeWidth="4" strokeLinecap="round"
+              strokeDasharray={`${(tour * progres).toFixed(1)} ${tour.toFixed(1)}`}
+              className="chay-ilot-progres"
+            />
+          </svg>
+          <span className="chay-coeur-jouer grid h-11 w-11 place-items-center rounded-full">
+            {enLecture ? <Pause className="h-5 w-5" fill="currentColor" /> : <Play className="ml-0.5 h-5 w-5" fill="currentColor" />}
+          </span>
         </button>
         <div className="min-w-0 flex-1">
-          <button
-            type="button"
-            onClick={avancer}
-            aria-label="Avancer dans le chant"
-            className="flex h-[2.375rem] w-full items-center justify-between gap-[2.5px]"
-          >
-            {barres.map((h, i) => (
-              <i
-                key={i}
-                className={`min-w-[2px] max-w-[4px] flex-1 rounded-[2px] ${i / barres.length < progres ? "chay-coeur-onde-lue" : "bg-white/20"}`}
-                style={{ height: `${Math.round(h * 100)}%` }}
-              />
-            ))}
-          </button>
-          <div className="mt-1.5 flex justify-between text-[0.75rem] font-semibold text-white/55">
-            <span>{minutes(actuel ? currentTime : 0)}</span>
-            <span>{total ? minutes(total) : ""}</span>
-          </div>
+          <p className="chay-ilot-etiquette flex items-center gap-1 truncate text-[0.75rem] font-extrabold uppercase tracking-wide">
+            <Heart className="h-3 w-3 shrink-0" fill="currentColor" /> {titreDuMois()}
+          </p>
+          <p className="truncate font-display text-[1.1875rem] font-extrabold leading-tight">
+            {coeur.title}
+            {coeur.artist && <span className="chay-ilot-artiste font-body text-[0.8125rem] font-normal"> · {coeur.artist}</span>}
+          </p>
+          <p className="chay-ilot-temps mt-0.5 text-[0.75rem] font-semibold">
+            {actuel ? minutes(currentTime) : "0:00"}{total ? ` / ${minutes(total)}` : ""}
+          </p>
         </div>
+        <span className={`flex h-6 shrink-0 items-end gap-[3px] ${enLecture ? "chay-ilot-danse" : ""}`} aria-hidden="true">
+          {[10, 18, 8, 22, 14, 20, 9].map((h, i) => (
+            <i key={i} className="chay-ilot-barre w-[3px] rounded-[2px]" style={{ height: `${h}px`, animationDelay: `${(i * 0.13).toFixed(2)}s` }} />
+          ))}
+        </span>
       </div>
-      {coeur.mot && (
-        <p className="mt-3 border-l-[3px] border-[#FF52B4] pl-2.5 text-[0.8125rem] italic text-white/75">« {coeur.mot} »</p>
-      )}
+      {coeur.mot && <p className="chay-ilot-mot mt-2 px-4 text-center text-[0.8125rem] italic">« {coeur.mot} »</p>}
     </section>
   );
 }

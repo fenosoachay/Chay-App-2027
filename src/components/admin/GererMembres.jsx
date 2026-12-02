@@ -127,7 +127,7 @@ export default function GererMembres() {
           <div
             key={m.id}
             ref={m.id === cibleId ? noeudCible : undefined}
-            className={`flex flex-wrap items-center gap-3 p-3 ${m.id === cibleId ? "bg-primary/10 chay-brille" : ""}`}
+            className={`flex flex-wrap items-center gap-3 p-3 ${m.id === cibleId ? "bg-primary/10 chay-brille-ligne" : ""}`}
           >
             <button type="button" onClick={() => setFiche(m.id)} className="flex min-w-0 flex-1 items-center gap-3 rounded-xl text-left hover:bg-muted/50" aria-label={`Voir la fiche de ${nomDe(m)}`}>
             {m.photo ? (

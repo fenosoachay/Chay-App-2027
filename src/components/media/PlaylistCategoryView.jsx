@@ -380,7 +380,7 @@ export default function PlaylistCategoryView({
                   }}
                   data-track-id={t.track_id}
                   className={`flex items-center gap-3 rounded-2xl border border-border bg-card p-3 transition-transform duration-150 select-none ${
-                    targetTrackId === t.track_id ? "chay-brille" : ""
+                    targetTrackId === t.track_id ? "chay-brille-ligne" : ""
                   }`}
                 >
                   <div
@@ -477,4 +477,4 @@ export default function PlaylistCategoryView({
       )}
     </div>
   );
-}
+}

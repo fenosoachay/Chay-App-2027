@@ -580,6 +580,25 @@ html[data-police-grande] .flex:not(.flex-col):not([data-barre-icones]) > .flex-1
 /* Novembre 2026 : tirets et mouvement calculés en pixels et lancés en JavaScript (CoupDeCoeurSection.jsx, BordAnime). */
 .chay-coeur-jouer { color: #fff; background: linear-gradient(135deg, #4A6CFE, #8A56E2 55%, #FF52B4); box-shadow: 0 8px 24px rgba(255, 82, 180, .35); }
 .chay-coeur-onde-lue { background: linear-gradient(180deg, #FF52B4, #8A56E2); }
+/* Décembre 2026 : Coup de cœur « Îlot » (pastille). Sombre par défaut ; en mode clair, pastille claire et lignes
+   plus soutenues (le rose et le bleu lumineux disparaissaient presque sur fond clair). Les barres dansent pendant
+   l'écoute, même avec « moins d'animations » (tablettes Samsung). */
+.chay-ilot { color: #fff; box-shadow: 0 12px 30px rgba(20, 10, 50, .35); }
+.chay-ilot-piste { stroke: rgba(255, 255, 255, .14); }
+.chay-ilot-progres { transition: stroke-dasharray .4s linear; }
+.chay-ilot-etiquette { color: #FF8FCB; }
+.chay-ilot-artiste, .chay-ilot-temps { color: rgba(255, 255, 255, .6); }
+.chay-ilot-mot { color: hsl(var(--foreground) / .7); }
+.chay-ilot-barre { background: linear-gradient(180deg, #FF52B4, #8A56E2); transform-origin: bottom; transform: scaleY(.35); }
+.chay-ilot-danse .chay-ilot-barre { animation: chay-ilot-danse .9s ease-in-out infinite alternate; }
+@keyframes chay-ilot-danse { from { transform: scaleY(.3); } to { transform: scaleY(1); } }
+:root:not(.dark) .chay-ilot { color: #1d1433; background: linear-gradient(160deg, rgba(255, 255, 255, .96), rgba(247, 240, 255, .96)); box-shadow: 0 10px 28px rgba(90, 60, 160, .18); }
+:root:not(.dark) .chay-ilot .chay-coeur-fond { stroke: rgba(90, 60, 160, .14); }
+:root:not(.dark) .chay-ilot .chay-coeur-l1 { stroke: #E0338F; filter: drop-shadow(0 0 2px rgba(224, 51, 143, .55)); }
+:root:not(.dark) .chay-ilot .chay-coeur-l2 { stroke: #3F5BFF; filter: drop-shadow(0 0 2px rgba(63, 91, 255, .55)); }
+:root:not(.dark) .chay-ilot-piste { stroke: rgba(90, 60, 160, .14); }
+:root:not(.dark) .chay-ilot-etiquette { color: #C2185B; }
+:root:not(.dark) .chay-ilot-artiste, :root:not(.dark) .chay-ilot-temps { color: rgba(29, 20, 51, .6); }
 
 /* Décembre 2026 : bouton « En lecture » (AutoOpenAudioPlayer.jsx) : rouvre le lecteur à tout moment. */
 .chay-en-lecture { background: linear-gradient(135deg, #4A6CFE, #8A56E2 55%, #FF52B4); box-shadow: 0 10px 26px rgba(138, 86, 226, .45); }
@@ -601,11 +620,14 @@ html[data-police-grande] .flex:not(.flex-col):not([data-barre-icones]) > .flex-1
 /* Décembre 2026 : ce qu'ouvre une notification (fenêtre ou élément ciblé) : le bord brille aux couleurs de l'app
    (rose, violet, bleu) pendant quelques secondes, puis reste souligné d'un fin trait. Partout : verset du jour,
    réunion, annonce, contenu, titre, favori, article, paroles, verset, membre. */
-.chay-brille { outline: 2px solid rgba(138, 86, 226, .9); outline-offset: 0; animation: chay-brille 1.4s ease-in-out 5; }
-@keyframes chay-brille {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 82, 180, 0), 0 0 18px 2px rgba(138, 86, 226, .45); outline-color: rgba(255, 82, 180, .95); }
-  33% { box-shadow: 0 0 0 4px rgba(255, 82, 180, .35), 0 0 30px 8px rgba(255, 82, 180, .55); outline-color: rgba(138, 86, 226, .95); }
-  66% { box-shadow: 0 0 0 4px rgba(74, 108, 254, .35), 0 0 30px 8px rgba(74, 108, 254, .55); outline-color: rgba(74, 108, 254, .95); }
+/* Décembre 2026 : bord qui brille, SANS clignoter (la version qui pulsait 5 fois clignotait trop).
+   Fenêtres ouvertes depuis une notification : lueur fixe aux couleurs de l'appli.
+   Ligne ciblée dans une liste (.chay-brille-ligne) : même lueur, qui s'efface une seule fois, doucement. */
+.chay-brille { outline: 2px solid rgba(138, 86, 226, .85); outline-offset: 0; box-shadow: 0 0 0 1px rgba(255, 82, 180, .25), 0 0 26px 4px rgba(138, 86, 226, .38), 0 0 46px 10px rgba(74, 108, 254, .18); }
+.chay-brille-ligne { animation: chay-brille-ligne 4s ease-out 1 both; }
+@keyframes chay-brille-ligne {
+  0%, 60% { box-shadow: inset 0 0 0 2px rgba(138, 86, 226, .85), 0 0 22px 2px rgba(255, 82, 180, .35); }
+  100% { box-shadow: inset 0 0 0 2px rgba(138, 86, 226, 0), 0 0 22px 2px rgba(255, 82, 180, 0); }
 }
 /* Décembre 2026 : bandeau « EN DIRECT » de l'accueil (DirectYoutubeBanniere.jsx). Le point blanc pulse même
    avec « moins d'animations » (tablette Samsung) : c'est une alerte, pas un mouvement de décor. */

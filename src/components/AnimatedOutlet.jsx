@@ -1,5 +1,6 @@
 import { useRef } from "react";
 import { useOutlet, useLocation, useNavigationType } from "react-router-dom";
+import { clePage } from "@/lib/clePage";
 
 // Transition entre les pages (1.3.37) : seulement une entrée en CSS, sans animation de sortie.
 // Avant, AnimatePresence (mode « wait ») attendait la fin de la sortie de l'ancienne page avant
@@ -10,7 +11,9 @@ export default function AnimatedOutlet() {
   const outlet = useOutlet();
   const location = useLocation();
   const navType = useNavigationType();
-  const cle = location.pathname + location.search;
+  // Décembre 2026 : sur l'accueil, ?verset= / ?annonce= / ?contenu= (notification) ne remontent plus la page :
+  // la fenêtre de la notification se fermait et se rouvrait (clignotement) quand l'adresse était nettoyée.
+  const cle = clePage(location.pathname, location.search);
   // La classe ne change qu'avec la page (jamais à un simple rafraîchissement) ; pas d'animation au démarrage.
   const etat = useRef(null);
   if (!etat.current) etat.current = { cle, classe: "" };

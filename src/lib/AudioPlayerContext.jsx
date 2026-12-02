@@ -94,6 +94,9 @@ export function AudioPlayerProvider({ children }) {
   const { state: webPlayerState, bufferedRatio: webBufferedRatio, seek: optimisticSeek } =
     useMediaPlayerState(audioRef, { isLive: false });
 
+  // Dernier titre lancé par l'appli sur ExoPlayer (voir l'écoute des événements ci-dessous).
+  const demandeNativeRef = useRef(null);
+
   useEffect(() => {
     if (!isNativeAndroidPlayer) return undefined;
     let subscription;
@@ -107,6 +110,14 @@ export function AudioPlayerProvider({ children }) {
           track.audio_url === event.source
         );
       });
+      // Décembre 2026 : juste après un changement de titre demandé dans l'appli (« Musique suivante », suivant…),
+      // ExoPlayer envoie encore quelques événements de l'ANCIEN titre : ils remettaient l'ancien titre à l'écran et
+      // relançaient sa lecture (clignotement avant que le bon titre ne joue). On les ignore pendant 2,5 s.
+      const demande = demandeNativeRef.current;
+      if (queueIndex >= 0 && demande && Date.now() - demande.t < 2500) {
+        const t = current.queue[current.order[queueIndex]];
+        if (String(t?.queueId || t?.id) !== demande.id) return;
+      }
       if (queueIndex >= 0) {
         const track = current.queue[current.order[queueIndex]];
         if (
@@ -167,6 +178,7 @@ export function AudioPlayerProvider({ children }) {
     setCurrentTime(0);
     setDuration(0);
     if (isNativeAndroidPlayer) {
+      demandeNativeRef.current = { id: String(currentTrack.queueId || currentTrack.id), t: Date.now() };
       setNativePlayerState("connecting");
       setNativeBufferedRatio(0);
       playWithAndroidExoPlayer({

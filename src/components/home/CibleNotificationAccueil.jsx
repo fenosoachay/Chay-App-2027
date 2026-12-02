@@ -10,7 +10,8 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import ContentDetailDialog from "./ContentDetailDialog";
-import { cibleAccueil, libelleAnnonce } from "@/lib/cibleAccueil";
+import { cibleAccueil, libelleAnnonce, reunionPassee } from "@/lib/cibleAccueil";
+import { toast } from "@/components/ui/use-toast";
 import { routeContenu } from "@/lib/routesNotification";
 
 const dateFr = (v) => {
@@ -24,7 +25,9 @@ const dateFr = (v) => {
 // Écran précis d'une notification sur l'accueil : annonce ou réunion (?annonce=),
 // autre contenu publié (?contenu=). Chargé par son id.
 // Décembre 2026 : verset du jour (?verset=) aussi dans une fenêtre ; toutes ces fenêtres ont le bord qui brille.
-let cibleMemoire = null;
+// Le commentaire du verset reprend souvent le verset lui-même : on ne l'affiche pas deux fois.
+const sansMarques = (s) => String(s || "").toLowerCase().replace(/[«»"“”*_>#\s.,;:!?'’-]+/g, "");
+const memeTexte = (a, b) => { const x = sansMarques(a); const y = sansMarques(b); return Boolean(x) && Boolean(y) && (x === y || y.includes(x)); };
 
 export default function CibleNotificationAccueil() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -32,16 +35,7 @@ export default function CibleNotificationAccueil() {
   const cibleAdresse = cibleAccueil(searchParams);
   // La cible est gardée ici et l'adresse est nettoyée TOUT DE SUITE : avant, la fenêtre se refermait puis
   // revenait à chaque retour sur l'accueil (le retour retombait sur l'adresse « ?contenu= »).
-  // Décembre 2026 : l'accueil peut être remonté juste après l'ouverture (chargement du compte) ; l'adresse
-  // étant déjà nettoyée, la cible était perdue et la fenêtre ne s'ouvrait jamais. On la garde 8 s en mémoire,
-  // et on l'oublie dès que la fenêtre s'affiche (sinon elle revenait en repassant par l'accueil).
-  const [cible, setCibleEtat] = useState(() => (cibleMemoire && Date.now() - cibleMemoire.t < 8000 ? cibleMemoire.c : null));
-  const setCible = (c) => { cibleMemoire = c ? { c, t: Date.now() } : null; setCibleEtat(c); };
-  // Quitter l'accueil (autre onglet) oublie aussi la cible : seul un remontage immédiat (< 2 s) la reprend.
-  useEffect(() => {
-    const debut = Date.now();
-    return () => { if (Date.now() - debut > 2000) cibleMemoire = null; };
-  }, []);
+  const [cible, setCible] = useState(null);
   const [fiche, setFiche] = useState(null);
   const [introuvable, setIntrouvable] = useState(false);
 
@@ -62,7 +56,7 @@ export default function CibleNotificationAccueil() {
       .get(cible.id)
       .then((r) => {
         if (!actif) return;
-        if (!r) { cibleMemoire = null; setIntrouvable(true); return; }
+        if (!r) { setIntrouvable(true); return; }
         // Contenu publié (paroles, verset, chanson, vidéo, article…) : on va directement sur le contenu.
         if (cible.collection === "Content") {
           const route = routeContenu(r);
@@ -72,7 +66,11 @@ export default function CibleNotificationAccueil() {
             return;
           }
         }
-        cibleMemoire = null;
+        if (cible.collection === "Announcement" && reunionPassee(r)) {
+          setCible(null);
+          toast({ title: "Cette réunion est terminée", description: [r.title, dateFr(r.event_date || r.date)].filter(Boolean).join(" · ") });
+          return;
+        }
         setFiche(r);
       })
       .catch(() => { if (actif) setIntrouvable(true); });
@@ -104,7 +102,7 @@ export default function CibleNotificationAccueil() {
             {fiche.scripture_reference && <span className="mt-2 block text-sm font-extrabold text-primary">— {fiche.scripture_reference}</span>}
           </blockquote>
         )}
-        {fiche.content && (
+        {fiche.content && !memeTexte(fiche.content, fiche.verse_text) && (
           <div className="prose prose-sm dark:prose-invert max-w-none">
             <ReactMarkdown>{fiche.content}</ReactMarkdown>
           </div>
