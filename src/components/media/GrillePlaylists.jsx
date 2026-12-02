@@ -10,15 +10,16 @@ export const COINS_VIGNETTE = "rounded-[18%] ring-1 ring-black/5";
  * En réorganisation (admin, cadenas ouvert) : liste à glisser, même mécanisme que la réorganisation YouTube.
  */
 /**
- * Nom sous une vignette : on ne coupe jamais un mot en deux (« Célébratio / n »). Le nom peut déborder un peu
- * sur l'espace entre les vignettes (-mx-2), ce qui garde presque la taille normale ; seuls les mots très longs
- * sont un peu réduits. Deux lignes au plus.
+ * Nom sous une vignette. Décembre 2026 : jamais trop petit ni coupé (« Reconnaissance », « Les réformateurs »
+ * étaient réduits à 9 px). Sur téléphone, 3 vignettes par rangée au lieu de 4 : chaque nom a la place d'un mot
+ * long à une taille lisible ; deux lignes au plus, mots jamais coupés, lignes équilibrées. Seuls les mots de plus
+ * de 15 lettres sont un peu réduits.
  */
 function NomPlaylist({ nom }) {
   const plusLong = Math.max(0, ...String(nom || "").split(/\s+/).map((m) => m.length));
-  const taille = plusLong >= 14 ? "text-[0.66rem]" : plusLong >= 12 ? "text-[0.7rem]" : "text-xs";
+  const taille = plusLong > 15 ? "text-[0.8125rem]" : "text-[0.9375rem]";
   return (
-    <div className={`-mx-2 font-bold ${taille} leading-tight tracking-tight line-clamp-2 [overflow-wrap:normal] [word-break:normal] [hyphens:none]`}>
+    <div className={`-mx-1 font-bold ${taille} leading-tight line-clamp-2 [overflow-wrap:normal] [word-break:normal] [hyphens:none] [text-wrap:balance]`}>
       {nom}
     </div>
   );
@@ -41,7 +42,7 @@ export default function GrillePlaylists({ id, items, reorganiser = false, onReor
     );
   }
   return (
-    <div className="grid grid-cols-4 sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-8 gap-3">
+    <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-3">
       {items.map((p) => (
         <div key={p.id} className="relative group w-full p-1 text-center transition-transform duration-150 select-none hover:-translate-y-1">
           <button type="button" onClick={() => onOuvrir(p)} className="w-full text-center">

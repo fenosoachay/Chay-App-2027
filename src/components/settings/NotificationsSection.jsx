@@ -100,10 +100,9 @@ export default function NotificationsSection() {
                 className="h-9 w-28"
               />
             </div>
+            {/* Décembre 2026 : envoi à l'heure choisie, dans le fuseau de l'appareil (au plus 5 minutes après). */}
             <p className="text-xs text-foreground/50">
-              Envoi quotidien programmé à 07:00 (Europe/Paris) : une heure
-              antérieure sera honorée à 07:00 ; les heures après 07:00 ne sont
-              pas encore prises en charge.
+              Le verset arrive chaque jour à l'heure choisie (heure de votre appareil), à 5 minutes près.
             </p>
             <div>
               <Label className="text-xs">Jours</Label>

@@ -296,12 +296,12 @@ export default function CreatePlaylistModal({
                         {[0, 1, 2].map((n) => <span key={n} className="h-10 w-7 rounded-[4px] border-2 border-current" />)}
                       </span>
                     ) : (
-                      <span className="grid h-14 w-8 place-items-center rounded-md border-2 border-current text-[0.55rem] font-black" aria-hidden="true">
+                      <span className="grid h-14 w-8 place-items-center rounded-md border-2 border-current text-[0.625rem] font-black" aria-hidden="true">
                         9:16
                       </span>
                     )}
                     <span className="text-sm font-bold">{a.label}</span>
-                    <span className="text-[0.7rem] leading-tight text-foreground/60">{a.description}</span>
+                    <span className="text-[0.8125rem] leading-tight text-foreground/60">{a.description}</span>
                   </button>
                 ))}
               </div>

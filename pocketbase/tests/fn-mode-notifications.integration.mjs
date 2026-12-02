@@ -186,7 +186,7 @@ try {
       const cronLog = logs.find((x) => x.message === '[verset_du_jour]');
       check('tâche cron de 7 h : arrêtée avant de parcourir les destinataires', Boolean(cronLog) && cronLog.data.resultat === 'notifications_off' && cronLog.data.destinataires === 0);
     } else if (MODE === 'test') {
-      const ok = r.status === 200 && (['too_early', 'no_devotional'].includes(r.data.skipped) || (r.data.recipients <= 1));
+      const ok = r.status === 200 && (['too_early', 'no_devotional', 'personne_a_cette_heure'].includes(r.data.skipped) || (r.data.recipients <= 1));
       check('route : seuls les comptes listés sont parcourus (0 ou 1 destinataire)', ok, JSON.stringify({ skipped: r.data.skipped, recipients: r.data.recipients }));
       const others = r.data.date ? await list('UserNotification', `notification_id = "verse_${r.data.date}" && created >= "${startPb}" && user_id != "${L.id}"`) : [];
       check('aucune notification du verset pour un compte non listé', others.length === 0);

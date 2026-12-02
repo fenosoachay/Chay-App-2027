@@ -251,7 +251,7 @@ export default function AtelierColoriage({ source, reprise, onClose }) {
       type="button"
       onClick={() => setOutil(id)}
       aria-pressed={outil === id}
-      className={`flex flex-col items-center gap-0.5 rounded-2xl px-3 py-1.5 text-[0.7rem] font-bold transition ${outil === id ? "bg-primary text-primary-foreground" : "bg-muted text-foreground/70"}`}
+      className={`flex flex-col items-center gap-0.5 rounded-2xl px-3 py-1.5 text-[0.8125rem] font-bold transition ${outil === id ? "bg-primary text-primary-foreground" : "bg-muted text-foreground/70"}`}
     >
       <Icone className="h-6 w-6" />
       {label}
@@ -265,7 +265,7 @@ export default function AtelierColoriage({ source, reprise, onClose }) {
           type="button"
           onClick={() => window.history.back()}
           aria-label="Retour à la liste des images"
-          className="flex w-16 shrink-0 flex-col items-center gap-0.5 rounded-2xl bg-muted px-1 py-1.5 text-[0.7rem] font-bold text-foreground/80"
+          className="flex w-16 shrink-0 flex-col items-center gap-0.5 rounded-2xl bg-muted px-1 py-1.5 text-[0.8125rem] font-bold text-foreground/80"
         >
           <Images className="h-6 w-6" />
           Images
@@ -275,7 +275,7 @@ export default function AtelierColoriage({ source, reprise, onClose }) {
           onClick={annuler}
           disabled={!nbAnnuler}
           aria-label="Annuler la dernière couleur"
-          className="flex w-16 shrink-0 flex-col items-center gap-0.5 rounded-2xl border-2 border-primary/60 px-1 py-1 text-[0.7rem] font-bold text-primary disabled:border-border disabled:text-foreground/30"
+          className="flex w-16 shrink-0 flex-col items-center gap-0.5 rounded-2xl border-2 border-primary/60 px-1 py-1 text-[0.8125rem] font-bold text-primary disabled:border-border disabled:text-foreground/30"
         >
           <Undo2 className="h-6 w-6" />
           Annuler

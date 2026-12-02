@@ -21,7 +21,7 @@ export default function Visualizer({ active, loading, bars = 6, className = "" }
 
   if (reduced) {
     return active ? (
-      <span className="text-[0.7rem] font-bold tracking-wide text-red-500">
+      <span className="text-[0.8125rem] font-bold tracking-wide text-red-500">
         EN DIRECT
       </span>
     ) : null;

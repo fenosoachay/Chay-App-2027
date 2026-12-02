@@ -89,7 +89,7 @@ export default function TelecommandeTv() {
       </div>
 
       {!tv.direct && (
-        <div className="mb-1 flex items-center gap-2 px-1 text-[0.7rem] text-white/70">
+        <div className="mb-1 flex items-center gap-2 px-1 text-[0.8125rem] text-white/70">
           <span className="w-10 text-right tabular-nums">{duree(glisse ?? tv.position)}</span>
           <input
             type="range"

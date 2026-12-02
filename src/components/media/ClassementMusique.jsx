@@ -5,7 +5,8 @@ import { requestOpenAudioPlayer } from "@/lib/playerUi";
 import { texteEcoutes } from "@/lib/classementMusique";
 
 // 1.4.1 : Multimédia › Musique : « Les musiques les plus écoutées », directement sous toutes les playlists.
-// Les 10 premières seulement : 2 rangées de 5, de la même taille (médailles or, argent, bronze sur les 3 premières).
+// Décembre 2026 : les 12 premières, en 3 rangées de 4 ; grand titre centré dans un cadre aux couleurs de l'app ;
+// noms des titres plus grands (lisibles, sur deux lignes au plus). Médailles or, argent, bronze sur les 3 premières.
 // Toucher un titre : lecture du classement à partir de ce titre (lecteur habituel, écoutes comptées).
 
 const MEDAILLES = {
@@ -17,7 +18,7 @@ const MEDAILLES = {
 function Rang({ rang }) {
   return (
     <span
-      className={`absolute -left-1.5 -top-1.5 z-[2] grid h-5 min-w-[1.25rem] place-items-center rounded-full border border-white/35 bg-[#1b1830] px-1 text-[0.625rem] font-extrabold text-white ${MEDAILLES[rang] || ""}`}
+      className={`absolute -left-1.5 -top-1.5 z-[2] grid h-6 min-w-[1.5rem] place-items-center rounded-full border border-white/35 bg-[#1b1830] px-1 text-[0.75rem] font-extrabold text-white ${MEDAILLES[rang] || ""}`}
     >
       {rang}
     </span>
@@ -36,7 +37,7 @@ function Pochette({ piste, enCours }) {
   );
 }
 
-export const NB_CLASSEMENT = 10;
+export const NB_CLASSEMENT = 12;
 
 export default function ClassementMusique({ pistes: toutes, currentTrack, isPlaying, playQueue, toggle }) {
   const pistes = (toutes || []).slice(0, NB_CLASSEMENT);
@@ -51,13 +52,19 @@ export default function ClassementMusique({ pistes: toutes, currentTrack, isPlay
   if (!pistes.length) return null;
   return (
     <section className="mt-10" aria-label="Les musiques les plus écoutées">
-      <h2 className="mb-5 font-display text-2xl font-extrabold">Les musiques les plus écoutées</h2>
-      <div className="grid max-w-3xl grid-cols-5 gap-x-2 gap-y-4 md:gap-x-4">
+      <div className="chay-cadre-titre mx-auto mb-6 w-fit max-w-full rounded-[1.25rem] p-[2px]">
+        <h2 className="flex items-center justify-center gap-2 rounded-[calc(1.25rem-2px)] bg-background/85 px-5 py-3 text-center font-display text-xl font-extrabold leading-tight backdrop-blur md:text-2xl">
+          <Music className="h-5 w-5 shrink-0 text-[#FF52B4]" aria-hidden="true" />
+          <span>Les musiques les plus écoutées</span>
+          <Music className="h-5 w-5 shrink-0 text-[#4A6CFE]" aria-hidden="true" />
+        </h2>
+      </div>
+      <div className="mx-auto grid max-w-3xl grid-cols-4 gap-x-3 gap-y-5 md:gap-x-5">
         {pistes.map((p) => (
           <button key={p.track_id} type="button" onClick={() => jouer(p)} className="min-w-0 text-left" aria-label={`${p.rang}. ${p.title}, ${texteEcoutes(p.ecoutes)}`}>
             <div className="relative"><Pochette piste={p} enCours={enCours(p)} /><Rang rang={p.rang} /></div>
-            <p className="mt-1 text-[0.625rem] font-bold leading-tight line-clamp-2">{p.title}</p>
-            <p className="text-[0.5625rem] text-foreground/50">{texteEcoutes(p.ecoutes)}</p>
+            <p className="mt-1.5 text-[0.8125rem] font-bold leading-tight line-clamp-2 break-words">{p.title}</p>
+            <p className="mt-0.5 text-[0.75rem] text-foreground/55">{texteEcoutes(p.ecoutes)}</p>
           </button>
         ))}
       </div>

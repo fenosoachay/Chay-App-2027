@@ -37,7 +37,7 @@ function CompteurPiste({ piste, unite, Icone }) {
   const n = useCompteur({ type: "piste", id: piste.track_id }, piste.listen_count);
   const texte = formatVues(n, unite) || `0 ${unite}`; // tous les contenus ont un compteur, même à 0
   return (
-    <span className="inline-flex items-center gap-1 text-[0.6875rem] font-medium text-foreground/50 bg-muted/60 px-2 py-0.5 rounded-full">
+    <span className="inline-flex items-center gap-1 text-[0.75rem] font-medium text-foreground/50 bg-muted/60 px-2 py-0.5 rounded-full">
       {Icone && <Icone className="h-3 w-3" aria-hidden="true" />}
       {texte}
     </span>
@@ -380,7 +380,7 @@ export default function PlaylistCategoryView({
                   }}
                   data-track-id={t.track_id}
                   className={`flex items-center gap-3 rounded-2xl border border-border bg-card p-3 transition-transform duration-150 select-none ${
-                    targetTrackId === t.track_id ? "ring-2 ring-primary" : ""
+                    targetTrackId === t.track_id ? "chay-brille" : ""
                   }`}
                 >
                   <div

@@ -5,7 +5,7 @@ import React from "react";
 export default function BadgeAudience({ audience, className = "" }) {
   if (audience !== "vip") return null;
   return (
-    <span className={`inline-flex items-center rounded-full bg-gradient-to-r from-[#B8860B] via-[#F2C94C] to-[#B8860B] px-2 py-0.5 text-[0.625rem] font-extrabold uppercase tracking-wider text-[#3d2a00] shadow-sm ${className}`}>
+    <span className={`inline-flex items-center rounded-full bg-gradient-to-r from-[#B8860B] via-[#F2C94C] to-[#B8860B] px-2 py-0.5 text-[0.75rem] font-extrabold uppercase tracking-wider text-[#3d2a00] shadow-sm ${className}`}>
       VIP
     </span>
   );

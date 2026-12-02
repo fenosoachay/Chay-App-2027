@@ -4,6 +4,7 @@ import { Crown, Loader2, Search, ShieldCheck, Sparkles, UserRound, X } from "luc
 import { base44 } from "@/api/base44Client";
 import { useToast } from "@/components/ui/use-toast";
 import { NIVEAUX } from "@/lib/audience";
+import FicheMembre from "@/components/admin/FicheMembre";
 
 // Admin › Équipe › Gérer les membres : niveau de chaque compte (Utilisateur / Membre / VIP).
 // Les membres ne voient pas leur niveau ; il décide des contenus qu'ils voient et des notifications reçues.
@@ -29,6 +30,7 @@ export default function GererMembres() {
   const [recherche, setRecherche] = useState("");
   const [filtre, setFiltre] = useState("tous-les-comptes");
   const [enCours, setEnCours] = useState(null);
+  const [fiche, setFiche] = useState(null); // décembre 2026 : membre touché -> sa fiche
   // Notification « Nouveau membre » : /admin/membres?membre=<id> -> ce compte en haut, mis en avant.
   const [params] = useSearchParams();
   const cibleId = params.get("membre") || "";
@@ -125,8 +127,9 @@ export default function GererMembres() {
           <div
             key={m.id}
             ref={m.id === cibleId ? noeudCible : undefined}
-            className={`flex flex-wrap items-center gap-3 p-3 ${m.id === cibleId ? "bg-primary/10 ring-2 ring-inset ring-primary" : ""}`}
+            className={`flex flex-wrap items-center gap-3 p-3 ${m.id === cibleId ? "bg-primary/10 chay-brille" : ""}`}
           >
+            <button type="button" onClick={() => setFiche(m.id)} className="flex min-w-0 flex-1 items-center gap-3 rounded-xl text-left hover:bg-muted/50" aria-label={`Voir la fiche de ${nomDe(m)}`}>
             {m.photo ? (
               <img src={m.photo} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" />
             ) : (
@@ -135,14 +138,15 @@ export default function GererMembres() {
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
                 <span className={`truncate font-bold ${sansNom(m) ? "text-foreground/60" : ""}`}>{sansNom(m) ? "Inscription non terminée" : nomDe(m)}</span>
-                {m.role === "admin" && <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-primary/15 px-2 py-0.5 text-[0.65rem] font-bold text-primary"><ShieldCheck className="h-3 w-3" /> Admin</span>}
+                {m.role === "admin" && <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-primary/15 px-2 py-0.5 text-[0.75rem] font-bold text-primary"><ShieldCheck className="h-3 w-3" /> Admin</span>}
                 {m.niveau === "vip" && <Crown className="h-4 w-4 shrink-0 text-[#C9A227]" aria-label="VIP" />}
               </div>
               <div className="flex items-center gap-1.5 text-xs text-foreground/55">
-                {estNouveau(m) && !sansNom(m) && <span className="shrink-0 rounded-full bg-emerald-600/15 px-2 py-0.5 text-[0.65rem] font-bold text-emerald-700 dark:text-emerald-400">Nouveau</span>}
+                {estNouveau(m) && !sansNom(m) && <span className="shrink-0 rounded-full bg-emerald-600/15 px-2 py-0.5 text-[0.75rem] font-bold text-emerald-700 dark:text-emerald-400">Nouveau</span>}
                 <span className="truncate">{m.email}</span>
               </div>
             </div>
+            </button>
             <div className="flex shrink-0 gap-1" role="group" aria-label={`Niveau de ${nomDe(m)}`}>
               {NIVEAUX.map((n) => (
                 <button
@@ -163,6 +167,7 @@ export default function GererMembres() {
         ))}
         {!visibles.length && <p className="p-6 text-center text-sm text-foreground/50">Aucun compte.</p>}
       </div>
+      <FicheMembre membreId={fiche} onFermer={() => setFiche(null)} />
     </div>
   );
 }

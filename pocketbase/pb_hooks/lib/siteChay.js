@@ -66,12 +66,30 @@ function titreOembed(json) {
  * Page https://www.youtube.com/@chaine/live : en direct si la page est celle d'une vidéo (lien canonique « watch?v= »)
  * ET que YouTube la marque « isLiveNow ». Renvoie { en_direct, video_id }.
  */
+// Décembre 2026 : lecture plus tolérante (le direct n'était jamais détecté). YouTube ne renvoie pas toujours la
+// même page : lien canonique écrit autrement (guillemets, ordre des attributs, m.youtube.com), « isLiveNow » ou
+// seulement « isLive » dans videoDetails, balise itemprop isLiveBroadcast sans date de fin, ou page de
+// consentement (aucune donnée). raison : pourquoi ce n'est pas « en direct » (journal du serveur).
 function lireDirect(html) {
   const s = String(html || '');
-  const can = s.match(/<link rel="canonical" href="https:\/\/www\.youtube\.com\/watch\?v=([A-Za-z0-9_-]{11})"/);
-  const live = /"isLiveNow"\s*:\s*true/.test(s);
-  if (can && live) return { en_direct: true, video_id: can[1] };
-  return { en_direct: false, video_id: '' };
+  if (!s) return { en_direct: false, video_id: '', raison: 'page_vide' };
+  if (/consent\.youtube\.com|before you continue to youtube|avant d'accéder à youtube/i.test(s) && !/videoDetails/.test(s)) {
+    return { en_direct: false, video_id: '', raison: 'consentement' };
+  }
+  const id = (() => {
+    const can = s.match(/<link[^>]+rel=["']canonical["'][^>]+href=["']https:\/\/(?:www\.|m\.)?youtube\.com\/watch\?v=([A-Za-z0-9_-]{11})/)
+      || s.match(/<link[^>]+href=["']https:\/\/(?:www\.|m\.)?youtube\.com\/watch\?v=([A-Za-z0-9_-]{11})["'][^>]+rel=["']canonical["']/);
+    if (can) return can[1];
+    const vd = s.match(/"videoDetails"\s*:\s*\{\s*"videoId"\s*:\s*"([A-Za-z0-9_-]{11})"/);
+    if (vd) return vd[1];
+    const og = s.match(/<meta[^>]+property=["']og:url["'][^>]+content=["']https:\/\/www\.youtube\.com\/watch\?v=([A-Za-z0-9_-]{11})/);
+    return og ? og[1] : '';
+  })();
+  const live = /"isLiveNow"\s*:\s*true/.test(s)
+    || (/"isLive"\s*:\s*true/.test(s) && /"isLiveContent"\s*:\s*true/.test(s))
+    || (/itemprop=["']isLiveBroadcast["'][^>]*content=["']True["']/i.test(s) && !/itemprop=["']endDate["']/i.test(s));
+  if (id && live) return { en_direct: true, video_id: id, raison: '' };
+  return { en_direct: false, video_id: '', raison: id ? 'pas_en_direct' : 'pas_de_video' };
 }
 
 /**

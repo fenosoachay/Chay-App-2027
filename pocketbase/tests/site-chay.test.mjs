@@ -49,9 +49,16 @@ test('titre oEmbed et détection du direct', () => {
   assert.equal(site.titreOembed('{"title":" Culte du dimanche "}'), 'Culte du dimanche');
   assert.equal(site.titreOembed('pas du json'), '');
   const page = (canon, live) => `<html><link rel="canonical" href="${canon}"><script>{"isLiveNow":${live}}</script>`;
-  assert.deepEqual(site.lireDirect(page('https://www.youtube.com/watch?v=abcdefghijk', 'true')), { en_direct: true, video_id: 'abcdefghijk' });
-  assert.deepEqual(site.lireDirect(page('https://www.youtube.com/watch?v=abcdefghijk', 'false')), { en_direct: false, video_id: '' });
-  assert.deepEqual(site.lireDirect(page('https://www.youtube.com/@EgliseChay.fr-tv', 'true')), { en_direct: false, video_id: '' });
+  const etat = (html) => { const r = site.lireDirect(html); return { en_direct: r.en_direct, video_id: r.video_id }; };
+  assert.deepEqual(etat(page('https://www.youtube.com/watch?v=abcdefghijk', 'true')), { en_direct: true, video_id: 'abcdefghijk' });
+  assert.deepEqual(etat(page('https://www.youtube.com/watch?v=abcdefghijk', 'false')), { en_direct: false, video_id: '' });
+  assert.deepEqual(etat(page('https://www.youtube.com/@EgliseChay.fr-tv', 'true')), { en_direct: false, video_id: '' });
+  // Décembre 2026 : autres formes de la page YouTube.
+  assert.deepEqual(etat(`<link href='https://m.youtube.com/watch?v=abcdefghijk' rel='canonical'>{"isLiveNow": true}`), { en_direct: true, video_id: 'abcdefghijk' });
+  assert.deepEqual(etat('{"videoDetails":{"videoId":"abcdefghijk","isLive":true,"isLiveContent":true}}'), { en_direct: true, video_id: 'abcdefghijk' });
+  assert.deepEqual(etat('<link rel="canonical" href="https://www.youtube.com/watch?v=abcdefghijk"><meta itemprop="isLiveBroadcast" content="True">'), { en_direct: true, video_id: 'abcdefghijk' });
+  assert.deepEqual(etat('<link rel="canonical" href="https://www.youtube.com/watch?v=abcdefghijk"><meta itemprop="isLiveBroadcast" content="True"><meta itemprop="endDate" content="x">'), { en_direct: false, video_id: '' });
+  assert.equal(site.lireDirect('<form action="https://consent.youtube.com/save">').raison, 'consentement');
 });
 
 test('schéma : lecture publique, écriture admins ; SiteEtat écrit par le serveur seulement', () => {

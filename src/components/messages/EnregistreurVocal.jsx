@@ -189,9 +189,9 @@ export function BarreEnregistrement({ enr, glisse = 0 }) {
         ))}
       </span>
       {mainsLibres ? (
-        <span className="flex shrink-0 items-center gap-1 text-[0.6875rem] text-foreground/45"><Lock className="h-3 w-3" /> mains libres</span>
+        <span className="flex shrink-0 items-center gap-1 text-[0.75rem] text-foreground/45"><Lock className="h-3 w-3" /> mains libres</span>
       ) : (
-        <span className="chay-glisse flex shrink-0 items-center text-[0.6875rem] font-medium text-foreground/50" style={{ opacity: Math.max(0.3, 1 + glisse / 90) }}>
+        <span className="chay-glisse flex shrink-0 items-center text-[0.75rem] font-medium text-foreground/50" style={{ opacity: Math.max(0.3, 1 + glisse / 90) }}>
           <ChevronLeft className="h-3.5 w-3.5" /> glisser pour annuler
         </span>
       )}

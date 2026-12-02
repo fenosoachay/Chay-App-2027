@@ -150,7 +150,7 @@ export default function ParolesCategoryView({ titre = "Paroles", onBack }) {
           </div>
 
           {/* Alphabet : aller directement à une lettre (lettres sans chanson grisées). */}
-          <nav aria-label="Aller à une lettre" className="sticky top-24 flex h-fit w-6 shrink-0 flex-col items-center gap-0.5 rounded-full bg-card/70 py-2 text-[0.7rem] font-bold dark:bg-white/5">
+          <nav aria-label="Aller à une lettre" className="sticky top-24 flex h-fit w-6 shrink-0 flex-col items-center gap-0.5 rounded-full bg-card/70 py-2 text-[0.8125rem] font-bold dark:bg-white/5">
             {LETTRES.map((l) => (
               <button
                 key={l}

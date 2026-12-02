@@ -392,58 +392,75 @@ function newContentNotify(contentRecord, sendEmail) {
 function dailyVerse(nowMs, fromCron) {
   // Mode off : la tâche s'arrête AVANT de parcourir les destinataires ; mode test : seuls les comptes listés.
   const sortie = require(`${__hooks}/lib/sortie.js`);
+  const heure = require(`${__hooks}/lib/versetHeure.js`);
   const mode = sortie.mode();
   if (mode === 'off') return { skipped: 'notifications_off' };
-  const paris = fuseaux.localParts(nowMs, APP_TZ);
-  const dateStr = paris.dateStr;
-  if (paris.hhmm < '06:55') return { skipped: 'too_early', date: dateStr };
-  if (fromCron && paris.hhmm.slice(0, 2) !== '07') return { skipped: 'outside_window', date: dateStr };
-  const start = `${dateStr} 00:00:00.000Z`;
-  const end = pbDate(new Date(`${dateStr}T00:00:00.000Z`).getTime() + fuseaux.DAY_MS);
-  const dev = fn.findOne($app, 'Devotional', 'reading_date >= {:a} && reading_date < {:b}', '', { a: start, b: end });
-  if (!dev) return { skipped: 'no_devotional', date: dateStr };
-  const d = fn.plain(dev);
-  const notifId = `verse_${dateStr}`;
-  const done = {};
-  for (const n of $app.findRecordsByFilter('UserNotification', 'notification_id = {:n}', '', 0, 0, { n: notifId })) done[n.getString('user_id')] = true;
-
-  const reference = d.scripture_reference || d.title || 'Verset du jour';
-  const title = 'Verset du jour';
-  const message = (reference + (d.verse_text ? ` — ${d.verse_text}` : '')).slice(0, 300);
-  const targets = [];
-  const pushTargets = [];
+  // Décembre 2026 : tâche toutes les 5 minutes ; chaque membre reçoit le verset de SA journée à SON heure
+  // (réglages › notif_verse_time, dans son fuseau tz). Envoi admin manuel (fromCron = false) : tout de suite,
+  // à tous ceux qui ne l'ont pas encore reçu aujourd'hui, sans regarder l'heure.
+  const devotions = {}; // date -> devotional (ou null)
+  const recus = {}; // date -> { user_id: true }
+  const devotionDu = (dateStr) => {
+    if (!(dateStr in devotions)) {
+      const start = `${dateStr} 00:00:00.000Z`;
+      const end = pbDate(new Date(`${dateStr}T00:00:00.000Z`).getTime() + fuseaux.DAY_MS);
+      const dev = fn.findOne($app, 'Devotional', 'reading_date >= {:a} && reading_date < {:b}', '', { a: start, b: end });
+      devotions[dateStr] = dev ? fn.plain(dev) : null;
+    }
+    return devotions[dateStr];
+  };
+  const dejaRecu = (dateStr, uid) => {
+    if (!recus[dateStr]) {
+      recus[dateStr] = {};
+      for (const n of $app.findRecordsByFilter('UserNotification', 'notification_id = {:n}', '', 0, 0, { n: `verse_${dateStr}` })) {
+        recus[dateStr][n.getString('user_id')] = true;
+      }
+    }
+    return Boolean(recus[dateStr][uid]);
+  };
+  const groupes = {}; // date -> { targets, pushTargets }
   const candidates = mode === 'test'
     ? sortie.testEmails().map((e) => { try { return $app.findAuthRecordByEmail('users', e); } catch (_) { return null; } })
       .filter((u) => u && !u.getBool('disabled'))
     : activeUsers();
   for (const u of candidates) {
-    if (done[u.id]) continue;
     const s = settingsOf(u);
     if (s.notifications_enabled === false || s.notif_verse === false) continue;
     const tz = typeof s.tz === 'string' && s.tz ? s.tz : APP_TZ;
-    const day = fuseaux.localParts(nowMs, tz).weekday;
+    const local = fuseaux.localParts(nowMs, tz);
     const days = Array.isArray(s.notif_verse_days) && s.notif_verse_days.length ? s.notif_verse_days : DEFAULT_DAYS;
-    if (days.indexOf(day) === -1) continue;
     const time = typeof s.notif_verse_time === 'string' && s.notif_verse_time ? s.notif_verse_time : '07:00';
-    if (time > '07:00') continue; // heures non planifiées (comme Base44)
-    targets.push(u.id);
-    if (s.notif_push !== false) pushTargets.push(u.id);
+    if (fromCron) {
+      if (!heure.aEnvoyer(local, time, days).envoyer) continue;
+    } else if (days.indexOf(local.weekday) === -1) continue;
+    if (!devotionDu(local.dateStr) || dejaRecu(local.dateStr, u.id)) continue;
+    const g = groupes[local.dateStr] || (groupes[local.dateStr] = { targets: [], pushTargets: [] });
+    g.targets.push(u.id);
+    if (s.notif_push !== false) g.pushTargets.push(u.id);
   }
-  const created = createNotifications(targets.map((uid) => ({
-    user_id: uid, notification_id: notifId, type: 'daily_verse', content_id: d.id, content_type: 'devotional',
-    title, message, thumbnail_url: d.image_url || '', is_read: false,
-  })), 'notifyDailyVerse');
-  let pushSent = 0;
-  let pushFailed = 0;
-  let webPushSent = 0;
-  if (pushTargets.length) {
-    const r = push.sendToUsers(pushTargets, { title, body: message, target_type: 'daily_verse', target_id: d.id }, 'notifyDailyVerse');
-    const t = pushTotals(r);
-    pushSent = t.pushSent;
-    pushFailed = t.pushFailed;
-    webPushSent = r.webPush.sent;
+  const bilanJour = { recipients: 0, created: 0, pushSent: 0, pushFailed: 0, webPushSent: 0, dates: [] };
+  for (const dateStr of Object.keys(groupes)) {
+    const d = devotions[dateStr];
+    const { targets, pushTargets } = groupes[dateStr];
+    const reference = d.scripture_reference || d.title || 'Verset du jour';
+    const title = 'Verset du jour';
+    const message = (reference + (d.verse_text ? ` — ${d.verse_text}` : '')).slice(0, 300);
+    bilanJour.created += createNotifications(targets.map((uid) => ({
+      user_id: uid, notification_id: `verse_${dateStr}`, type: 'daily_verse', content_id: d.id, content_type: 'devotional',
+      title, message, thumbnail_url: d.image_url || '', is_read: false,
+    })), 'notifyDailyVerse');
+    bilanJour.recipients += targets.length;
+    bilanJour.dates.push(dateStr);
+    if (pushTargets.length) {
+      const r = push.sendToUsers(pushTargets, { title, body: message, target_type: 'daily_verse', target_id: d.id }, 'notifyDailyVerse');
+      const t = pushTotals(r);
+      bilanJour.pushSent += t.pushSent;
+      bilanJour.pushFailed += t.pushFailed;
+      bilanJour.webPushSent += r.webPush.sent;
+    }
   }
-  return { date: dateStr, devotional: d.id, recipients: targets.length, created, pushSent, pushFailed, webPushSent };
+  if (!bilanJour.recipients) return { skipped: 'personne_a_cette_heure', ...bilanJour };
+  return bilanJour;
 }
 
 // ── Demandes de thème ────────────────────────────────────────────────────────

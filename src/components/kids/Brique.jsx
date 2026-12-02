@@ -368,11 +368,11 @@ export default function Brique({ profil = null }) {
     <div className="mx-auto max-w-md select-none">
       <div className="mb-3 flex items-center gap-2">
         <div className="min-w-0 flex-1 rounded-2xl bg-card px-3 py-1.5 text-center ring-1 ring-border">
-          <p className="text-[0.65rem] font-bold uppercase tracking-wider text-foreground/50">Score</p>
+          <p className="text-[0.75rem] font-bold uppercase tracking-wider text-foreground/50">Score</p>
           <motion.p key={score} initial={{ scale: 1.25 }} animate={{ scale: 1 }} transition={{ duration: 0.18 }} className="text-2xl font-black tabular-nums">{score}</motion.p>
         </div>
         <div className="min-w-0 flex-1 rounded-2xl bg-card px-3 py-1.5 text-center ring-1 ring-border">
-          <p className="flex items-center justify-center gap-1 text-[0.65rem] font-bold uppercase tracking-wider text-foreground/50"><Trophy className="h-3 w-3" /> Record</p>
+          <p className="flex items-center justify-center gap-1 text-[0.75rem] font-bold uppercase tracking-wider text-foreground/50"><Trophy className="h-3 w-3" /> Record</p>
           <p className="text-2xl font-black tabular-nums">{Math.max(record, score)}</p>
         </div>
         <button type="button" onClick={() => commencer(mode)} aria-label="Recommencer" className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-card ring-1 ring-border">

@@ -32,7 +32,7 @@ function Pane({ label, icon: Icon, item, isLatest, blink = false, onOpen }) {
     >
       <div className="flex items-center gap-1.5 mb-2">
         <Icon className={`h-3 w-3 ${isLatest ? "text-primary" : "text-foreground/40"} ${blink ? "blink-label" : ""}`} />
-        <span className={`text-[0.65rem] font-bold uppercase tracking-wider ${isLatest ? "text-primary" : "text-foreground/50"} ${blink ? "blink-label" : ""}`}>
+        <span className={`text-[0.75rem] font-bold uppercase tracking-wider ${isLatest ? "text-primary" : "text-foreground/50"} ${blink ? "blink-label" : ""}`}>
           {label}
         </span>
       </div>

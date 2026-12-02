@@ -40,3 +40,69 @@ routerAdd('POST', '/api/fn/definirNiveau', (e) => {
     return { ok: true, niveau };
   });
 });
+
+// Décembre 2026 : fiche d'un membre pour les admins (Admin › Gérer les membres, toucher un membre) : identité,
+// coordonnées, parcours spirituel, compte, activité dans l'app (30 derniers jours), appareils, enfants et jeux.
+// Jamais : mot de passe, jetons, messages privés, sujets de prière (anonymes pour les admins), position précise.
+//  - POST /api/fn/ficheMembre { user_id } -> { fiche }
+routerAdd('POST', '/api/fn/ficheMembre', (e) => {
+  const fn = require(`${__hooks}/lib/fn.js`);
+  return fn.run(e, 'ficheMembre', 'Fiche indisponible', () => {
+    fn.requireAdmin(e, 'Forbidden');
+    const uid = fn.requireString(fn.readBody(e), 'user_id', 'user_id requis', 64);
+    const u = fn.findById('users', uid);
+    if (!u) throw new fn.HttpError(404, 'Compte introuvable');
+    const s = (k) => { try { return u.getString(k) || ''; } catch (_) { return ''; } };
+    const b = (k) => { try { return u.getBool(k); } catch (_) { return false; } };
+    const sur = (f) => { try { return f(); } catch (_) { return null; } };
+    const jour30 = new Date(Date.now() - 30 * 24 * 3600 * 1000).toISOString().slice(0, 10);
+    const activite = sur(() => {
+      const jours = $app.findRecordsByFilter('ActiviteJour', 'user = {:u} && jour >= {:j}', '-jour', 0, 0, { u: uid, j: jour30 });
+      const sections = {};
+      let secondes = 0;
+      for (const r of jours) {
+        secondes += r.getInt('secondes');
+        let sec = {};
+        try { sec = JSON.parse(r.getString('sections') || '{}') || {}; } catch (_) { sec = {}; }
+        for (const k of Object.keys(sec)) sections[k] = (sections[k] || 0) + (Number(sec[k]) || 0);
+      }
+      const top = Object.keys(sections).sort((a, c) => sections[c] - sections[a]).slice(0, 5).map((k) => ({ section: k, fois: sections[k] }));
+      return { jours_actifs: jours.length, minutes: Math.round(secondes / 60), dernier_jour: jours[0] ? jours[0].getString('jour') : '', sections: top };
+    });
+    const appareils = sur(() => {
+      const l = $app.findRecordsByFilter('DeviceToken', 'user_id = {:u}', '-updated', 20, 0, { u: uid });
+      return { actifs: l.filter((r) => r.getBool('is_active')).length, total: l.length, dernier: l[0] ? (l[0].getString('last_seen') || l[0].getString('updated')) : '' };
+    });
+    const enfants = sur(() => $app.findRecordsByFilter('ProfilEnfant', 'user_id = {:u}', 'pseudo', 20, 0, { u: uid })
+      .map((r) => ({ pseudo: r.getString('pseudo'), avatar: r.getString('avatar') })));
+    const jeux = sur(() => {
+      const lundi = new Date();
+      lundi.setUTCDate(lundi.getUTCDate() - ((lundi.getUTCDay() + 6) % 7));
+      const debut = `${lundi.toISOString().slice(0, 10)} 00:00:00.000Z`;
+      const l = $app.findRecordsByFilter('ScoreJeu', 'user_id = {:u} && created >= {:d}', '', 0, 0, { u: uid, d: debut });
+      return { parties_semaine: l.length, points_semaine: l.reduce((t, r) => t + r.getInt('points'), 0) };
+    });
+    let reglages = {};
+    try { reglages = JSON.parse(s('settings') || '{}') || {}; } catch (_) { reglages = {}; }
+    return {
+      fiche: {
+        id: u.id,
+        identite: {
+          prenom: s('first_name'), nom: s('last_name'), photo: s('profile_photo_url'), genre: s('gender'),
+          naissance: s('birth_date'), lieu_naissance: s('birth_place'), bio: s('bio') || s('profile_bio'),
+        },
+        contact: { email: u.email() || '', telephone: s('phone'), ville: s('city'), pays: s('country'), lieu: s('location_label') },
+        parcours: {
+          eglise: s('church'), connait_chay_depuis: s('known_chay_since'), conversion: s('conversion_date'),
+          baptise: b('baptized'), bapteme: s('baptism_date'), recit: s('spiritual_journey'),
+        },
+        compte: {
+          role: s('role') || 'user', niveau: s('niveau') || 'tous', cree: s('created'), inscription_terminee: b('consents_accepted'),
+          verset_du_jour: reglages.notif_verse === false ? 'désactivé' : (reglages.notif_verse_time || '07:00'),
+          fuseau: reglages.tz || '',
+        },
+        activite, appareils, enfants, jeux,
+      },
+    };
+  });
+});

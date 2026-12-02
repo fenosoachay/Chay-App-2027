@@ -79,8 +79,9 @@ routerAdd('POST', '/api/chay/site/visite', (e) => {
 onRecordCreateRequest((e) => require(`${__hooks}/lib/siteChay.js`).preparerCulte(e), 'SiteCulte');
 onRecordUpdateRequest((e) => require(`${__hooks}/lib/siteChay.js`).preparerCulte(e), 'SiteCulte');
 
-// Direct YouTube : vérification toutes les 5 minutes (page publique de la chaîne, sans clé).
-cronAdd('site_direct', '*/5 * * * *', () => {
+// Direct YouTube : vérification toutes les 2 minutes (page publique de la chaîne, sans clé). Décembre 2026 :
+// chaque vérification est écrite dans le journal ([siteDirect] en_direct … raison …) pour comprendre un échec.
+cronAdd('site_direct', '*/2 * * * *', () => {
   const site = require(`${__hooks}/lib/siteChay.js`);
   const fn = require(`${__hooks}/lib/fn.js`);
   let etat = { en_direct: false, video_id: '' };
@@ -90,11 +91,18 @@ cronAdd('site_direct', '*/5 * * * *', () => {
       method: 'GET',
       timeout: 15,
       // Évite la page de consentement européenne (sans cookie, YouTube ne renvoie pas la page de la vidéo).
-      headers: { 'Accept-Language': 'fr-FR,fr;q=0.9', Cookie: 'SOCS=CAI; CONSENT=YES+1', 'User-Agent': 'Mozilla/5.0 (compatible; ChaySite/1.0)' },
+      // Décembre 2026 : navigateur ordinaire (avec « ChaySite », YouTube renvoyait une page réduite, sans le direct).
+      headers: {
+        'Accept-Language': 'fr-FR,fr;q=0.9',
+        Cookie: 'SOCS=CAI; CONSENT=YES+1',
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+      },
     });
-    if (res.statusCode !== 200) return;
+    if (res.statusCode !== 200) { $app.logger().warn('[siteDirect] YouTube a répondu', 'statut', res.statusCode); return; }
     etat = site.lireDirect(toString(res.body || []));
+    $app.logger().info('[siteDirect]', 'en_direct', etat.en_direct, 'video', etat.video_id, 'raison', etat.raison || '');
   } catch (_) {
+    $app.logger().warn('[siteDirect] YouTube injoignable');
     return; // réseau indisponible : on garde le dernier état connu
   }
   try {

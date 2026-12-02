@@ -10,6 +10,15 @@ import TexteRiche from "./TexteRiche";
 import CompteurVues from "@/components/media/CompteurVues";
 import { useLectureMinimale } from "@/hooks/useCompteurVues";
 
+// Décembre 2026 (style « A · Calendrier ») : la date du culte en page de calendrier (mois, jour, jour de semaine).
+export function partiesDate(value) {
+  if (!value) return null;
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return null;
+  const court = (o) => d.toLocaleDateString("fr-FR", o).replace(".", "").toUpperCase();
+  return { mois: court({ month: "short" }), jour: d.getDate(), semaine: court({ weekday: "short" }), annee: d.getFullYear() };
+}
+
 function formatDate(value) {
   if (!value) return "";
   const d = new Date(value);
@@ -93,7 +102,9 @@ function VersetCard({ verset }) {
   // Ouverture gardée ici (et non dans l'adresse) : changer l'adresse rechargeait la page Multimédia et la fenêtre
   // s'ouvrait puis se refermait aussitôt (clignotement). Un lien ?verset= (notification) l'ouvre une fois.
   const [open, setOpenLocal] = useState(() => searchParams.get("verset") === verset.id);
+  const [depuisNotif] = useState(() => searchParams.get("verset") === verset.id);
   const date = formatDate(verset.date);
+  const parties = partiesDate(verset.date);
   // Compteur de vues : +1 après 10 secondes de lecture (verset ouvert)
   const vue = { type: "verset", id: verset.id };
   useLectureMinimale(vue, open, 10000);
@@ -112,30 +123,41 @@ function VersetCard({ verset }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        aria-label={`Lire le verset : ${verset.title || "sans titre"}`}
-        className="flex min-w-0 flex-1 flex-col gap-1 rounded-xl border border-border bg-card px-4 py-3 text-left transition-colors hover:bg-muted/40 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        aria-label={`Lire le verset : ${verset.title || "sans titre"}${date ? `, ${date}` : ""}`}
+        className="chay-aurore-carte flex w-full min-w-0 items-center gap-4 rounded-2xl border border-border p-3 text-left transition-colors hover:bg-muted/40 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
       >
-        <h3 className="w-full break-words font-display font-bold text-base leading-snug text-foreground">
-          {verset.title || "Sans titre"}
-        </h3>
-        <div className="flex flex-wrap items-center gap-x-3">
-          {date && (
-            <span className="flex items-center gap-1 text-xs text-foreground/50">
-              <Calendar className="h-3 w-3" /> {date}
-            </span>
-          )}
+        {parties ? (
+          <span className="flex w-[5.5rem] shrink-0 flex-col overflow-hidden rounded-xl bg-white text-center shadow-lg" aria-hidden="true">
+            <span className="brand-gradient py-0.5 font-display text-sm font-extrabold tracking-wider text-white">{parties.mois}</span>
+            <span className="font-display text-[2rem] font-extrabold leading-tight text-[#14112b]">{parties.jour}</span>
+            <span className="whitespace-nowrap px-1 pb-1 text-[0.75rem] font-bold leading-tight text-[#14112b]/60">{parties.semaine} · {parties.annee}</span>
+          </span>
+        ) : (
+          <span className="flex h-[5.5rem] w-[5.5rem] shrink-0 items-center justify-center rounded-xl bg-muted" aria-hidden="true">
+            <Calendar className="h-7 w-7 text-foreground/40" />
+          </span>
+        )}
+        <span className="flex min-w-0 flex-1 flex-col gap-1">
+          <span className="w-full break-words font-display font-bold text-base leading-snug text-foreground">
+            {verset.title || "Sans titre"}
+          </span>
           {verset.reference && (
-            <span className="flex items-center gap-1 text-xs text-primary">
-              <BookOpen className="h-3 w-3" /> {verset.reference}
+            <span className="flex items-center gap-1 text-sm font-bold text-primary">
+              <BookOpen className="h-4 w-4 shrink-0" /> {verset.reference}
             </span>
           )}
           <CompteurVues vue={vue} base={verset.view_count} />
-        </div>
+        </span>
       </button>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-2xl max-h-[88vh] overflow-y-auto sm:rounded-3xl">
+        <DialogContent className={`w-[calc(100%-1.5rem)] max-w-2xl max-h-[88vh] overflow-y-auto rounded-3xl ${depuisNotif ? "chay-brille" : ""}`}>
           <DialogTitle className="sr-only">{verset.title}</DialogTitle>
+          {date && (
+            <p className="flex items-center gap-2 pr-7 font-display text-sm font-extrabold uppercase tracking-wide text-primary">
+              <Calendar className="h-4 w-4" /> Culte du {date}
+            </p>
+          )}
           <div className="pr-7">
             {verset.body ? (
               <TexteRiche html={verset.body} />

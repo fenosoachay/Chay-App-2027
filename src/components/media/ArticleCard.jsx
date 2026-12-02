@@ -51,6 +51,7 @@ export default function ArticleCard({ article }) {
   const [searchParams, setSearchParams] = useSearchParams();
   // Lien ou notification vers cet article (?article=<id>) : il s'ouvre tout seul.
   const cible = searchParams.get("article") === article.id;
+  const [depuisNotif] = useState(cible);
   // 1.3.15 : un clic ouvre l'article SANS changer l'adresse. Avant, l'ajout de ?article= relançait le chargement
   // de la cible (Media.jsx), recalculait la playlist ouverte (NavigationPlaylists) et ajoutait une entrée
   // d'historique en plus de celle de la fenêtre : dans une playlist, l'article se refermait au bout d'une seconde.
@@ -95,7 +96,7 @@ export default function ArticleCard({ article }) {
       </button>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-2xl max-h-[88vh] overflow-y-auto sm:rounded-3xl">
+        <DialogContent className={`max-w-2xl max-h-[88vh] overflow-y-auto sm:rounded-3xl ${depuisNotif ? "chay-brille" : ""}`}>
           <div className="pr-7">
             {article.cover_url ? (
               // Image entière (recadrée à l'envoi ou non) : jamais recoupée à l'affichage.
@@ -106,7 +107,7 @@ export default function ArticleCard({ article }) {
 
             <DialogHeader className="gap-0">
               {article.category && (
-                <span className="mb-3 inline-flex w-fit items-center rounded-full bg-primary/10 px-3 py-1 text-[0.6875rem] font-bold uppercase tracking-wider text-primary">
+                <span className="mb-3 inline-flex w-fit items-center rounded-full bg-primary/10 px-3 py-1 text-[0.75rem] font-bold uppercase tracking-wider text-primary">
                   {article.category}
                 </span>
               )}

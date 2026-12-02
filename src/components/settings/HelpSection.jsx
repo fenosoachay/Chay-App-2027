@@ -96,7 +96,7 @@ function FormulaireSignalement() {
         placeholder="Décrivez le problème : où (quelle page), quand, ce qui s'affiche…"
         className="w-full resize-none rounded-xl border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-primary"
       />
-      <div className="text-right text-[0.7rem] text-foreground/40">{texte.length} / {MAX}</div>
+      <div className="text-right text-[0.8125rem] text-foreground/40">{texte.length} / {MAX}</div>
 
       {apercu ? (
         <div className="relative inline-block">

@@ -117,7 +117,7 @@ function Aide({ e, n, niveau }) {
           {["1", ...Object.keys(TOUCHES)].map((c) => (
             <span key={c} className="rounded-xl bg-muted/60 py-1.5">
               <span className="block text-lg font-black">{c}</span>
-              <span className="block text-[0.65rem] font-bold tracking-widest text-foreground/55">{TOUCHES[c] || "·"}</span>
+              <span className="block text-[0.75rem] font-bold tracking-widest text-foreground/55">{TOUCHES[c] || "·"}</span>
             </span>
           ))}
         </div>
@@ -338,7 +338,7 @@ export default function Enigmes() {
       <div className="mt-4 space-y-2">
         {indices.slice(0, indicesVus).map((ind, i) => (
           <motion.div key={i} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="rounded-2xl border border-amber-400/40 bg-amber-400/5 p-2.5">
-            <p className="mb-1 flex items-center gap-1 text-[0.7rem] font-bold uppercase tracking-wider text-amber-600"><Lightbulb className="h-3 w-3" /> Indice {i + 1}</p>
+            <p className="mb-1 flex items-center gap-1 text-[0.8125rem] font-bold uppercase tracking-wider text-amber-600"><Lightbulb className="h-3 w-3" /> Indice {i + 1}</p>
             {ind === "table" ? <Aide e={enigme} n={ici} niveau={niveau} />
               : ind === "definition" ? <p className="text-sm font-bold">{niveau.indice}</p>
                 : ind === "initiales" ? <p className="text-sm font-bold">Les mots commencent par : {initiales(niveau.reponse)}</p>

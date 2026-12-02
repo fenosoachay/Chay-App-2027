@@ -113,7 +113,7 @@ export default function ReferencesSheet({ open, onOpenChange, lang, books, livre
               Voir plus ({refs.length - nombre})
             </button>
           )}
-          <p className="mt-4 text-center text-[0.7rem] text-foreground/40">Source : {SOURCE_REFERENCES}</p>
+          <p className="mt-4 text-center text-[0.8125rem] text-foreground/40">Source : {SOURCE_REFERENCES}</p>
         </div>
       </DrawerContent>
     </Drawer>

@@ -47,7 +47,7 @@ function Affiche({ v, cible, chargement, onOuvrir, refNoeud }) {
         </span>
       </span>
       <span className="mt-1.5 block truncate text-sm font-bold leading-tight">{v.title || "Sans titre"}</span>
-      <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[0.7rem] text-foreground/55">
+      <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[0.8125rem] text-foreground/55">
         {duree && <span>{duree}</span>}
         {duree && <span aria-hidden="true">•</span>}
         <span>{texteVues}</span>

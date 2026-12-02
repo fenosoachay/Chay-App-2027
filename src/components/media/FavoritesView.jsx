@@ -53,7 +53,7 @@ function FavoriteGroup({
                       data-favori={item.id}
                       className={`flex items-center gap-3 rounded-xl border bg-card p-3 transition-shadow ${
                         snap.isDragging ? "border-primary shadow-2xl scale-105" : "border-border/70"
-                      } ${cible === item.id ? "ring-2 ring-primary" : ""}`}
+                      } ${cible === item.id ? "chay-brille" : ""}`}
                     >
                       {peutGlisser && (
                         <span

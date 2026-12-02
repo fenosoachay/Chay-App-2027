@@ -111,7 +111,7 @@ export default function CategoryGrid({ onOpen, radioPlaying, onToggleRadio: _onT
             </span>
             <span className="min-w-0">
               <span className="block truncate text-[0.9375rem] font-extrabold leading-tight md:text-base">{c.label}</span>
-              <span className="block truncate text-[0.6875rem] text-foreground/55 md:text-xs">
+              <span className="block truncate text-[0.75rem] text-foreground/55 md:text-xs">
                 {isRadio && radioPlaying ? "En direct maintenant" : SOUS_TITRES[c.id] || ""}
               </span>
             </span>

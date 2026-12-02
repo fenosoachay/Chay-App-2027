@@ -108,7 +108,7 @@ export default function CoupDeCoeurSection({ refreshKey = 0 }) {
   return (
     <section className="chay-coeur relative mt-6 overflow-hidden rounded-[1.5rem] p-4 text-white" aria-label={titreDuMois()}>
       <BordAnime />
-      <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FF52B4]/15 px-3 py-1 text-[0.6875rem] font-extrabold uppercase tracking-wide text-[#FF8FCB]">
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FF52B4]/15 px-3 py-1 text-[0.75rem] font-extrabold uppercase tracking-wide text-[#FF8FCB]">
         <Heart className="h-3.5 w-3.5" fill="currentColor" /> {titreDuMois()}
       </span>
       {/* Novembre 2026 : plus de pochette (supprimée définitivement) : le titre et l'artiste seuls. */}
@@ -142,7 +142,7 @@ export default function CoupDeCoeurSection({ refreshKey = 0 }) {
               />
             ))}
           </button>
-          <div className="mt-1.5 flex justify-between text-[0.6875rem] font-semibold text-white/55">
+          <div className="mt-1.5 flex justify-between text-[0.75rem] font-semibold text-white/55">
             <span>{minutes(actuel ? currentTime : 0)}</span>
             <span>{total ? minutes(total) : ""}</span>
           </div>

@@ -12,6 +12,7 @@ import CoupDeCoeurSection from "@/components/home/CoupDeCoeurSection";
 import HomeSocialLinks from "@/components/home/HomeSocialLinks";
 import RequestsSection from "@/components/home/RequestsSection";
 import CibleNotificationAccueil from "@/components/home/CibleNotificationAccueil";
+import DirectYoutubeBanniere from "@/components/home/DirectYoutubeBanniere";
 
 export default function Home() {
   const { user, isLocalMode, isAuthenticated } = useAuth();
@@ -41,6 +42,9 @@ export default function Home() {
           <p className="mt-3 text-center text-sm md:text-xl text-foreground/60 max-w-xl mx-auto font-body animate-float-in" style={{ animationDelay: "0.05s" }}>
             Tongasoa eto amin'ny Fiangonana Chay izay mitory ny Fanjakan'Andriamanitra.
           </p>
+
+          {/* Direct YouTube : bandeau « EN DIRECT » au-dessus du verset (comme le site, au-dessus du texte qui défile). */}
+          {!isLocalMode && <DirectYoutubeBanniere />}
 
           {/* 2. Verset du jour (utilisateurs connectés uniquement) */}
           {!isLocalMode && isAuthenticated && (

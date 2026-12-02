@@ -7,7 +7,7 @@ import { formatVues } from "@/lib/vues";
 export default function CompteurVues({ vue, base, unite = "vue", className = "" }) {
   const texte = formatVues(useCompteur(vue, base), unite) || `0 ${unite}`;
   return (
-    <span className={`inline-flex items-center gap-1 text-[0.6875rem] font-medium text-foreground/50 ${className}`}>
+    <span className={`inline-flex items-center gap-1 text-[0.75rem] font-medium text-foreground/50 ${className}`}>
       <Eye className="h-3 w-3" aria-hidden="true" />
       {texte}
     </span>

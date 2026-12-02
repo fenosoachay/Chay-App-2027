@@ -562,7 +562,7 @@ image_url: uploadedUrl,
               <div className="max-w-[82%] md:max-w-md">
                 {!grouped && (
                   <div
-                    className={`text-[0.6875rem] text-foreground/45 mb-1 ${
+                    className={`text-[0.75rem] text-foreground/45 mb-1 ${
                       mine ? "text-right" : "text-left"
                     }`}
                   >
@@ -614,7 +614,7 @@ image_url: uploadedUrl,
                   }`}
                 >
                   {isGroup && !mine && !grouped && (
-                    <div className="text-[0.6875rem] font-semibold leading-tight text-primary mb-0.5">
+                    <div className="text-[0.75rem] font-semibold leading-tight text-primary mb-0.5">
                       {/* 1.3.35 : en groupe, le prénom seul, en plus petit */}
                       <MemberName userId={m.sender_id} fallback={m.sender_name} prenom />
                     </div>
@@ -667,7 +667,7 @@ image_url: uploadedUrl,
                         aria-label={`${rs.total} réaction${rs.total > 1 ? "s" : ""} : voir qui a réagi`}
                       >
                         {rs.emojis.map((e) => <span key={e} aria-hidden="true">{e}</span>)}
-                        {rs.total > 1 && <span className="ml-0.5 text-[0.6875rem] font-semibold tabular-nums text-foreground/60">{rs.total}</span>}
+                        {rs.total > 1 && <span className="ml-0.5 text-[0.75rem] font-semibold tabular-nums text-foreground/60">{rs.total}</span>}
                       </motion.button>
                     </div>
                   );
@@ -707,7 +707,7 @@ image_url: uploadedUrl,
                 <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/25">
                   <div className="h-full rounded-full bg-white transition-[width] duration-300 ease-out" style={{ width: `${x.erreur ? 100 : Math.max(4, x.progres)}%`, opacity: x.erreur ? 0.35 : 1 }} />
                 </div>
-                <div className="mt-1.5 flex items-center justify-between text-[0.6875rem] text-white/80">
+                <div className="mt-1.5 flex items-center justify-between text-[0.75rem] text-white/80">
                   <span className="truncate">{x.erreur || "Envoi…"}</span>
                   <button type="button" onClick={() => annulerEnvoi(x.cle)} className="shrink-0 font-semibold underline-offset-2 hover:underline">Annuler</button>
                 </div>

@@ -362,11 +362,12 @@ cronAdd('push_reessais', '* * * * *', () => {
   }
 });
 
-// Verset du jour : 07:00 à Paris = 05:00 UTC (heure d'été) ou 06:00 UTC (heure d'hiver).
-cronAdd('verset_du_jour', '0 5,6 * * *', () => {
+// Verset du jour : décembre 2026, toutes les 5 minutes ; chaque membre le reçoit à l'heure qu'il a choisie, dans
+// son fuseau (lib/versetHeure.js). Avant : une seule fois à 07:00 de Paris, rien pour les heures plus tardives.
+cronAdd('verset_du_jour', '*/5 * * * *', () => {
   try {
     const r = require(`${__hooks}/lib/notifications.js`).dailyVerse(Date.now(), true);
-    $app.logger().info('[verset_du_jour]', 'resultat', r.skipped || 'envoye', 'destinataires', r.recipients || 0);
+    $app.logger().info('[verset_du_jour]', 'resultat', r.skipped || 'envoye', 'destinataires', r.recipients || 0, 'jours', (r.dates || []).join(','));
   } catch (_) {
     $app.logger().error('[verset_du_jour] échec');
   }

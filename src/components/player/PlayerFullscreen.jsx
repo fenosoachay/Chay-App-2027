@@ -39,6 +39,7 @@ export default function PlayerFullscreen({ onCollapse }) {
     bufferedRatio,
     pause,
     stop,
+    titreSuivant,
   } = useAudioPlayer();
 
   if (!currentTrack) return null;
@@ -95,6 +96,21 @@ export default function PlayerFullscreen({ onCollapse }) {
           <div className="text-foreground/60 mt-1 truncate">
             {currentTrack.artist || currentTrack.speaker || "Chay"}
           </div>
+          {/* Décembre 2026 : « Musique suivante », selon ce que la personne écoute (sa playlist, une playlist, le
+              classement…). Toucher : passe au titre suivant. */}
+          <button
+            type="button"
+            onClick={titreSuivant && titreSuivant !== currentTrack ? next : undefined}
+            disabled={!titreSuivant}
+            className="mx-auto mt-3 flex max-w-full items-center gap-2 rounded-full border border-border bg-muted/60 px-3 py-1.5 text-left disabled:opacity-60"
+            aria-label={titreSuivant ? `Musique suivante : ${titreSuivant.title}` : "Pas de musique suivante"}
+          >
+            <SkipForward className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+            <span className="shrink-0 text-xs font-bold uppercase tracking-wide text-primary">Musique suivante</span>
+            <span className="min-w-0 truncate text-sm text-foreground/75">
+              {titreSuivant ? (titreSuivant === currentTrack ? "le même titre (boucle)" : titreSuivant.title) : "fin de la liste"}
+            </span>
+          </button>
         </div>
       </div>
 
@@ -156,7 +172,7 @@ export default function PlayerFullscreen({ onCollapse }) {
           >
             <LoopIcon className="h-5 w-5" />
             {loop === "all" && (
-              <span className="absolute -bottom-0.5 text-[0.5rem] font-extrabold leading-none">∞</span>
+              <span className="absolute -bottom-0.5 text-[0.625rem] font-extrabold leading-none">∞</span>
             )}
           </button>
           <BoutonFavoriLecteur piste={currentTrack} />

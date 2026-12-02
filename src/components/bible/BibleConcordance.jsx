@@ -173,7 +173,7 @@ export default function BibleConcordance({ onBack, onOpenVerse }) {
                 type="button"
                 onClick={() => changeLang(l.id)}
                 aria-pressed={lang === l.id}
-                className={`px-3 py-1 text-[0.6875rem] font-bold ${lang === l.id ? "text-[#1a1030]" : "text-white/70 hover:bg-white/10"}`}
+                className={`px-3 py-1 text-[0.75rem] font-bold ${lang === l.id ? "text-[#1a1030]" : "text-white/70 hover:bg-white/10"}`}
                 style={lang === l.id ? { background: "linear-gradient(100deg, #FFD66E, #C9A052)" } : undefined}
               >
                 {l.label}

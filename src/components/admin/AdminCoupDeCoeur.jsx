@@ -245,7 +245,7 @@ export default function AdminCoupDeCoeur() {
             <div className="min-w-0 flex-1">
               <p className="truncate font-bold">{c.title}</p>
               <p className="truncate text-xs text-foreground/55">{[c.artist, libelleAudience(c.audience)].filter(Boolean).join(" · ")}</p>
-              <span className={`mt-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[0.6875rem] font-bold ${etat.cle === "affiche" ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400" : "bg-muted text-foreground/60"}`}>
+              <span className={`mt-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[0.75rem] font-bold ${etat.cle === "affiche" ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400" : "bg-muted text-foreground/60"}`}>
                 {etat.cle === "affiche" && <Heart className="h-3 w-3" fill="currentColor" />} {etat.texte}
               </span>
             </div>

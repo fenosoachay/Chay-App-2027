@@ -197,11 +197,11 @@ export default function Voiture({ profil = null }) {
           <ArrowLeft className="h-5 w-5" />
         </button>
         <div className="min-w-0 flex-1 rounded-2xl bg-card px-3 py-1.5 text-center ring-1 ring-border">
-          <p className="text-[0.65rem] font-bold uppercase tracking-wider text-foreground/50">Niveau</p>
+          <p className="text-[0.75rem] font-bold uppercase tracking-wider text-foreground/50">Niveau</p>
           <p className="text-xl font-black">{niveau}</p>
         </div>
         <div className="min-w-0 flex-1 rounded-2xl bg-card px-3 py-1.5 text-center ring-1 ring-border">
-          <p className="text-[0.65rem] font-bold uppercase tracking-wider text-foreground/50">Coups</p>
+          <p className="text-[0.75rem] font-bold uppercase tracking-wider text-foreground/50">Coups</p>
           <motion.p key={coups} initial={{ scale: 1.25 }} animate={{ scale: 1 }} transition={{ duration: 0.15 }} className="text-xl font-black tabular-nums">
             {coups}<span className="text-sm font-bold text-foreground/40"> / {minimum}</span>
           </motion.p>

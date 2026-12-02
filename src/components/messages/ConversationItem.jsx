@@ -218,7 +218,7 @@ export default function ConversationItem({
                   </span>
                 ))}
                 {vus.length > 3 && (
-                  <span className="grid h-4 min-w-[1rem] place-items-center rounded-full bg-muted px-0.5 text-[0.5625rem] font-bold text-foreground/70 ring-2 ring-background">
+                  <span className="grid h-4 min-w-[1rem] place-items-center rounded-full bg-muted px-0.5 text-[0.625rem] font-bold text-foreground/70 ring-2 ring-background">
                     +{vus.length - 3}
                   </span>
                 )}

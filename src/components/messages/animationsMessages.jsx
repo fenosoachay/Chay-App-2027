@@ -101,7 +101,7 @@ export function VuPar({ lecteurs = [], envoye = false, groupe = false }) {
           <Avatar name={p.display_name} src={p.avatar_url} size={15} />
         </motion.span>
       ))}
-      {groupe && lecteurs.length > 6 && <span className="text-[0.625rem] text-foreground/45">+{lecteurs.length - 6}</span>}
+      {groupe && lecteurs.length > 6 && <span className="text-[0.75rem] text-foreground/45">+{lecteurs.length - 6}</span>}
       {!lecteurs.length && envoye && (
         <motion.span initial={{ opacity: 0, scale: 0.4 }} animate={{ opacity: 1, scale: 1 }} transition={{ type: "spring", stiffness: 500, damping: 26 }} className="grid h-[14px] w-[14px] place-items-center rounded-full border border-foreground/30 text-foreground/45">
           <Check className="h-2.5 w-2.5" strokeWidth={3} />

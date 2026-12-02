@@ -27,7 +27,7 @@ const TYPE_LABELS = {
 };
 
 // Affiche le contenu d'une nouveauté dans l'application (jamais de lien externe).
-export default function ContentDetailDialog({ item, open, onOpenChange }) {
+export default function ContentDetailDialog({ item, open, onOpenChange, brille = false }) {
   const { play } = useAudioPlayer();
   if (!item) return null;
 
@@ -44,7 +44,7 @@ export default function ContentDetailDialog({ item, open, onOpenChange }) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
+      <DialogContent className={`max-w-2xl max-h-[85vh] overflow-y-auto ${brille ? "chay-brille" : ""}`}>
         {/* Image entière, sans recadrage. */}
         <FullImage src={item.thumbnail_url} className="rounded-xl mb-4 bg-muted/40" />
 

@@ -1,0 +1,124 @@
+import React, { useEffect, useState } from "react";
+import { Activity, BookHeart, Baby, Gamepad2, Loader2, Mail, Smartphone, UserRound } from "lucide-react";
+import { base44 } from "@/api/base44Client";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+
+// Décembre 2026 : fiche d'un membre (Admin › Gérer les membres, toucher le membre). Tout ce qui le concerne :
+// identité, coordonnées, parcours spirituel, compte, activité des 30 derniers jours, appareils, enfants, jeux.
+// Données : POST /api/fn/ficheMembre (pocketbase/pb_hooks/niveaux.pb.js). Les sujets de prière et les messages
+// privés n'y sont jamais (ils restent anonymes / privés).
+
+const dateFr = (v) => {
+  if (!v) return "";
+  const d = new Date(String(v).replace(" ", "T"));
+  return Number.isNaN(d.getTime()) ? String(v) : d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+};
+const NIVEAUX = { tous: "Utilisateur", membre: "Membre", vip: "VIP" };
+const SECTIONS = { accueil: "Accueil", bible: "Bible", multimedia: "Multimédia", communaute: "Communauté", jeux: "Jeux", enfants: "Enfants", messages: "Messages", requetes: "Requêtes", parametres: "Paramètres" };
+
+function Bloc({ icone: Icone, titre, children }) {
+  return (
+    <section className="rounded-2xl border border-border bg-card/60 p-4">
+      <h3 className="mb-2 flex items-center gap-2 text-base font-extrabold"><Icone className="h-4 w-4 text-primary" aria-hidden="true" /> {titre}</h3>
+      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-sm">{children}</dl>
+    </section>
+  );
+}
+function Ligne({ libelle, valeur }) {
+  if (valeur === "" || valeur === null || valeur === undefined) return null;
+  return (
+    <>
+      <dt className="text-foreground/55">{libelle}</dt>
+      <dd className="min-w-0 break-words font-semibold">{valeur}</dd>
+    </>
+  );
+}
+
+export default function FicheMembre({ membreId, onFermer }) {
+  const [fiche, setFiche] = useState(null);
+  const [erreur, setErreur] = useState("");
+  useEffect(() => {
+    if (!membreId) return undefined;
+    let actif = true;
+    setFiche(null);
+    setErreur("");
+    base44.functions.invoke("ficheMembre", { user_id: membreId })
+      .then((r) => { if (actif) setFiche(r?.data?.fiche || null); })
+      .catch((e) => { if (actif) setErreur(e?.message || "Fiche indisponible."); });
+    return () => { actif = false; };
+  }, [membreId]);
+
+  const nom = fiche ? [fiche.identite.prenom, fiche.identite.nom].filter(Boolean).join(" ") || fiche.contact.email : "Membre";
+  const p = fiche?.parcours || {};
+  return (
+    <Dialog open={Boolean(membreId)} onOpenChange={(v) => !v && onFermer()}>
+      <DialogContent className="max-w-2xl max-h-[88vh] overflow-y-auto sm:rounded-3xl">
+        <DialogHeader>
+          <div className="flex items-center gap-3">
+            {fiche?.identite.photo ? (
+              <img src={fiche.identite.photo} alt="" className="h-14 w-14 shrink-0 rounded-full object-cover" />
+            ) : (
+              <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-muted"><UserRound className="h-7 w-7 text-foreground/50" /></span>
+            )}
+            <div className="min-w-0 text-left">
+              <DialogTitle className="truncate text-2xl">{nom}</DialogTitle>
+              <DialogDescription>
+                {fiche ? `${NIVEAUX[fiche.compte.niveau] || "Utilisateur"}${fiche.compte.role === "admin" ? " · Admin" : ""} · inscrit le ${dateFr(fiche.compte.cree)}` : "Chargement…"}
+              </DialogDescription>
+            </div>
+          </div>
+        </DialogHeader>
+        {erreur && <p className="text-sm text-destructive">{erreur}</p>}
+        {!fiche && !erreur && <Loader2 className="mx-auto my-8 h-7 w-7 animate-spin text-primary" />}
+        {fiche && (
+          <div className="space-y-3">
+            <Bloc icone={BookHeart} titre="Parcours spirituel">
+              <Ligne libelle="Église" valeur={p.eglise} />
+              <Ligne libelle="Connaît Chay depuis" valeur={p.connait_chay_depuis} />
+              <Ligne libelle="Conversion" valeur={dateFr(p.conversion)} />
+              <Ligne libelle="Baptisé(e)" valeur={p.baptise ? `Oui${p.bapteme ? `, le ${dateFr(p.bapteme)}` : ""}` : "Non"} />
+              {p.recit && <dd className="col-span-2 mt-1 whitespace-pre-wrap rounded-xl bg-muted/60 p-3 text-sm">{p.recit}</dd>}
+            </Bloc>
+            <Bloc icone={Mail} titre="Identité et coordonnées">
+              <Ligne libelle="E-mail" valeur={fiche.contact.email} />
+              <Ligne libelle="Téléphone" valeur={fiche.contact.telephone} />
+              <Ligne libelle="Ville" valeur={[fiche.contact.ville, fiche.contact.pays].filter(Boolean).join(", ") || fiche.contact.lieu} />
+              <Ligne libelle="Naissance" valeur={[dateFr(fiche.identite.naissance), fiche.identite.lieu_naissance].filter(Boolean).join(" · ")} />
+              <Ligne libelle="Genre" valeur={fiche.identite.genre} />
+              <Ligne libelle="Présentation" valeur={fiche.identite.bio} />
+              <Ligne libelle="Inscription" valeur={fiche.compte.inscription_terminee ? "Terminée" : "Non terminée"} />
+            </Bloc>
+            {fiche.activite && (
+              <Bloc icone={Activity} titre="Activité (30 derniers jours)">
+                <Ligne libelle="Jours actifs" valeur={String(fiche.activite.jours_actifs)} />
+                <Ligne libelle="Temps passé" valeur={`${fiche.activite.minutes} min`} />
+                <Ligne libelle="Dernière visite" valeur={dateFr(fiche.activite.dernier_jour)} />
+                <Ligne libelle="Rubriques préférées" valeur={(fiche.activite.sections || []).map((x) => SECTIONS[x.section] || x.section).join(", ")} />
+                <Ligne libelle="Verset du jour" valeur={fiche.compte.verset_du_jour} />
+              </Bloc>
+            )}
+            {fiche.appareils && (
+              <Bloc icone={Smartphone} titre="Appareils">
+                <Ligne libelle="Notifications" valeur={`${fiche.appareils.actifs} appareil(s) actif(s) sur ${fiche.appareils.total}`} />
+                <Ligne libelle="Dernier contact" valeur={dateFr(fiche.appareils.dernier)} />
+              </Bloc>
+            )}
+            {!!fiche.enfants?.length && (
+              <Bloc icone={Baby} titre="Enfants (Chay Enfants)">
+                <dd className="col-span-2 flex flex-wrap gap-2">
+                  {fiche.enfants.map((x) => <span key={x.pseudo} className="rounded-full bg-muted px-3 py-1 font-semibold">{x.avatar} {x.pseudo}</span>)}
+                </dd>
+              </Bloc>
+            )}
+            {fiche.jeux && (
+              <Bloc icone={Gamepad2} titre="Jeux (cette semaine)">
+                <Ligne libelle="Parties" valeur={String(fiche.jeux.parties_semaine)} />
+                <Ligne libelle="Points" valeur={String(fiche.jeux.points_semaine)} />
+              </Bloc>
+            )}
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}

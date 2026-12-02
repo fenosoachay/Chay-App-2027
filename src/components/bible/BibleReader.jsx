@@ -674,19 +674,19 @@ export default function BibleReader({ onBack }) {
         <div className="fixed left-0 right-0 z-30 px-4 bottom-[88px] md:bottom-6">
           <div className="mx-auto max-w-md flex items-center justify-center gap-1.5 rounded-[1.5rem] border border-border bg-background/95 backdrop-blur-xl shadow-lg px-2 py-2.5">
             <button disabled={isLocalMode} title={isLocalMode ? 'Connexion requise' : undefined} onClick={() => setSheetOpen(true)} className="disabled:opacity-40 disabled:cursor-not-allowed flex flex-col items-center gap-1 px-3 py-2 rounded-2xl brand-gradient text-white shadow-sm hover:scale-105 transition">
-              <Highlighter className="h-5 w-5" /><span className="text-[0.6875rem] font-bold">{isLocalMode ? 'Connexion requise' : 'Surligner'}</span>
+              <Highlighter className="h-5 w-5" /><span className="text-[0.75rem] font-bold">{isLocalMode ? 'Connexion requise' : 'Surligner'}</span>
             </button>
             <button onClick={() => setRefsOuvert(true)} className="flex flex-col items-center gap-1 px-3 py-2 rounded-2xl border border-border hover:bg-muted transition">
-              <Link2 className="h-5 w-5 text-primary" /><span className="text-[0.6875rem] font-bold">Références</span>
+              <Link2 className="h-5 w-5 text-primary" /><span className="text-[0.75rem] font-bold">Références</span>
             </button>
             <button onClick={copySelected} className="flex flex-col items-center gap-1 px-3 py-2 rounded-2xl border border-border hover:bg-muted transition">
-              <Copy className="h-5 w-5 text-primary" /><span className="text-[0.6875rem] font-bold">Copier</span>
+              <Copy className="h-5 w-5 text-primary" /><span className="text-[0.75rem] font-bold">Copier</span>
             </button>
             <button disabled={isLocalMode} title={isLocalMode ? 'Connexion requise' : undefined} onClick={() => setSheetOpen(true)} className="disabled:opacity-40 disabled:cursor-not-allowed flex flex-col items-center gap-1 px-3 py-2 rounded-2xl border border-border hover:bg-muted transition">
-              <StickyNote className="h-5 w-5 text-primary" /><span className="text-[0.6875rem] font-bold">{isLocalMode ? 'Connexion requise' : 'Notes'}</span>
+              <StickyNote className="h-5 w-5 text-primary" /><span className="text-[0.75rem] font-bold">{isLocalMode ? 'Connexion requise' : 'Notes'}</span>
             </button>
             <button onClick={() => setSelected([])} className="flex flex-col items-center gap-1 px-3 py-2 rounded-2xl border border-border hover:bg-muted transition">
-              <X className="h-5 w-5 text-foreground/60" /><span className="text-[0.6875rem] font-bold">Annuler</span>
+              <X className="h-5 w-5 text-foreground/60" /><span className="text-[0.75rem] font-bold">Annuler</span>
             </button>
           </div>
         </div>

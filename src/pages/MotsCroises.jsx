@@ -357,7 +357,7 @@ export default function MotsCroises() {
                 style={{ fontSize: `min(${n === 7 ? 5.5 : n === 9 ? 4.3 : 3.5}vw, ${n === 7 ? 1.7 : n === 9 ? 1.35 : 1.1}rem)` }}
                 aria-label={`Case ${r + 1}, ${c + 1}${saisies[cle] ? ` : ${saisies[cle]}` : ""}`}
               >
-                {num && <span className="absolute left-[2px] top-[1px] text-[0.5rem] font-bold leading-none text-[#6b5a3a]">{num}</span>}
+                {num && <span className="absolute left-[2px] top-[1px] text-[0.625rem] font-bold leading-none text-[#6b5a3a]">{num}</span>}
                 <AnimatePresence mode="popLayout">
                   {saisies[cle] && (
                     <motion.span

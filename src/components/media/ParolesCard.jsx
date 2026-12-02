@@ -25,6 +25,7 @@ export default function ParolesCard({ texte, variante = "carte" }) {
   // fenêtre des paroles s'ouvrait puis se refermait aussitôt (clignotement). Un lien ?parole= (ancien partage)
   // ouvre encore la fenêtre une fois, puis l'adresse est nettoyée.
   const [open, setOpenLocal] = useState(() => searchParams.get("parole") === texte.id);
+  const [depuisNotif] = useState(() => searchParams.get("parole") === texte.id);
   const [loading] = useState(false);
 
   const setOpen = (v) => {
@@ -62,7 +63,7 @@ export default function ParolesCard({ texte, variante = "carte" }) {
       </button>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-2xl max-h-[88vh] overflow-y-auto sm:rounded-3xl">
+        <DialogContent className={`max-w-2xl max-h-[88vh] overflow-y-auto sm:rounded-3xl ${depuisNotif ? "chay-brille" : ""}`}>
           <div className="pr-7">
             <DialogHeader className="flex-row items-start gap-3 space-y-0">
               <DialogTitle className="min-w-0 flex-1 font-display text-2xl md:text-3xl font-extrabold leading-[1.15] tracking-normal text-foreground">

@@ -21,7 +21,7 @@ export default function LocalBibleAccess() {
           <span className={`grid h-11 w-11 sm:h-16 sm:w-16 place-items-center rounded-full ${circle} text-white`}>
             <Icon className="h-5 w-5 sm:h-8 sm:w-8" />
           </span>
-          <span className="text-[0.62rem] sm:text-sm font-bold text-foreground whitespace-nowrap">{label}</span>
+          <span className="text-[0.75rem] sm:text-sm font-bold text-foreground whitespace-nowrap">{label}</span>
         </Link>
       ))}
     </div>

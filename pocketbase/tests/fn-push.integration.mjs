@@ -233,8 +233,8 @@ try {
     await http('DELETE', `/api/collections/DeviceToken/records/${instable}`, su);
     await http('DELETE', `/api/collections/DeviceToken/records/${surcharge}`, su);
     const crons = (await http('GET', '/api/crons', su)).data || [];
-    check('tâches planifiées push_reessais (chaque minute) et verset_du_jour (05:00 et 06:00 UTC) déclarées',
-      crons.some((c) => c.id === 'push_reessais' && c.expression === '* * * * *') && crons.some((c) => c.id === 'verset_du_jour' && c.expression === '0 5,6 * * *'));
+    check('tâches planifiées push_reessais (chaque minute) et verset_du_jour (toutes les 5 minutes) déclarées',
+      crons.some((c) => c.id === 'push_reessais' && c.expression === '* * * * *') && crons.some((c) => c.id === 'verset_du_jour' && c.expression === '*/5 * * * *'));
   }
 
   // ═══════════════ Messages ══════════════════════════════════════════════════
@@ -470,7 +470,7 @@ try {
   console.log('\n■ notifyDailyVerse');
   {
     const r = await fn('notifyDailyVerse', { token: ADM.token });
-    check('admin -> 200 (envoi, ou too_early / no_devotional selon l\'heure et le planning)', r.status === 200 && (r.data.recipients !== undefined || ['too_early', 'no_devotional'].includes(r.data.skipped)), JSON.stringify(r.data));
+    check('admin -> 200 (envoi, ou too_early / no_devotional selon l\'heure et le planning)', r.status === 200 && (r.data.recipients !== undefined || ['too_early', 'no_devotional', 'personne_a_cette_heure'].includes(r.data.skipped)), JSON.stringify(r.data));
     if (r.data.date) for (const x of await list('UserNotification', `notification_id = "verse_${r.data.date}" && created >= "${new Date(START).toISOString().replace('T', ' ')}"`)) created.push(['UserNotification', x.id]);
   }
 

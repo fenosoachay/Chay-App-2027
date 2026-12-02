@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Download, FileText, File as FichierIcone, Music, Pause, Play } from "lucide-react";
+import { Download, FileText, File as FichierIcone, Film, Music, Pause, Play } from "lucide-react";
 import { formatBytes } from "@/lib/upload";
 import { formatDuree, ondeDe } from "@/lib/piecesJointes";
+import { lancerFilm } from "@/components/player/VideoPlayer";
 
 // Pièces jointes des messages (1.3.35) : message vocal et audio (lecteur avec onde, vitesse 1× / 1,5× / 2×),
 // vidéo (lecture dans la bulle), photo, document et fichier (ouvrir / télécharger).
@@ -85,8 +86,8 @@ export function LecteurVocal({ pj, mine, graine }) {
         </button>
       </div>
       <div className="flex shrink-0 flex-col items-end gap-0.5">
-        <span className={`text-[0.6875rem] tabular-nums ${mine ? "text-white/85" : "text-foreground/55"}`}>{formatDuree(lecture || temps ? temps : duree)}</span>
-        <button type="button" onClick={changerVitesse} className={`rounded-full px-1.5 text-[0.625rem] font-bold ${mine ? "bg-white/20 text-white" : "bg-muted text-foreground/70"}`} aria-label={`Vitesse ${vitesse}×`}>
+        <span className={`text-[0.75rem] tabular-nums ${mine ? "text-white/85" : "text-foreground/55"}`}>{formatDuree(lecture || temps ? temps : duree)}</span>
+        <button type="button" onClick={changerVitesse} className={`rounded-full px-1.5 text-[0.75rem] font-bold ${mine ? "bg-white/20 text-white" : "bg-muted text-foreground/70"}`} aria-label={`Vitesse ${vitesse}×`}>
           {String(vitesse).replace(".", ",")}×
         </button>
       </div>
@@ -109,33 +110,60 @@ function CarteFichier({ pj, mine }) {
     >
       <span className={`relative grid h-11 w-11 shrink-0 place-items-center rounded-xl ${mine ? "bg-white/20" : "bg-primary/15 text-primary"}`}>
         <Icone className="h-5 w-5" />
-        {ext && <span className={`absolute -bottom-1 rounded px-1 text-[0.5rem] font-extrabold ${mine ? "bg-white text-primary" : "bg-primary text-primary-foreground"}`}>{ext}</span>}
+        {ext && <span className={`absolute -bottom-1 rounded px-1 text-[0.625rem] font-extrabold ${mine ? "bg-white text-primary" : "bg-primary text-primary-foreground"}`}>{ext}</span>}
       </span>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-semibold">{pj.nom}</span>
-        <span className={`block text-[0.6875rem] ${mine ? "text-white/75" : "text-foreground/50"}`}>{formatBytes(pj.taille || 0)}</span>
+        <span className={`block text-[0.75rem] ${mine ? "text-white/75" : "text-foreground/50"}`}>{formatBytes(pj.taille || 0)}</span>
       </span>
       <Download className={`h-4 w-4 shrink-0 ${mine ? "text-white/80" : "text-foreground/45"}`} />
     </a>
   );
 }
 
+// Décembre 2026 : les vidéos des messages ne se lisaient pas (lecteur intégré de la WebView : formats des
+// téléphones, HEVC ou .mov, souvent refusés). Dans la bulle : une image de la vidéo et un grand bouton Lecture ;
+// toucher ouvre le lecteur vidéo de l'app (ExoPlayer sur Android : bien plus de formats, plein écran).
+function VideoMessage({ pj }) {
+  const [apercu, setApercu] = useState(true);
+  return (
+    <button
+      type="button"
+      onClick={() => lancerFilm({ src: pj.url, title: pj.nom || "Vidéo" })}
+      className="relative block h-44 w-[15.5rem] max-w-full overflow-hidden rounded-[10px] bg-black"
+      aria-label="Lire la vidéo"
+    >
+      {apercu ? (
+        <video
+          src={`${pj.url}#t=0.5`}
+          muted
+          playsInline
+          preload="metadata"
+          onError={() => setApercu(false)}
+          className="pointer-events-none h-full w-full object-cover"
+          aria-hidden="true"
+        />
+      ) : (
+        <span className="grid h-full w-full place-items-center bg-gradient-to-br from-[#1e1640] to-[#0e0c22]">
+          <Film className="h-10 w-10 text-white/40" aria-hidden="true" />
+        </span>
+      )}
+      <span className="absolute inset-0 grid place-items-center bg-black/25">
+        <span className="grid h-14 w-14 place-items-center rounded-full bg-white/90 text-black shadow-lg">
+          <Play className="ml-0.5 h-6 w-6" fill="currentColor" />
+        </span>
+      </span>
+      {Number(pj.duree) > 0 && (
+        <span className="absolute bottom-1.5 right-2 rounded-md bg-black/60 px-1.5 py-0.5 text-[0.75rem] font-semibold text-white">{formatDuree(pj.duree)}</span>
+      )}
+    </button>
+  );
+}
+
 export default function PieceJointeBulle({ pj, mine, graine, onVoirPhoto }) {
   if (!pj?.url) return null;
   if (pj.genre === "vocal" || pj.genre === "audio") return <LecteurVocal pj={pj} mine={mine} graine={graine} />;
-  if (pj.genre === "video") {
-    return (
-      <video
-        src={pj.url}
-        controls
-        playsInline
-        preload="metadata"
-       
-        className="block max-h-80 w-[15.5rem] max-w-full rounded-[10px] bg-black"
-        aria-label="Vidéo envoyée"
-      />
-    );
-  }
+  if (pj.genre === "video") return <VideoMessage pj={pj} />;
   if (pj.genre === "image") {
     return (
       <button type="button" onClick={() => onVoirPhoto?.(pj.url)} className="block overflow-hidden rounded-[10px]" aria-label="Agrandir la photo">

@@ -47,6 +47,15 @@ const AudioPlayerFallback = {
 
 const AudioPlayerContext = createContext(AudioPlayerFallback);
 
+/** Titre qui suivra le titre en cours (même règle que next() et la fin d'un titre). */
+export function titreSuivantDe({ currentTrack, queue = [], order = [], orderIndex = -1, loop = "off", nonStop = false }) {
+  if (!currentTrack) return null;
+  if (loop === "one") return currentTrack;
+  if (orderIndex + 1 < order.length) return queue[order[orderIndex + 1]] || null;
+  if ((loop === "all" || nonStop) && order.length > 1) return queue[order[0]] || null;
+  return null;
+}
+
 function shuffledIndices(n, startAt = 0) {
   if (n <= 0) return [];
   const rest = Array.from({ length: n }, (_, i) => i).filter((i) => i !== startAt);
@@ -569,6 +578,9 @@ export function AudioPlayerProvider({ children }) {
   return (
     <AudioPlayerContext.Provider
       value={{
+        // Décembre 2026 : titre qui suivra, selon la file en cours (playlist, Votre Playlist, classement…),
+        // l'ordre aléatoire et la boucle ; null en fin de liste. Affiché sous le titre dans le lecteur.
+        titreSuivant: titreSuivantDe({ currentTrack, queue, order, orderIndex, loop, nonStop: fonduFavoris }),
         currentTrack,
         isPlaying,
         currentTime,
