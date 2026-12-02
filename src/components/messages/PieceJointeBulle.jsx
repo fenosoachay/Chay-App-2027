@@ -127,7 +127,7 @@ function CarteFichier({ pj, mine }) {
 // Décembre 2026 : comme Messenger, la vidéo se lit DANS la bulle (plus dans le lecteur des films). Une vidéo que
 // le téléphone ne sait pas décoder (ex. iPhone HDR : HEVC 10 bits HLG) affiche une carte claire avec
 // « Ouvrir avec une autre application » et « Télécharger » au lieu d'une erreur technique.
-function VideoMessage({ pj }) {
+function VideoMessage({ pj, date }) {
   const video = useRef(null);
   const [lecture, setLecture] = useState(false);
   const [apercu, setApercu] = useState(true);
@@ -153,12 +153,24 @@ function VideoMessage({ pj }) {
   const surErreur = () => { if (lecture) setIllisible(true); else setApercu(false); };
   const cadre = { aspectRatio: ratio ? String(Math.min(Math.max(ratio, 0.56), 1.78)) : "4 / 3" };
 
+  // 1.4.6 : le serveur convertit les vidéos (conversion_video.pb.js) ; en attendant, « en préparation ».
+  const recente = Date.now() - (Date.parse(String(date || "").replace(" ", "T")) || 0) < 7 * 24 * 3600 * 1000;
+  const preparation = pj.conversion === "en_cours" || (!pj.conversion && recente);
   if (illisible) {
     return (
       <div className="w-[15.5rem] max-w-full rounded-[10px] bg-gradient-to-br from-[#1e1640] to-[#0e0c22] p-4 text-white">
         <Film className="h-8 w-8 text-white/60" aria-hidden="true" />
-        <p className="mt-2 text-sm font-bold">Vidéo non lisible sur ce téléphone</p>
-        <p className="mt-1 text-xs text-white/70">Son format (souvent une vidéo HDR d'iPhone) n'est pas pris en charge par ce téléphone.</p>
+        {preparation ? (
+          <>
+            <p className="mt-2 text-sm font-bold">Vidéo en préparation</p>
+            <p className="mt-1 text-xs text-white/70">Elle est convertie pour se lire sur tous les téléphones. Elle se relancera toute seule dans un instant.</p>
+          </>
+        ) : (
+          <>
+            <p className="mt-2 text-sm font-bold">Vidéo non lisible sur ce téléphone</p>
+            <p className="mt-1 text-xs text-white/70">Son format (souvent une vidéo HDR d'iPhone) n'est pas pris en charge par ce téléphone.</p>
+          </>
+        )}
         <div className="mt-3 flex flex-col gap-2">
           <button type="button" onClick={() => openExternal(pj.url).catch(() => {})} className="rounded-full bg-white px-3 py-2 text-xs font-bold text-black">
             Ouvrir avec une autre application
@@ -226,10 +238,10 @@ function VideoMessage({ pj }) {
   );
 }
 
-export default function PieceJointeBulle({ pj, mine, graine, onVoirPhoto }) {
+export default function PieceJointeBulle({ pj, mine, graine, date, onVoirPhoto }) {
   if (!pj?.url) return null;
   if (pj.genre === "vocal" || pj.genre === "audio") return <LecteurVocal pj={pj} mine={mine} graine={graine} />;
-  if (pj.genre === "video") return <VideoMessage pj={pj} />;
+  if (pj.genre === "video") return <VideoMessage key={pj.url} pj={pj} date={date} />; // nouvelle adresse (vidéo convertie) : relue
   if (pj.genre === "image") {
     return (
       <button type="button" onClick={() => onVoirPhoto?.(pj.url)} className="block overflow-hidden rounded-[10px]" aria-label="Agrandir la photo">

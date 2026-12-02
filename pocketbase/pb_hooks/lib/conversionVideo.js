@@ -1,0 +1,81 @@
+// Conversion des vidéos des messages (décembre 2026) : règles pures (testées par node --test), utilisées par
+// conversion_video.pb.js. Comme Messenger : une vidéo envoyée est convertie sur le serveur en MP4 H.264
+// 8 bits (SDR, 1280 px au plus) pour se lire sur tous les téléphones. Cas visé : vidéo HDR d'iPhone
+// (HEVC 10 bits HLG) qu'un téléphone Android ne sait pas décoder (« NO_EXCEEDS_CAPABILITIES »).
+
+const TRANSFERTS_HDR = ['arib-std-b67', 'smpte2084']; // HLG, PQ (HDR10 / Dolby Vision)
+const PIX_OK = ['yuv420p', 'yuvj420p'];
+const AUDIO_OK = ['aac', 'mp3'];
+const COTE_MAX = 1920; // au-delà : convertie (réduite à 1280)
+const JOURS_MAX = 7; // seules les vidéos des 7 derniers jours sont converties
+
+/** Premier flux vidéo / audio d'un résultat ffprobe (-show_streams -of json). */
+const flux = (probe, type) => ((probe && probe.streams) || []).find((s) => s && s.codec_type === type) || null;
+
+/**
+ * Faut-il convertir ? { convertir, hdr, raison }.
+ * Déjà lisible partout : H.264 8 bits 4:2:0, SDR, 1920 px au plus, son AAC/MP3 (ou sans son).
+ */
+function analyse(probe) {
+  const v = flux(probe, 'video');
+  if (!v) return { convertir: false, hdr: false, raison: 'pas_de_video' };
+  const hdr = TRANSFERTS_HDR.indexOf(String(v.color_transfer || '')) >= 0;
+  const a = flux(probe, 'audio');
+  const w = Number(v.width) || 0;
+  const h = Number(v.height) || 0;
+  const raisons = [];
+  if (v.codec_name !== 'h264') raisons.push(`codec_${v.codec_name || 'inconnu'}`);
+  if (PIX_OK.indexOf(String(v.pix_fmt || '')) < 0) raisons.push(`pixels_${v.pix_fmt || 'inconnu'}`);
+  if (hdr) raisons.push('hdr');
+  if (Math.max(w, h) > COTE_MAX) raisons.push('trop_grande');
+  if (/high 10|4:2:2|4:4:4/i.test(String(v.profile || ''))) raisons.push('profil');
+  if (a && AUDIO_OK.indexOf(String(a.codec_name || '')) < 0) raisons.push(`son_${a.codec_name || 'inconnu'}`);
+  return { convertir: raisons.length > 0, hdr, raison: raisons.join(',') || 'deja_lisible' };
+}
+
+/** Arguments ffmpeg : MP4 H.264 8 bits, 1280 px au plus sur le grand côté, son AAC stéréo, lecture rapide. */
+function argsFfmpeg(entree, sortie, hdr) {
+  const echelle = "scale='if(gte(iw,ih),min(1280,iw),-2)':'if(gte(iw,ih),-2,min(1280,ih))'";
+  // HDR -> SDR : linéarisation, couleurs BT.709, tonemap (sinon couleurs délavées ou trop sombres).
+  const vf = hdr
+    ? `zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=tonemap=hable:desat=0,zscale=t=bt709:m=bt709:r=tv,format=yuv420p,${echelle}`
+    : `${echelle},format=yuv420p`;
+  return [
+    '-hide_banner', '-loglevel', 'error', '-nostdin', '-y',
+    '-i', entree,
+    '-map', '0:v:0', '-map', '0:a:0?',
+    '-vf', vf,
+    '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '24', '-profile:v', 'high', '-level:v', '4.1',
+    '-c:a', 'aac', '-b:a', '128k', '-ac', '2',
+    '-movflags', '+faststart', '-max_muxing_queue_size', '1024',
+    sortie,
+  ];
+}
+
+/** Arguments ffprobe (JSON des flux). */
+const argsProbe = (entree) => ['-v', 'error', '-show_streams', '-of', 'json', entree];
+
+/** Nom affiché après conversion : même nom, extension .mp4. */
+function nomMp4(nom) {
+  const base = String(nom || 'video').replace(/\.[a-z0-9]{1,5}$/i, '') || 'video';
+  return `${base}.mp4`.slice(0, 200);
+}
+
+/** Pièce jointe à convertir ? (vidéo avec adresse, jamais traitée). */
+const aTraiter = (pj) => Boolean(pj && pj.genre === 'video' && pj.url && !pj.conversion);
+
+/** Pièce jointe après conversion réussie (l'adresse d'origine est gardée). */
+function apresConversion(pj, url) {
+  return Object.assign({}, pj, {
+    url,
+    url_originale: pj.url,
+    nom: nomMp4(pj.nom),
+    mime: 'video/mp4',
+    conversion: 'ok',
+  });
+}
+
+/** Pièce jointe marquée (en_cours, inutile, echec) sans changer la vidéo. */
+const marquee = (pj, etat) => Object.assign({}, pj, { conversion: etat });
+
+module.exports = { TRANSFERTS_HDR, COTE_MAX, JOURS_MAX, analyse, argsFfmpeg, argsProbe, nomMp4, aTraiter, apresConversion, marquee };

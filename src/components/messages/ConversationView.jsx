@@ -639,7 +639,7 @@ image_url: uploadedUrl,
                   )}
                   {pj && (
                     <div className={m.text ? "mb-1" : ""}>
-                      <PieceJointeBulle pj={pj} mine={mine} graine={m.id} onVoirPhoto={(url) => setViewer({ images: [url], index: 0 })} />
+                      <PieceJointeBulle pj={pj} mine={mine} graine={m.id} date={m.created_date || m.created} onVoirPhoto={(url) => setViewer({ images: [url], index: 0 })} />
                     </div>
                   )}
                   {like ? (
