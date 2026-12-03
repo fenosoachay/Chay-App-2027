@@ -55,6 +55,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(ChayPartagePlugin.class);
         registerPlugin(ChayWidgetPlugin.class);
         registerPlugin(ChayIdentifiantsPlugin.class);
+        registerPlugin(ChayVoixPlugin.class); // 1.4.13 : lecture à voix haute (assistant biblique)
         // Android 16 (API 36) : l'appli s'affiche toujours bord à bord. Capacitor 8 (SystemBars, insetsHandling
         // « native ») garde la page sous les barres ou lui donne les bons env(safe-area-inset-*).
         EdgeToEdge.enable(this);

@@ -146,4 +146,10 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <!-- Fonds d'écran : enregistrement dans la galerie sur Android 5 à 9 seulement (Android 10+ : MediaStore, sans permission). -->
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
+    <!-- 1.4.13 : lecture à voix haute (assistant biblique) : Android 11+ doit voir le moteur de synthèse vocale. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+    </queries>
 </manifest>

@@ -1,0 +1,13 @@
+// 1.4.13 : lecture à voix haute (src/lib/voix.js) : découpage des longs textes.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { morceaux } from "./voix.js";
+
+test("les longs textes sont lus par morceaux, coupés en fin de phrase", () => {
+  const t = "Première phrase assez courte. ".repeat(20);
+  const m = morceaux(t, 100);
+  assert.ok(m.length > 3);
+  assert.ok(m.every((x) => x.length <= 100));
+  assert.ok(m.every((x) => x.endsWith(".")));
+  assert.equal(m.join(" ").replace(/\s+/g, " "), t.trim().replace(/\s+/g, " "));
+});

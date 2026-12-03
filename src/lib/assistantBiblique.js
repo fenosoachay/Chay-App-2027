@@ -24,9 +24,9 @@ const MOTS_VIDES = {
 };
 // Mots de consigne (« compare », « explique », « différence entre »…) : ce ne sont pas des sujets à chercher.
 const CONSIGNES = {
-  fr: "compare comparer comparaison comparez difference differences entre rapport lien liens relation explique expliquez expliquer explication resume resumer parle parlez dis donne donnez liste montre montrez cite citez verset versets passage passages trouve trouver cherche chercher enseigne enseignement enseignements",
-  en: "compare comparison contrast difference differences between relation relationship link explain summarize summary tell show give list cite verse verses passage passages find search teach teaches teaching",
-  es: "compara comparar comparacion diferencia diferencias entre relacion explica explicar explicacion resume resumir dime muestra muestrame da dame lista cita versiculo versiculos pasaje pasajes encuentra busca ensena ensenanza",
+  fr: "compare comparer comparaison comparez difference differences entre rapport lien liens relation explique expliquez expliquer explication resume resumer parle parlez dis donne donnez liste montre montrez cite citez verset versets passage passages trouve trouver cherche chercher enseigne enseignement enseignements nouveau ancien testament plus autre autres encore davantage details detail developpe continue suite exemple",
+  en: "compare comparison contrast difference differences between relation relationship link explain summarize summary tell show give list cite verse verses passage passages find search teach teaches teaching new old testament more another other details detail continue rest example",
+  es: "compara comparar comparacion diferencia diferencias entre relacion explica explicar explicacion resume resumir dime muestra muestrame da dame lista cita versiculo versiculos pasaje pasajes encuentra busca ensena ensenanza nuevo antiguo testamento mas otro otros detalles continua sigue resto ejemplo",
 };
 for (const l of Object.keys(MOTS_VIDES)) MOTS_VIDES[l] += ` ${CONSIGNES[l]}`;
 const VIDES = Object.fromEntries(Object.entries(MOTS_VIDES).map(([l, m]) => [l, new Set(m.split(" "))]));
@@ -191,7 +191,7 @@ export function motif(r) {
   return new RegExp(`\\s${e}${r.length <= 4 ? "[sxe]{0,2}" : "[a-z]{0,3}"}\\s`);
 }
 
-const LIVRES_NT = new Set(["MAT", "MRK", "LUK", "JHN", "ACT", "ROM", "1CO", "2CO", "GAL", "EPH", "PHP", "COL", "1TH", "2TH", "1TI", "2TI", "TIT", "PHM", "HEB", "JAS", "1PE", "2PE", "1JN", "2JN", "3JN", "JUD", "REV"]);
+export const LIVRES_NT = new Set(["MAT", "MRK", "LUK", "JHN", "ACT", "ROM", "1CO", "2CO", "GAL", "EPH", "PHP", "COL", "1TH", "2TH", "1TI", "2TI", "TIT", "PHM", "HEB", "JAS", "1PE", "2PE", "1JN", "2JN", "3JN", "JUD", "REV"]);
 
 /**
  * Verset le plus parlant pour un mot (comparaisons) : dans le livre qui en parle le plus — le Nouveau Testament
@@ -390,6 +390,19 @@ const PHRASES = {
     srcDico: (mot) => `Dictionnaire biblique Westphal, « ${mot} »`,
     srcEglise: "Réponse de l'Église Chay",
     srcConc: (mot, n) => `Concordance (Louis Segond) : « ${mot} », ${n} verset${n > 1 ? "s" : ""}`,
+    avant: (r) => `Juste avant, en ${r} :`,
+    apres: (r) => `Et juste après, en ${r} :`,
+    rejoint: (r) => `Ce passage rejoint ${r} :`,
+    rejointAussi: (r) => `On peut aussi lire ${r} :`,
+    srcCroisee: (r) => `${r} (LSG) · référence croisée`,
+    dicoPassage: (mot) => `Un mot du passage, « ${mot} », est expliqué ainsi par le dictionnaire de Westphal :`,
+    suitePassage: (r) => `Voici la suite, ${r} :`,
+    finChapitre: "C'est la fin du chapitre. Vous pouvez ouvrir le chapitre suivant dans la Bible.",
+    testament: (nt, mot, n, livres) => `Dans ${nt ? "le Nouveau" : "l'Ancien"} Testament, « ${mot} » revient dans ${n} verset${n > 1 ? "s" : ""}${livres ? `, surtout dans ${livres}` : ""}.`,
+    testamentRien: (nt, mot) => `« ${mot} » n'apparaît pas dans ${nt ? "le Nouveau" : "l'Ancien"} Testament.`,
+    plus: (mot) => `Voici d'autres passages sur « ${mot} ».`,
+    autre: (r) => `Voici un autre verset, ${r} :`,
+    plusRien: "Je n'ai pas d'autre verset à vous proposer sur ce sujet.",
     version: "LSG",
   },
   en: {
@@ -414,6 +427,19 @@ const PHRASES = {
     srcDico: (mot) => `Westphal Bible dictionary, “${mot}”`,
     srcEglise: "Answer from Chay Church",
     srcConc: (mot, n) => `Concordance: “${mot}”, ${n} verse${n > 1 ? "s" : ""}`,
+    avant: (r) => `Just before, in ${r}:`,
+    apres: (r) => `And just after, in ${r}:`,
+    rejoint: (r) => `This passage echoes ${r}:`,
+    rejointAussi: (r) => `See also ${r}:`,
+    srcCroisee: (r) => `${r} (KJV) · cross-reference`,
+    dicoPassage: (mot) => `A word of the passage, “${mot}”, is explained this way:`,
+    suitePassage: (r) => `Here is what follows, ${r}:`,
+    finChapitre: "This is the end of the chapter. You can open the next chapter in the Bible.",
+    testament: (nt, mot, n, livres) => `In the ${nt ? "New" : "Old"} Testament, “${mot}” appears in ${n} verse${n > 1 ? "s" : ""}${livres ? `, mostly in ${livres}` : ""}.`,
+    testamentRien: (nt, mot) => `“${mot}” does not appear in the ${nt ? "New" : "Old"} Testament.`,
+    plus: (mot) => `Here are more passages about “${mot}”.`,
+    autre: (r) => `Here is another verse, ${r}:`,
+    plusRien: "I have no other verse to suggest on this topic.",
     version: "KJV",
   },
   es: {
@@ -438,6 +464,19 @@ const PHRASES = {
     srcDico: (mot) => `Diccionario bíblico Westphal, «${mot}»`,
     srcEglise: "Respuesta de la Iglesia Chay",
     srcConc: (mot, n) => `Concordancia: «${mot}», ${n} versículo${n > 1 ? "s" : ""}`,
+    avant: (r) => `Justo antes, en ${r}:`,
+    apres: (r) => `Y justo después, en ${r}:`,
+    rejoint: (r) => `Este pasaje se relaciona con ${r}:`,
+    rejointAussi: (r) => `Véase también ${r}:`,
+    srcCroisee: (r) => `${r} (RV1909) · referencia cruzada`,
+    dicoPassage: (mot) => `Una palabra del pasaje, «${mot}», se explica así:`,
+    suitePassage: (r) => `Esto es lo que sigue, ${r}:`,
+    finChapitre: "Es el final del capítulo. Puedes abrir el capítulo siguiente en la Biblia.",
+    testament: (nt, mot, n, livres) => `En el ${nt ? "Nuevo" : "Antiguo"} Testamento, «${mot}» aparece en ${n} versículo${n > 1 ? "s" : ""}${livres ? `, sobre todo en ${livres}` : ""}.`,
+    testamentRien: (nt, mot) => `«${mot}» no aparece en el ${nt ? "Nuevo" : "Antiguo"} Testamento.`,
+    plus: (mot) => `Aquí hay otros pasajes sobre «${mot}».`,
+    autre: (r) => `Aquí hay otro versículo, ${r}:`,
+    plusRien: "No tengo otro versículo que proponer sobre este tema.",
     version: "RV1909",
   },
 };
@@ -450,7 +489,7 @@ const clesPliees = new WeakMap();
  * Compte d'un mot dans la concordance : { mot, total, parLivre: [{ nomLivre, n }] } (livres du plus au moins
  * fréquent), ou null si le mot n'y est pas. `mot` est le mot tel que la Bible l'écrit (« grace » → « grâce »).
  */
-export function compterConcordance(conc, motCle) {
+export function compterConcordance(conc, motCle, testament = null) {
   if (!conc?.index || !Array.isArray(conc.verses) || !motCle) return null;
   let carte = clesPliees.get(conc);
   if (!carte) {
@@ -465,7 +504,8 @@ export function compterConcordance(conc, motCle) {
   const cles = carte.get(plier(motCle));
   if (!cles?.length) return null;
   const versets = new Set();
-  for (const k of cles) for (const i of conc.index[k] || []) versets.add(i);
+  const garder = testament ? (i) => (testament === "nt") === LIVRES_NT.has(conc.books?.[conc.verses[i]?.[0]]?.id) : () => true;
+  for (const k of cles) for (const i of conc.index[k] || []) if (garder(i)) versets.add(i);
   if (!versets.size) return null;
   const parLivre = new Map();
   for (const i of versets) {
@@ -485,10 +525,10 @@ export function compterConcordance(conc, motCle) {
 }
 
 /** Comptes de la concordance pour les mots-clés : { motPlie: compte } (seulement ceux trouvés). */
-export function concordancePour(conc, mots) {
+export function concordancePour(conc, mots, testament = null) {
   const out = {};
   for (const m of (mots || []).slice(0, 3)) {
-    const c = compterConcordance(conc, m);
+    const c = compterConcordance(conc, m, testament);
     if (c) out[plier(m)] = c;
   }
   return out;
@@ -521,6 +561,48 @@ export function rediger(r, definition = null) {
   const srcVerset = (v) => source("verset", `${refDe(v)} (${L.version})`, v);
   const paragraphes = [];
 
+  // 1.4.13 : question de suite (« explique plus », « dans le Nouveau Testament », « un autre verset »).
+  if (r.suite) {
+    const t = r.suite.type;
+    const motBase = r.mots?.[0] ? (r.ecrits?.get?.(r.mots[0]) || r.mots[0]) : "";
+    if (t === "passage" && r.passage.length) {
+      const v0 = r.passage[0];
+      const ref = r.passage.length === 1 ? refDe(v0) : `${refDe(v0)}-${r.passage[r.passage.length - 1].verset}`;
+      paragraphes.push([L.suitePassage(ref), " ", { citation: citer(r.passage.map((v) => v.texte).join(" "), 420) }, { source: srcVerset(v0) }]);
+    } else if (t === "fin") {
+      paragraphes.push([L.finChapitre]);
+    } else if (t === "nt" || t === "at") {
+      const nt = t === "nt";
+      const cc = concordanceDe(r, r.mots?.[0]);
+      const total = cc ? cc.total : r.total;
+      if (!total) paragraphes.push([L.testamentRien(nt, cc ? cc.mot : motBase)]);
+      else {
+        const livres = enumerer((cc ? cc.parLivre : r.parLivre).slice(0, 3).map((b) => b.nomLivre), L.et);
+        const p = [L.testament(nt, cc ? cc.mot : motBase, total, livres)];
+        if (cc) p.push({ source: source("concordance", L.srcConc(cc.mot, cc.total)) });
+        r.versets.slice(0, 2).forEach((v, i) => {
+          p.push(" ", i === 0 ? L.exemple(g, refDe(v)) : L.ajoute(refDe(v)), " ", { citation: citer(v.texte) }, { source: srcVerset(v) });
+        });
+        paragraphes.push(p);
+      }
+    } else if (!r.versets.length) {
+      paragraphes.push([L.plusRien]);
+    } else if (t === "autre") {
+      const v = r.versets[0];
+      paragraphes.push([L.autre(refDe(v)), " ", { citation: citer(v.texte) }, { source: srcVerset(v) }]);
+    } else {
+      const p = [L.plus(motBase)];
+      r.versets.slice(0, 3).forEach((v, i) => {
+        p.push(" ", i === 0 ? L.exemple(g, refDe(v)) : L.ajoute(refDe(v)), " ", { citation: citer(v.texte) }, { source: srcVerset(v) });
+      });
+      paragraphes.push(p);
+    }
+    if (definition && t === "plus") {
+      paragraphes.push([L.dico(definition.mot), " ", resumerDefinition(definition.contenu), { source: source("dico", L.srcDico(definition.mot)) }]);
+    }
+    return { paragraphes, sources };
+  }
+
   // 1. Réponse des responsables, appuyée par ses versets.
   if (r.note) {
     const n = source("eglise", L.srcEglise);
@@ -538,7 +620,14 @@ export function rediger(r, definition = null) {
       r.passage.length === 1 ? L.passageUn(ref) : L.passagePlus(ref, r.passage.length), " ",
       { citation: citer(r.passage.map((v) => v.texte).join(" "), 420) }, { source: srcVerset(v0) },
     ]);
-    paragraphes.push([L.contexte(v0.nomLivre, v0.chapitre)]);
+    // 1.4.13 : contexte (verset juste avant et juste après) et références croisées.
+    const vN = r.passage[r.passage.length - 1];
+    if (r.avant) paragraphes.push([L.contexte(v0.nomLivre, v0.chapitre), " ", L.avant(refDe(r.avant)), " ", { citation: citer(r.avant.texte) }, { source: srcVerset(r.avant) }]);
+    else paragraphes.push([L.contexte(v0.nomLivre, v0.chapitre)]);
+    if (r.apres && refDe(r.apres) !== refDe(vN)) paragraphes[paragraphes.length - 1].push(" ", L.apres(refDe(r.apres)), " ", { citation: citer(r.apres.texte) }, { source: srcVerset(r.apres) });
+    (r.croisees || []).slice(0, 2).forEach((v, i) => {
+      paragraphes.push([(i === 0 ? L.rejoint : L.rejointAussi)(refDe(v)), " ", { citation: citer(v.texte) }, { source: source("verset", L.srcCroisee(refDe(v)), v) }]);
+    });
   }
 
   // 3a. Comparaison : un portrait de chaque mot, puis les versets qui les réunissent.
@@ -587,13 +676,211 @@ export function rediger(r, definition = null) {
     });
     paragraphes.push(p);
   }
-  if (definition && !r.passage.length && !r.comparaison) {
-    paragraphes.push([L.dico(definition.mot), " ", resumerDefinition(definition.contenu), { source: source("dico", L.srcDico(definition.mot)) }]);
+  if (definition && !r.comparaison) {
+    const intro = r.passage.length ? L.dicoPassage(definition.mot) : L.dico(definition.mot);
+    paragraphes.push([intro, " ", resumerDefinition(definition.contenu), { source: source("dico", L.srcDico(definition.mot)) }]);
   }
 
   if (!paragraphes.length) paragraphes.push([L.rien]);
   return { paragraphes, sources };
 }
+
+// ── Conversation, passages expliqués, partage (1.4.13) ───────────────────────────────────────────────────
+const cleV = (v) => `${v.livre}.${v.chapitre}.${v.verset}`;
+const cartes = new WeakMap();
+function carte(index) {
+  let c = cartes.get(index);
+  if (!c) {
+    const versets = new Map();
+    const rangs = new Map();
+    const livres = [];
+    for (const v of index) {
+      versets.set(cleV(v), v);
+      if (!rangs.has(v.livre)) { rangs.set(v.livre, rangs.size + 1); livres.push(v.livre); }
+    }
+    c = { versets, rangs, livres };
+    cartes.set(index, c);
+  }
+  return c;
+}
+/** Rang canonique (1 = Genèse … 66 = Apocalypse) d'un livre de l'index. */
+export const rangDe = (index, livre) => carte(index).rangs.get(livre) || null;
+export const versetA = (index, livre, chapitre, verset) => carte(index).versets.get(`${livre}.${chapitre}.${verset}`) || null;
+
+/** Verset juste avant et juste après un passage (dans le même chapitre), ou null. */
+export function contextePassage(index, passage) {
+  if (!passage?.length) return { avant: null, apres: null };
+  const a = passage[0];
+  const z = passage[passage.length - 1];
+  return { avant: versetA(index, a.livre, a.chapitre, a.verset - 1), apres: versetA(index, z.livre, z.chapitre, z.verset + 1) };
+}
+
+/** Références croisées (lireReference : { b, c, v }) → premiers versets dans l'index (`max` au plus, sans doublon). */
+export function versetsCroises(index, refs, max = 2) {
+  const { livres } = carte(index);
+  const out = [];
+  for (const r of refs || []) {
+    const v = versetA(index, livres[r.b - 1], r.c, r.v);
+    if (v && !out.some((x) => cleV(x) === cleV(v))) out.push(v);
+    if (out.length >= max) break;
+  }
+  return out;
+}
+
+const NOMS_DIVINS = new Set(["dieu", "eternel", "seigneur", "christ", "jesus", "esprit", "fils", "pere", "god", "lord", "jesus", "spirit", "father", "son", "dios", "senor", "jehova", "espiritu", "padre", "hijo"]);
+/** Noms propres d'un passage à chercher dans le dictionnaire (les plus rares d'abord ; pas les noms de Dieu). */
+export function motsDuPassage(passage, langue = "fr", frequence = () => 0) {
+  const vides = VIDES[langue] || VIDES.fr;
+  const vus = new Set();
+  const mots = [];
+  for (const v of passage || []) {
+    for (const w of String(v.texte).split(/[^\p{L}]+/u)) {
+      const p = plier(w);
+      if (p.length < 4 || vides.has(p) || vus.has(p)) continue;
+      vus.add(p);
+      mots.push({ p, n: frequence(p), nom: /^\p{Lu}/u.test(w) && w !== String(v.texte).trim().split(/\s/)[0] });
+    }
+  }
+  // Les noms propres peu courants d'abord (Nicodème, Moïse ; pas Dieu ni Fils), puis les mots rares.
+  // Seulement les noms propres peu courants (Nicodème, Moïse ; pas Dieu ni Fils) : les définitions des mots
+  // ordinaires (« unique ») parlent rarement du passage.
+  return mots.filter((m) => m.nom && m.n > 0 && m.n < 1000 && !NOMS_DIVINS.has(m.p)).sort((x, y) => x.n - y.n).map((m) => m.p).slice(0, 6);
+}
+
+// Questions de suite : courtes, sans nouveau sujet.
+const SUITES = {
+  fr: { nt: /nouveau testament/, at: /ancien testament/, autre: /autres? (verset|passage|exemple)|encore un verset/, plus: /(explique|dis|raconte|developpe)\b.*\b(plus|davantage|encore)\b|plus de details|en savoir plus|la suite|continue|^plus$/ },
+  en: { nt: /new testament/, at: /old testament/, autre: /(another|other) (verse|passage|example)|one more verse/, plus: /(tell|explain|say)\b.*\bmore\b|more details|the rest|go on|continue/ },
+  es: { nt: /nuevo testamento/, at: /antiguo testamento/, autre: /otro (versiculo|pasaje|ejemplo)/, plus: /(explica|dime|cuentame)\b.*\bmas\b|mas detalles|el resto|continua|sigue/ },
+};
+/**
+ * Question de suite ? { type: "nt" | "at" | "autre" | "plus", sujet } ou null. `sujet` : la question apporte
+ * aussi un sujet (« Que dit le Nouveau Testament sur la grâce ? ») : on y répond, limité au testament.
+ */
+export function detecterSuite(question, langue = "fr") {
+  const q = plier(question);
+  if (!q || q.split(" ").length > 12) return null;
+  const s = SUITES[langue] || SUITES.fr;
+  for (const type of ["nt", "at", "autre", "plus"]) {
+    if (s[type].test(q)) return { type, sujet: motsCles(question, langue).length > 0 && !trouverReference(question) };
+  }
+  return null;
+}
+
+/** Libellés des questions de suite proposées sous une réponse (chacun est reconnu par detecterSuite). */
+export const SUITES_LIBELLES = {
+  fr: { plus: "Explique plus", passage: "La suite du passage", nt: "Dans le Nouveau Testament", at: "Dans l'Ancien Testament", autre: "Un autre verset", chapitre: "Lire tout le chapitre" },
+  en: { plus: "Explain more", passage: "The rest of the passage", nt: "In the New Testament", at: "In the Old Testament", autre: "Another verse", chapitre: "Read the whole chapter" },
+  es: { plus: "Explica más", passage: "El resto del pasaje", nt: "En el Nuevo Testamento", at: "En el Antiguo Testamento", autre: "Otro versículo", chapitre: "Leer todo el capítulo" },
+};
+
+/** Suites proposées sous une réponse : [{ type, libelle }] (« chapitre » : ouvrir la Bible). */
+export function suitesPossibles(r) {
+  const L = SUITES_LIBELLES[r.langue] || SUITES_LIBELLES.fr;
+  if (r.mode || r.note) return [];
+  if (r.passage?.length) {
+    return r.suite?.type === "fin" ? [] : [{ type: "plus", libelle: L.passage }, { type: "chapitre", libelle: L.chapitre }];
+  }
+  if (r.suite?.type === "fin") return [];
+  if (!(r.mots?.length) || !(r.total > 0 || r.comparaison)) return [];
+  const t = r.suite?.type;
+  const out = [];
+  if (!r.comparaison) out.push({ type: "plus", libelle: L.plus });
+  if (t !== "nt") out.push({ type: "nt", libelle: L.nt });
+  if (t !== "at") out.push({ type: "at", libelle: L.at });
+  if (!r.comparaison) out.push({ type: "autre", libelle: L.autre });
+  return out.slice(0, 3);
+}
+
+/**
+ * Réponse à une question de suite, à partir de la réponse précédente `prec` (qui garde `cites`, les versets
+ * déjà cités). Renvoie un résultat comme repondre(), avec `suite: { type }`, ou null (rien à poursuivre).
+ */
+export function repondreSuite({ type, prec, index, question }) {
+  if (!prec || prec.mode) return null;
+  const cites = new Set(prec.cites || []);
+  const base = {
+    question, langue: prec.langue, reference: null, passage: [], note: null, versetsNote: [], versets: [], total: 0,
+    premiere: null, parLivre: [], mots: prec.mots || [], ecrits: prec.ecrits, comparaison: null, suggestions: [], cites,
+  };
+  // Un passage : « explique plus » ou « un autre verset » = la suite du passage (5 versets).
+  if (prec.passage?.length && (type === "plus" || type === "autre")) {
+    const z = prec.passage[prec.passage.length - 1];
+    const depuis = z.verset + (prec.apres ? 1 : 0); // le verset « juste après » a déjà été cité
+    const suite = index.filter((v) => v.livre === z.livre && v.chapitre === z.chapitre && v.verset > depuis).slice(0, 5);
+    if (!suite.length) return { ...base, suite: { type: "fin" } };
+    return { ...base, passage: suite, reference: { livre: z.livre, chapitre: z.chapitre, debut: suite[0].verset, fin: suite[suite.length - 1].verset }, suite: { type: "passage" } };
+  }
+  const mots = prec.comparaison ? prec.comparaison.termes.map((c) => c.mot) : prec.mots;
+  if (!mots?.length) return null;
+  const neufs = (vs) => vs.filter((v) => !cites.has(cleV(v)));
+  if (type === "nt" || type === "at") {
+    const sous = index.filter((v) => (type === "nt") === LIVRES_NT.has(v.livre));
+    const c = chercherVersets(sous, mots.slice(0, 1), 12);
+    return { ...base, mots: mots.slice(0, 1), versets: neufs(c.versets), total: c.total, premiere: c.premiere || null, parLivre: c.parLivre || [], suite: { type } };
+  }
+  const c = chercherVersets(index, mots, 60);
+  return { ...base, versets: neufs(c.versets).slice(0, type === "autre" ? 1 : 3), total: c.total, parLivre: c.parLivre || [], suite: { type } };
+}
+
+/** Versets cités dans une réponse rédigée (pour ne pas les redonner dans la suite). */
+export function versetsCites(redaction, avant = []) {
+  const out = new Set(avant);
+  for (const s of redaction?.sources || []) if (s.verset) out.add(cleV(s.verset));
+  return [...out];
+}
+
+/** Texte simple d'une réponse rédigée : pour la lecture à voix haute, la copie et le partage. */
+export function texteSimple(redaction, langue = "fr", { sources = false } = {}) {
+  const [o, f] = { fr: ["« ", " »"], en: ["“", "”"], es: ["«", "»"] }[langue] || ["« ", " »"];
+  const corps = (redaction?.paragraphes || [])
+    .map((p) => p.map((m) => (typeof m === "string" ? m : m.citation ? `${o}${m.citation}${f}` : "")).join("").replace(/\s+/g, " ").trim())
+    .filter(Boolean)
+    .join("\n\n");
+  if (!sources || !redaction?.sources?.length) return corps;
+  const titre = { fr: "Sources :", en: "Sources:", es: "Fuentes:" }[langue] || "Sources :";
+  return `${corps}\n\n${titre}\n${redaction.sources.map((s) => `• ${s.libelle}`).join("\n")}`;
+}
+
+/** Texte à partager : la question, la réponse, les sources et le lien de l'application. */
+export function texteAPartager(question, redaction, langue = "fr", lien = "") {
+  const signature = { fr: "— Assistant biblique de l'application Église Chay", en: "— Bible assistant of the Chay Church app", es: "— Asistente bíblico de la aplicación Iglesia Chay" }[langue];
+  return `📖 ${String(question || "").trim()}\n\n${texteSimple(redaction, langue, { sources: true })}\n\n${signature}${lien ? `\n${lien}` : ""}`;
+}
+
+// Question du jour : liée au verset du jour quand il est connu (un mot de son thème), sinon une question
+// de la liste, qui change chaque jour.
+const QUESTIONS_DU_JOUR = {
+  fr: ["Que dit la Bible sur le pardon ?", "Qu'est-ce que la grâce ?", "Que dit la Bible sur la prière ?", "Qui est Melchisédek ?", "Que dit la Bible sur l'espérance ?", "Qu'est-ce que la foi ?", "Que dit la Bible sur la paix ?", "Qui était Ruth ?", "Que dit la Bible sur la joie ?", "Qu'est-ce que l'amour selon la Bible ?", "Que dit la Bible sur le courage ?", "Qui était Daniel ?", "Que dit la Bible sur la sagesse ?", "Que dit la Bible sur la patience ?", "Qui était Esther ?", "Que dit la Bible sur l'humilité ?", "Qu'est-ce que le salut ?", "Que dit la Bible sur la reconnaissance ?", "Qui était Gédéon ?", "Que dit la Bible sur la fidélité ?", "Psaume 23", "Que dit la Bible sur la peur ?", "Qui était Nicodème ?", "Que dit la Bible sur l'obéissance ?", "Jean 3:16", "Que dit la Bible sur la lumière ?", "Qui était Élie ?", "Que dit la Bible sur la vérité ?", "Que dit la Bible sur la générosité ?", "Matthieu 5:3-12"],
+  en: ["What does the Bible say about forgiveness?", "What is grace?", "What does the Bible say about prayer?", "Who is Melchizedek?", "What does the Bible say about hope?", "What is faith?", "What does the Bible say about peace?", "Who was Ruth?", "What does the Bible say about joy?", "What does the Bible say about courage?", "Who was Daniel?", "What does the Bible say about wisdom?", "Psalm 23", "John 3:16", "What does the Bible say about fear?"],
+  es: ["¿Qué dice la Biblia sobre el perdón?", "¿Qué es la gracia?", "¿Qué dice la Biblia sobre la oración?", "¿Quién es Melquisedec?", "¿Qué dice la Biblia sobre la esperanza?", "¿Qué es la fe?", "¿Qué dice la Biblia sobre la paz?", "¿Quién fue Rut?", "¿Qué dice la Biblia sobre el gozo?", "¿Qué dice la Biblia sobre el valor?", "¿Quién fue Daniel?", "¿Qué dice la Biblia sobre la sabiduría?", "Salmos 23", "Juan 3:16", "¿Qué dice la Biblia sobre el miedo?"],
+};
+const jourDeLAnnee = (d) => Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(d.getFullYear(), 0, 0)) / 86400000);
+
+/**
+ * Question du jour : { question, reference } (reference = celle du verset du jour, ou null).
+ * `verset` = { reference, texte } du verset du jour (français) ; `frequence(motPlie)` = versets où le mot apparaît.
+ */
+export function questionDuJour(langue = "fr", date = new Date(), verset = null) {
+  if (langue === "fr" && verset?.texte) {
+    const mots = String(verset.texte).split(/[^\p{L}]+/u).map((w) => plier(w));
+    const theme = THEMES_FR.find(([cle]) => mots.includes(cle));
+    if (theme) return { question: TEXTES.fr.surTheme(theme[1]), reference: verset.reference || null };
+    if (trouverReference(verset.reference || "")) return { question: `Explique ${verset.reference}`, reference: verset.reference };
+  }
+  const liste = QUESTIONS_DU_JOUR[langue] || QUESTIONS_DU_JOUR.fr;
+  return { question: liste[jourDeLAnnee(date) % liste.length], reference: null };
+}
+// Thèmes reconnus dans le verset du jour (mot plié, mot affiché), du plus parlant au plus général.
+const THEMES_FR = [
+  ["courage", "courage"], ["pardon", "pardon"], ["pardonne", "pardon"], ["grace", "grâce"], ["foi", "foi"], ["esperance", "espérance"],
+  ["paix", "paix"], ["joie", "joie"], ["amour", "amour"], ["aime", "amour"], ["sagesse", "sagesse"], ["priere", "prière"], ["prie", "prière"],
+  ["misericorde", "miséricorde"], ["salut", "salut"], ["lumiere", "lumière"], ["verite", "vérité"], ["patience", "patience"],
+  ["humilite", "humilité"], ["humble", "humilité"], ["fidelite", "fidélité"], ["fidele", "fidélité"], ["force", "force"], ["confiance", "confiance"],
+  ["crainte", "crainte"], ["peur", "peur"], ["louange", "louange"], ["loue", "louange"], ["benediction", "bénédiction"], ["beni", "bénédiction"],
+  ["justice", "justice"], ["bonte", "bonté"], ["consolation", "consolation"], ["console", "consolation"], ["repos", "repos"], ["berger", "berger"],
+  ["royaume", "royaume"], ["esprit", "Esprit"], ["vie", "vie"], ["coeur", "cœur"], ["parole", "parole"], ["gloire", "gloire"],
+];
 
 // ── Contrôle par les admins (1.4.11) ───────────────────────────────────────────────────────────────────
 /** Sujet réservé trouvé dans la question (liste des admins, un sujet par ligne ou séparés par « , »), ou null. */

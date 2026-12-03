@@ -1,10 +1,18 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowUp, BookMarked, BookOpen, ChevronRight, Hash, ShieldAlert, Sparkles, Star, ThumbsDown, ThumbsUp } from "lucide-react";
+import { ArrowUp, BookMarked, BookOpen, ChevronRight, Copy, Hash, Share2, ShieldAlert, Sparkles, Square, Star, ThumbsDown, ThumbsUp, Volume2 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { loadLocalBibleRaw } from "@/lib/localBible";
 import { openDictionary, searchWords, getDefinitions, fold } from "@/lib/dictionaryDb";
 import { loadConcordance } from "@/lib/bibleConcordance";
-import { indexerBible, repondre, rediger, devinerLangue, LANGUES_ASSISTANT, TEXTES, racine, cleSonore, sujetReserve, CONTROLE, trouverNote, trouverReference, concordancePour } from "@/lib/assistantBiblique";
+import {
+  indexerBible, repondre, rediger, devinerLangue, LANGUES_ASSISTANT, TEXTES, racine, cleSonore, sujetReserve, CONTROLE, trouverNote, trouverReference,
+  concordancePour, compterConcordance, contextePassage, versetsCroises, rangDe, motsDuPassage, detecterSuite, repondreSuite, suitesPossibles,
+  versetsCites, texteSimple, texteAPartager, questionDuJour,
+} from "@/lib/assistantBiblique";
+import { chargerLivre, referencesDeVersets } from "@/lib/referencesCroisees";
+import { parler, arreter } from "@/lib/voix";
+import { partagerTexte } from "@/lib/partage";
+import { useToast } from "@/components/ui/use-toast";
 import { BarreNuit, CadreNuit, LISERE, OR, OR_PALE, TitreNuit } from "@/components/bible/NuitDoree";
 
 // 1.4.11 : assistant biblique hors connexion, gratuit, sans compte (Bible › Assistant biblique).
@@ -103,6 +111,16 @@ const GUILLEMETS = { fr: ["« ", " »"], en: ["“", "”"], es: ["«", "»"] };
 // aussi quand les animations sont réduites. Toucher la réponse l'affiche en entier.
 const REFLEXION_MS = 650;
 const SIGNES_PAR_MS = 0.15; // environ 150 signes par seconde
+// 1.4.13 : actions sous une réponse (icônes seules), accueil (question du jour, mes questions).
+const UI = {
+  fr: { ecouter: "Écouter", arreter: "Arrêter la lecture", partager: "Partager", copier: "Copier", copie: "Réponse copiée", qdj: "Question du jour", liee: (r) => `Liée au verset du jour · ${r}`, demander: "Demander", mesQ: "Mes questions", garde: "Gardées sur ce téléphone", effacer: "Effacer", aujourdhui: "aujourd'hui", hier: "hier" },
+  en: { ecouter: "Listen", arreter: "Stop reading", partager: "Share", copier: "Copy", copie: "Answer copied", qdj: "Question of the day", liee: (r) => `From the verse of the day · ${r}`, demander: "Ask", mesQ: "My questions", garde: "Kept on this phone", effacer: "Clear", aujourdhui: "today", hier: "yesterday" },
+  es: { ecouter: "Escuchar", arreter: "Detener la lectura", partager: "Compartir", copier: "Copiar", copie: "Respuesta copiada", qdj: "Pregunta del día", liee: (r) => `Del versículo del día · ${r}`, demander: "Preguntar", mesQ: "Mis preguntas", garde: "Guardadas en este teléfono", effacer: "Borrar", aujourdhui: "hoy", hier: "ayer" },
+};
+const LIEN_APPLI = "https://chay.fr/application-chay/";
+const CLE_HISTORIQUE = "chay_assistant_historique";
+const CLE_VDJ = "chay_assistant_verset_du_jour";
+
 const PENSE = { fr: "Je cherche dans la Bible…", en: "Searching the Bible…", es: "Buscando en la Biblia…" };
 
 /** Écriture progressive : { phase: "pense" | "ecrit" | "fini", n (signes visibles), finir() }. */
@@ -253,14 +271,48 @@ function MessageControle({ r, onAvance }) {
   );
 }
 
-function Reponse({ r, t, onOuvrir, onDemander, onAvance }) {
+function Reponse({ r, t, onOuvrir, onDemander, onAvance, lecture }) {
   if (r.mode) return <MessageControle r={r} onAvance={onAvance} />;
-  return <ReponseRedigee r={r} t={t} onOuvrir={onOuvrir} onDemander={onDemander} onAvance={onAvance} />;
+  return <ReponseRedigee r={r} t={t} onOuvrir={onOuvrir} onDemander={onDemander} onAvance={onAvance} lecture={lecture} />;
 }
 
-function ReponseRedigee({ r, t, onOuvrir, onDemander, onAvance }) {
+/** 1.4.13 : écouter, partager, copier (icônes seules, nom pour les lecteurs d'écran). */
+function Actions({ r, redaction, lecture }) {
+  const u = UI[r.langue] || UI.fr;
+  const { toast } = useToast();
+  const enLecture = lecture.id === r.id;
+  const bouton = "grid h-9 w-9 place-items-center rounded-full border border-[#d6aa5a]/50 bg-card text-foreground dark:bg-white/5 dark:text-[#f5e9d2]";
+  return (
+    <div className="flex gap-2 pl-10">
+      <button
+        type="button"
+        aria-label={enLecture ? u.arreter : u.ecouter}
+        title={enLecture ? u.arreter : u.ecouter}
+        aria-pressed={enLecture}
+        onClick={() => (enLecture ? lecture.arreter() : lecture.lire(r.id, texteSimple(redaction, r.langue), r.langue))}
+        className={enLecture ? "grid h-9 w-9 place-items-center rounded-full bg-gradient-to-br from-[#e9c37a] to-[#c8923a] text-[#2a1a05]" : bouton}
+      >
+        {enLecture ? <Square className="h-3.5 w-3.5 fill-current" aria-hidden="true" /> : <Volume2 className="h-4 w-4" aria-hidden="true" />}
+      </button>
+      <button type="button" aria-label={u.partager} title={u.partager} className={bouton}
+        onClick={() => partagerTexte({ titre: u.partager, texte: texteAPartager(r.titre || r.question, redaction, r.langue, LIEN_APPLI) }).then((x) => { if (x === "copie") toast({ title: u.copie }); })}>
+        <Share2 className="h-4 w-4" aria-hidden="true" />
+      </button>
+      <button type="button" aria-label={u.copier} title={u.copier} className={bouton}
+        onClick={async () => {
+          try { await navigator.clipboard.writeText(texteAPartager(r.titre || r.question, redaction, r.langue)); toast({ title: u.copie }); } catch { /* copie impossible */ }
+        }}>
+        <Copy className="h-4 w-4" aria-hidden="true" />
+      </button>
+    </div>
+  );
+}
+
+function ReponseRedigee({ r, t, onOuvrir, onDemander, onAvance, lecture }) {
   const [tous, setTous] = useState(false);
-  const { paragraphes, sources } = useMemo(() => rediger(r, r.definition), [r]);
+  const redaction = useMemo(() => rediger(r, r.definition), [r]);
+  const { paragraphes, sources } = redaction;
+  const suites = useMemo(() => suitesPossibles(r), [r]);
   const longueur = useMemo(() => paragraphes.reduce((s, p) => s + p.reduce((x, m) => x + longueurDe(m), 0), 0), [paragraphes]);
   const e = useEcriture(longueur, onAvance);
   if (e.phase === "pense") return <Reflexion langue={r.langue} />;
@@ -359,7 +411,25 @@ function ReponseRedigee({ r, t, onOuvrir, onDemander, onAvance }) {
         </div>
       )}
 
+      <Actions r={r} redaction={redaction} lecture={lecture} />
+
       <Avis r={r} />
+
+      {/* 1.4.13 : questions de suite (« Explique plus », « Dans le Nouveau Testament »…). */}
+      {suites.length > 0 && (
+        <div className="flex flex-wrap gap-1.5 pl-10">
+          {suites.map((x) => (
+            <button
+              key={x.type}
+              type="button"
+              onClick={() => (x.type === "chapitre" ? onOuvrir(r.passage[0]) : onDemander(x.libelle))}
+              className="rounded-full border border-dashed border-[#c8923a] bg-[#fff6e0] px-3 py-1.5 text-xs font-extrabold text-[#8a5d0e] dark:border-[#d6aa5a]/70 dark:bg-[#2a1f12] dark:text-[#FFD66E]"
+            >
+              {x.libelle}
+            </button>
+          ))}
+        </div>
+      )}
 
       {r.suggestions.length > 0 && (
         <div className="pl-10">
@@ -379,13 +449,44 @@ function ReponseRedigee({ r, t, onOuvrir, onDemander, onAvance }) {
   );
 }
 
-export default function AssistantBiblique({ onBack, onOpenVerse }) {
+/** « aujourd'hui », « hier » ou la date courte. */
+function quand(iso, langue) {
+  const u = UI[langue] || UI.fr;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const jours = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(d).setHours(0, 0, 0, 0)) / 86400000);
+  if (jours <= 0) return u.aujourdhui;
+  if (jours === 1) return u.hier;
+  return d.toLocaleDateString(langue === "fr" ? "fr-FR" : langue === "es" ? "es-ES" : "en-US", { day: "numeric", month: "short" });
+}
+
+const VERBE_EXPLIQUER = { fr: "Explique", en: "Explain", es: "Explica" };
+
+export default function AssistantBiblique({ onBack, onOpenVerse, expliquer = "" }) {
   const [langue, setLangue] = useState(() => {
     const l = lireLocal(CLE_LANGUE, "fr");
     return LANGUES_ASSISTANT.includes(l) ? l : "fr";
   });
   const [notes, setNotes] = useState(() => lireLocal(CLE_NOTES, []));
   const [fil, setFil] = useState([]); // [{ id, question, langue, r | null, erreur }]
+  const filRef = useRef(fil);
+  filRef.current = fil;
+  // 1.4.13 : mes questions (gardées sur le téléphone) et la question du jour.
+  const [historique, setHistorique] = useState(() => lireLocal(CLE_HISTORIQUE, []));
+  const [vdj, setVdj] = useState(() => lireLocal(CLE_VDJ, null));
+  // Lecture à voix haute : une seule réponse à la fois.
+  const [lectureId, setLectureId] = useState(null);
+  const { toast } = useToast();
+  const lecture = useMemo(() => ({
+    id: lectureId,
+    lire: async (id, texte, l) => {
+      setLectureId(id);
+      const ok = await parler(texte, l, () => setLectureId((x) => (x === id ? null : x)));
+      if (ok !== true) { setLectureId(null); toast({ title: String(ok) }); }
+    },
+    arreter: () => { arreter(); setLectureId(null); },
+  }), [lectureId, toast]);
+  useEffect(() => () => { arreter(); }, []);
   const [saisie, setSaisie] = useState("");
   const finRef = useRef(null);
   const t = TEXTES[langue];
@@ -424,6 +525,24 @@ export default function AssistantBiblique({ onBack, onOpenVerse }) {
     return () => { actif = false; };
   }, []);
 
+  // Verset du jour (pour la question du jour), gardé pour le hors-connexion.
+  useEffect(() => {
+    const jour = new Date().toISOString().slice(0, 10);
+    if (vdj?.date === jour) return undefined;
+    let actif = true;
+    base44.entities.Devotional?.filter?.({ reading_date: jour }, "-reading_date", 1)
+      .then((rows) => {
+        const d = Array.isArray(rows) ? rows[0] : null;
+        if (!actif || !d?.scripture_reference) return;
+        const v = { date: jour, reference: d.scripture_reference, texte: d.verse_text || d.content || "" };
+        setVdj(v);
+        ecrireLocal(CLE_VDJ, v);
+      })
+      .catch(() => {});
+    return () => { actif = false; };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- une fois à l'ouverture
+  const qdj = useMemo(() => questionDuJour(langue, new Date(), vdj?.date === new Date().toISOString().slice(0, 10) ? vdj : null), [langue, vdj]);
+
   // La Bible de la langue choisie est préparée dès l'ouverture (première question plus rapide).
   useEffect(() => {
     indexDe(langue).catch(() => {});
@@ -445,44 +564,106 @@ export default function AssistantBiblique({ onBack, onOpenVerse }) {
     finRef.current?.scrollIntoView({ block: "end" });
   }, []);
 
-  const demander = async (texte) => {
+  const demander = async (texte, choisie = null) => {
     const question = String(texte || "").trim().slice(0, 300);
     if (!question) return;
     setSaisie("");
     const id = `${Date.now()}`;
-    const l = langue;
+    const l = choisie || langue;
+    // La réponse précédente (même langue) : pour les questions de suite.
+    const prec = [...filRef.current].reverse().find((x) => x.r && x.langue === l)?.r || null;
     setFil((f) => [...f, { id, question, langue: l, r: null }]);
+    // Mes questions : les 30 dernières, sans doublon ; pas les questions de suite (« Explique plus »).
+    const deSuite = prec && detecterSuite(question, l)?.sujet === false;
+    if (!deSuite) setHistorique((h) => {
+      const n = [{ question, langue: l, date: new Date().toISOString() }, ...h.filter((x) => x.question !== question)].slice(0, 30);
+      ecrireLocal(CLE_HISTORIQUE, n);
+      return n;
+    });
+    const poser = (r) => setFil((f) => f.map((x) => (x.id === id ? { ...x, r: r && { ...r, id } } : x)));
     try {
       // 1. Contrôle des admins : sujet réservé, puis mode strict (seulement les fiches publiées).
       const note = trouverNote(notes, question, l);
       const reserve = sujetReserve(question, reglages.sujets);
       if (reserve && !note) {
-        setFil((f) => f.map((x) => (x.id === id ? { ...x, r: { mode: "reserve", question, langue: l, message: reglages.message_reserve } } : x)));
+        poser({ mode: "reserve", question, langue: l, message: reglages.message_reserve });
         envoyer("assistantQuestion", { question, langue: l });
         return;
       }
       if (!note && (reglages.strict || (reglages.sans_bible && !trouverReference(question)))) {
-        setFil((f) => f.map((x) => (x.id === id ? { ...x, r: { mode: "strict", question, langue: l } } : x)));
+        poser({ mode: "strict", question, langue: l });
         envoyer("assistantQuestion", { question, langue: l });
         return;
       }
-      // 2. Réponse rédigée : fiche de l'Église, puis la Bible et le dictionnaire si les admins le permettent.
+      const conc = l === "fr" && !reglages.sans_bible ? await loadConcordance("fr").catch(() => null) : null;
+      const frequence = (m) => (conc ? compterConcordance(conc, m)?.total || 0 : 0);
       const index = reglages.sans_bible ? await indexDe(l).then((i) => (note ? i : [])) : await indexDe(l);
-      const r = repondre({ question, langue: l, index, notes });
-      if (reglages.sans_bible) { r.versets = []; r.total = 0; r.comparaison = null; r.suggestions = []; }
-      r.definition = l === "fr" && !r.passage.length && !reglages.sans_dictionnaire ? await definitionPour(r.mots).catch(() => null) : null;
-      // 1.4.12 : compte exact des mots dans la concordance (Louis Segond), cité parmi les sources.
-      if (l === "fr" && !r.passage.length && !reglages.sans_bible && (r.total > 0 || r.comparaison)) {
-        const conc = await loadConcordance("fr").catch(() => null);
-        r.concordance = conc ? concordancePour(conc, r.comparaison ? r.comparaison.termes.map((c) => c.mot) : r.mots) : null;
+
+      // 2. 1.4.13 : question de suite (« explique plus », « dans le Nouveau Testament », « un autre verset »).
+      const suite = !note && !reglages.sans_bible ? detecterSuite(question, l) : null;
+      let r = null;
+      if (suite && !suite.sujet && prec) r = repondreSuite({ type: suite.type, prec, index, question });
+      if (r) {
+        if (r.suite.type === "nt" || r.suite.type === "at") r.concordance = conc ? concordancePour(conc, r.mots, r.suite.type) : null;
+        if (r.suite.type === "plus" && !prec.definition && l === "fr" && !reglages.sans_dictionnaire) r.definition = await definitionPour(r.mots).catch(() => null);
+        r.cites = versetsCites(rediger(r, r.definition), prec.cites);
+        r.titre = `${prec.titre || prec.question} — ${question}`; // partage : la question d'origine et la suite
+        poser(r);
+        return;
       }
-      setFil((f) => f.map((x) => (x.id === id ? { ...x, r } : x)));
+
+      // 3. Réponse rédigée : fiche de l'Église, puis la Bible et le dictionnaire si les admins le permettent.
+      r = repondre({ question, langue: l, index, notes });
+      if (reglages.sans_bible) { r.versets = []; r.total = 0; r.comparaison = null; r.suggestions = []; }
+      // « Que dit le Nouveau Testament sur la grâce ? » : la même chose, limitée à ce testament.
+      if (suite?.sujet && (suite.type === "nt" || suite.type === "at") && !r.passage.length && !r.note && r.mots.length) {
+        const limite = repondreSuite({ type: suite.type, prec: { ...r, cites: [] }, index, question });
+        if (limite) r = { ...limite, suggestions: r.suggestions };
+      }
+      if (r.passage.length && !r.suite) {
+        // Un passage expliqué : contexte, références croisées et un mot du passage dans le dictionnaire.
+        Object.assign(r, contextePassage(index, r.passage));
+        const rang = rangDe(index, r.passage[0].livre);
+        const donnees = rang ? await chargerLivre(rang).catch(() => null) : null;
+        r.croisees = donnees ? versetsCroises(index, referencesDeVersets(donnees, rang, r.passage[0].chapitre, r.passage.slice(0, 5).map((v) => v.verset)), 2) : [];
+        r.definition = l === "fr" && !reglages.sans_dictionnaire ? await definitionPour(motsDuPassage(r.passage, l, frequence)).catch(() => null) : null;
+      } else if (!r.suite) {
+        r.definition = l === "fr" && !reglages.sans_dictionnaire ? await definitionPour(r.mots).catch(() => null) : null;
+      }
+      // 1.4.12 : compte exact des mots dans la concordance (Louis Segond), cité parmi les sources.
+      if (conc && !r.passage.length && (r.total > 0 || r.comparaison)) {
+        r.concordance = concordancePour(conc, r.comparaison ? r.comparaison.termes.map((c) => c.mot) : r.mots, r.suite?.type === "nt" || r.suite?.type === "at" ? r.suite.type : null);
+      }
+      r.cites = versetsCites(rediger(r, r.definition));
+      poser(r);
       // Pas de fiche (et pas une simple référence) : la question part aux admins pour qu'ils l'ajoutent.
       if (!r.note && !r.reference) envoyer("assistantQuestion", { question, langue: l });
     } catch {
       setFil((f) => f.map((x) => (x.id === id ? { ...x, erreur: true } : x)));
     }
   };
+
+  // 1.4.13 : passage venu du lecteur de la Bible (« Demander à l'assistant », ?expliquer=JHN.3.16-17) :
+  // « Explique Jean 3:16-17 », posée une fois (le paramètre est ensuite retiré de l'adresse).
+  const expliquerFait = useRef(false);
+  useEffect(() => {
+    const m = String(expliquer || "").match(/^([0-9A-Z]{3})\.(\d+)\.(\d+)(?:-(\d+))?$/);
+    if (!m || expliquerFait.current) return;
+    expliquerFait.current = true;
+    // Retiré de l'adresse sans navigation (une navigation recréerait l'écran) : un retour ici ne la repose pas.
+    try {
+      const u = new URL(window.location.href);
+      u.searchParams.delete("expliquer");
+      window.history.replaceState(window.history.state, "", `${u.pathname}${u.search}${u.hash}`);
+    } catch { /* rien */ }
+    const l = langue;
+    indexDe(l).then((index) => {
+      const v = index.find((x) => x.livre === m[1]);
+      if (!v) return;
+      const fin = m[4] && m[4] !== m[3] ? `-${m[4]}` : "";
+      demander(`${VERBE_EXPLIQUER[l] || VERBE_EXPLIQUER.fr} ${v.nomLivre} ${m[2]}:${m[3]}${fin}`, l);
+    }).catch(() => {});
+  }, [expliquer]); // eslint-disable-line react-hooks/exhaustive-deps -- une fois
 
   const proposeLangue = useMemo(() => {
     const d = devinerLangue(saisie);
@@ -515,18 +696,49 @@ export default function AssistantBiblique({ onBack, onOpenVerse }) {
 
       <div className="flex-1 space-y-4 px-3 pb-28 pt-4">
         {fil.length === 0 && (
-          <div className="space-y-3 pt-2 text-center">
-            <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-gradient-to-br from-[#e9c37a] to-[#c8923a] text-[#2a1a05] shadow-[0_0_24px_rgba(233,195,122,0.35)]">
-              <Sparkles className="h-7 w-7" aria-hidden="true" />
-            </span>
-            <p className="mx-auto max-w-sm text-sm leading-relaxed text-foreground/75 dark:text-[#f5e9d2]/80">{t.accueil}</p>
-            <div className="flex flex-wrap justify-center gap-1.5">
-              {t.exemples.map((x) => (
-                <button key={x} type="button" onClick={() => demander(x)} className="rounded-full border border-[#d6aa5a]/50 bg-card px-3 py-1.5 text-xs font-bold text-foreground dark:bg-white/5 dark:text-[#f5e9d2]">
-                  {x}
+          <div className="space-y-4">
+            {/* 1.4.13 : question du jour (liée au verset du jour quand il est connu). */}
+            <section>
+              <p className="mb-2 px-1 text-[10.5px] font-black uppercase tracking-[0.14em] text-[#8a5d0e] dark:text-[#FFD66E]">{(UI[langue] || UI.fr).qdj}</p>
+              <div className="rounded-[18px] border bg-[#16110a]/95 p-3.5 text-[#f5e9d2]" style={{ borderColor: LISERE }}>
+                {qdj.reference && <p className="text-[11.5px] text-[#f5e9d2]/60">{(UI[langue] || UI.fr).liee(qdj.reference)}</p>}
+                <p className="mb-2.5 mt-1 text-[16px] font-black leading-snug">{qdj.question}</p>
+                <button type="button" onClick={() => demander(qdj.question)} className="rounded-full bg-gradient-to-br from-[#e9c37a] to-[#c8923a] px-4 py-1.5 text-xs font-black text-[#2a1a05]">
+                  {(UI[langue] || UI.fr).demander} ›
                 </button>
-              ))}
-            </div>
+              </div>
+            </section>
+            {historique.length > 0 ? (
+              <section>
+                <p className="mb-1 px-1 text-[10.5px] font-black uppercase tracking-[0.14em] text-[#8a5d0e] dark:text-[#FFD66E]">{(UI[langue] || UI.fr).mesQ}</p>
+                <ul>
+                  {historique.slice(0, 8).map((h) => (
+                    <li key={h.question}>
+                      <button type="button" onClick={() => { if (h.langue && h.langue !== langue) setLangue(h.langue); demander(h.question, h.langue || langue); }}
+                        className="flex w-full items-center justify-between gap-3 border-b border-[#d6aa5a]/20 px-1 py-2.5 text-left text-[13.5px] text-foreground dark:text-[#f5e9d2]">
+                        <span className="min-w-0 truncate">{h.question}</span>
+                        <span className="shrink-0 text-[11px] text-foreground/50 dark:text-[#f5e9d2]/50">{quand(h.date, langue)}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-2 px-1 text-[11.5px] text-foreground/55 dark:text-[#f5e9d2]/50">
+                  {(UI[langue] || UI.fr).garde} ·{" "}
+                  <button type="button" className="underline" onClick={() => { setHistorique([]); ecrireLocal(CLE_HISTORIQUE, []); }}>{(UI[langue] || UI.fr).effacer}</button>
+                </p>
+              </section>
+            ) : (
+              <div className="space-y-3 text-center">
+                <p className="mx-auto max-w-sm text-sm leading-relaxed text-foreground/75 dark:text-[#f5e9d2]/80">{t.accueil}</p>
+                <div className="flex flex-wrap justify-center gap-1.5">
+                  {t.exemples.map((x) => (
+                    <button key={x} type="button" onClick={() => demander(x)} className="rounded-full border border-[#d6aa5a]/50 bg-card px-3 py-1.5 text-xs font-bold text-foreground dark:bg-white/5 dark:text-[#f5e9d2]">
+                      {x}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         )}
         {fil.map((x) => (
@@ -542,6 +754,7 @@ export default function AssistantBiblique({ onBack, onOpenVerse }) {
                 t={TEXTES[x.langue]}
                 onDemander={demander}
                 onAvance={suivreFin}
+                lecture={lecture}
                 onOuvrir={(v) => onOpenVerse?.("fr", { bookId: v.livre, chapter: v.chapitre, verse: v.verset })}
               />
             ) : (

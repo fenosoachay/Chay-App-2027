@@ -21,6 +21,16 @@ const n = (cat, titre, texte = "") => ({ cat, titre, texte });
 /** Historique, la version la plus récente en premier. */
 export const NOUVEAUTES = [
   {
+    version: "1.4.13",
+    date: "déc. 2026",
+    items: [
+      n("bible", "L'assistant explique les versets", "Dans la Bible, touchez un verset puis « Assistant » : contexte, références croisées et dictionnaire."),
+      n("bible", "Des questions de suite", "« Explique plus », « Dans le Nouveau Testament », « Un autre verset » : il se souvient de la question d'avant."),
+      n("bible", "Écouter, partager, copier une réponse", "La réponse est lue avec la voix du téléphone, ou envoyée avec ses sources."),
+      n("bible", "La question du jour et vos questions", "Une question liée au verset du jour, et vos dernières questions gardées sur le téléphone."),
+    ],
+  },
+  {
     version: "1.4.12",
     date: "déc. 2026",
     items: [

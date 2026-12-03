@@ -17,6 +17,7 @@ import {
   Undo2,
   X,
 } from "lucide-react";
+import { Sparkles } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
 import { HIGHLIGHT_COLORS, LANGUAGES, VERSIONS, highlightHex } from "@/lib/bibleConstants";
 import { useTheme } from "@/hooks/useTheme";
@@ -50,7 +51,7 @@ const bookPickerLabel = (book) => ({
 const normalizeBookSearch = (value) =>
   value.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLocaleLowerCase();
 
-export default function BibleReader({ onBack }) {
+export default function BibleReader({ onBack, onDemanderAssistant }) {
   const { toast } = useToast();
   const { resolved: themeResolved } = useTheme();
   const isDarkMode = themeResolved === "dark";
@@ -753,6 +754,23 @@ export default function BibleReader({ onBack }) {
 
       {selected.length > 0 && (
         <div className="fixed left-0 right-0 z-30 px-4 bottom-[88px] md:bottom-6">
+          {/* 1.4.13 : l'assistant biblique explique les versets choisis (contexte, références, dictionnaire). */}
+          {onDemanderAssistant && (
+            <div className="mb-2 flex justify-center">
+              <button
+                onClick={() => {
+                  const n = selectedVerses.map((v) => v.number);
+                  const debut = Math.min(...n);
+                  const fin = Math.min(Math.max(...n), debut + 4);
+                  setSelected([]);
+                  onDemanderAssistant(`${selectedBookId}.${selectedChapter}.${debut}${fin > debut ? `-${fin}` : ""}`);
+                }}
+                className="inline-flex items-center gap-2 rounded-full border border-[#d6aa5a]/70 bg-[#fff6e0] px-4 py-2 text-sm font-extrabold text-[#8a5d0e] shadow-lg dark:bg-[#2a1f12] dark:text-[#FFD66E]"
+              >
+                <Sparkles className="h-4 w-4" /> Demander à l'assistant
+              </button>
+            </div>
+          )}
           <div className="mx-auto max-w-md flex items-center justify-center gap-1.5 rounded-[1.5rem] border border-border bg-background/95 backdrop-blur-xl shadow-lg px-2 py-2.5">
             <button disabled={isLocalMode} title={isLocalMode ? 'Connexion requise' : undefined} onClick={() => setSheetOpen(true)} className="disabled:opacity-40 disabled:cursor-not-allowed flex flex-col items-center gap-1 px-3 py-2 rounded-2xl brand-gradient text-white shadow-sm hover:scale-105 transition">
               <Highlighter className="h-5 w-5" /><span className="text-[0.75rem] font-bold">{isLocalMode ? 'Connexion requise' : 'Surligner'}</span>

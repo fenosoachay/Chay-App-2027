@@ -142,3 +142,73 @@ test("concordance : compte exact et source citée", async () => {
   assert.ok(paragraphes[0].some((m) => m.source === src.n));
   assert.ok(String(paragraphes[0][0]).includes("259 versets"));
 });
+
+// 1.4.13 : conversation (questions de suite), passages expliqués, partage, question du jour.
+test("questions de suite : reconnues dans les trois langues, avec ou sans nouveau sujet", async () => {
+  const { detecterSuite, SUITES_LIBELLES } = await import("./assistantBiblique.js");
+  assert.deepEqual(detecterSuite("et dans le Nouveau Testament ?", "fr"), { type: "nt", sujet: false });
+  assert.deepEqual(detecterSuite("Que dit le Nouveau Testament sur la grâce ?", "fr"), { type: "nt", sujet: true });
+  assert.equal(detecterSuite("Qui est Moïse ?", "fr"), null);
+  assert.equal(detecterSuite("Tell me more", "en").type, "plus");
+  assert.equal(detecterSuite("Otro versículo", "es").type, "autre");
+  for (const l of ["fr", "en", "es"]) {
+    for (const [k, v] of Object.entries(SUITES_LIBELLES[l])) {
+      if (k === "chapitre") continue;
+      assert.equal(detecterSuite(v, l)?.type, k === "passage" ? "plus" : k, `${l} ${v}`);
+    }
+  }
+});
+
+test("suite d'un thème : Nouveau Testament seulement, puis d'autres versets jamais redonnés", async () => {
+  const { repondreSuite, rediger, versetsCites, LIVRES_NT } = await import("./assistantBiblique.js");
+  const r = repondre({ question: "Qu'est-ce que la grâce ?", langue: "fr", index: FR, notes: [] });
+  r.cites = versetsCites(rediger(r));
+  const nt = repondreSuite({ type: "nt", prec: r, index: FR, question: "et dans le Nouveau Testament ?" });
+  assert.ok(nt.versets.length && nt.versets.every((v) => LIVRES_NT.has(v.livre)));
+  assert.ok(String(rediger(nt).paragraphes[0][0]).startsWith("Dans le Nouveau Testament"));
+  const plus = repondreSuite({ type: "plus", prec: r, index: FR, question: "Explique plus" });
+  const deja = new Set(r.cites);
+  assert.ok(plus.versets.length && plus.versets.every((v) => !deja.has(`${v.livre}.${v.chapitre}.${v.verset}`)));
+});
+
+test("passage expliqué : contexte, références croisées, puis la suite du passage", async () => {
+  const { contextePassage, versetsCroises, rangDe, repondreSuite, rediger } = await import("./assistantBiblique.js");
+  const { referencesDeVersets } = await import("./referencesCroisees.js");
+  const r = repondre({ question: "Explique Jean 3:16", langue: "fr", index: FR, notes: [] });
+  assert.equal(r.passage[0].verset, 16);
+  Object.assign(r, contextePassage(FR, r.passage));
+  assert.equal(r.avant.verset, 15);
+  assert.equal(r.apres.verset, 17);
+  const rang = rangDe(FR, "JHN");
+  assert.equal(rang, 43);
+  const donnees = JSON.parse(fs.readFileSync(new URL("../../public/data/references/43.json", import.meta.url)));
+  r.croisees = versetsCroises(FR, referencesDeVersets(donnees, rang, 3, [16]), 2);
+  assert.equal(r.croisees.length, 2);
+  const { sources } = rediger(r);
+  assert.ok(sources.some((s) => s.libelle.includes("référence croisée")));
+  const suite = repondreSuite({ type: "plus", prec: r, index: FR, question: "La suite du passage" });
+  assert.equal(suite.passage[0].verset, 18); // 17 a déjà été cité (« juste après »)
+});
+
+test("partage : question, réponse, sources et lien ; question du jour", async () => {
+  const { texteAPartager, rediger, questionDuJour } = await import("./assistantBiblique.js");
+  const r = repondre({ question: "Qui est Melchisédek ?", langue: "fr", index: FR, notes: [] });
+  const t = texteAPartager(r.question, rediger(r), "fr", "https://chay.fr/application-chay/");
+  assert.ok(t.startsWith("📖 Qui est Melchisédek ?"));
+  assert.ok(t.includes("Sources :\n• "));
+  assert.ok(t.endsWith("https://chay.fr/application-chay/"));
+  assert.equal(questionDuJour("fr", new Date(), { reference: "Josué 1:9", texte: "Fortifie-toi et prends courage ?" }).question, "Que dit la Bible sur « courage » ?");
+  assert.equal(questionDuJour("fr", new Date(), { reference: "Genèse 1:1", texte: "Au commencement, Dieu créa les cieux et la terre." }).question, "Explique Genèse 1:1");
+  assert.ok(questionDuJour("es", new Date(2026, 0, 5)).question.length > 5);
+});
+
+test("dictionnaire d'un passage : seulement les noms propres peu courants", async () => {
+  const { motsDuPassage } = await import("./assistantBiblique.js");
+  const conc = JSON.parse(fs.readFileSync(new URL("../../public/data/concordance/concordance-fr.json", import.meta.url)));
+  const { compterConcordance } = await import("./assistantBiblique.js");
+  const f = (m) => compterConcordance(conc, m)?.total || 0;
+  const v = (n) => FR.find((x) => x.livre === "JHN" && x.chapitre === 3 && x.verset === n);
+  assert.deepEqual(motsDuPassage([v(16)], "fr", f), []);
+  assert.ok(motsDuPassage([v(14)], "fr", f).includes("moise"));
+  assert.ok(motsDuPassage([v(1)], "fr", f).includes("nicodeme"));
+});

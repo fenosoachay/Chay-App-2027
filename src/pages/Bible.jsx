@@ -64,12 +64,22 @@ export default function Bible() {
     );
   };
 
-  if (view === "reader") return <BibleReader onBack={goBack} />;
+  // 1.4.13 : « Demander à l'assistant » depuis le lecteur : l'assistant explique le passage choisi.
+  const demanderAssistant = (code) => navigate(`/bible?view=assistant&expliquer=${encodeURIComponent(code)}`, { state: { chayBibleView: true } });
+  if (view === "reader") return <BibleReader onBack={goBack} onDemanderAssistant={demanderAssistant} />;
   if (view === "dictionary") return <BibleDictionary onBack={goBack} />;
   if (view === "concordance") return <BibleConcordance onBack={goBack} onOpenVerse={openVerse} />;
   if (view === "notes") return <BibleNotes onBack={goBack} />;
   if (view === "sagesse") return <SagesseAudio onBack={goBack} />;
-  if (view === "assistant") return <AssistantBiblique onBack={goBack} onOpenVerse={openVerse} />;
+  if (view === "assistant") {
+    return (
+      <AssistantBiblique
+        onBack={goBack}
+        onOpenVerse={openVerse}
+        expliquer={searchParams.get("expliquer") || ""}
+      />
+    );
+  }
 
   return (
     <main className="mx-auto max-w-5xl px-4 py-4 md:px-8 md:py-10">
