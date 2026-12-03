@@ -48,14 +48,14 @@ const ERREURS = {
   "-8": "la demande a été refusée",
   "-9": "la voix française est encore en cours de téléchargement",
 };
+export const MESSAGE_TELECHARGER = "Pour écouter les réponses sans internet, il faut télécharger une fois la voix française de Google (gratuit, quelques dizaines de Mo, de préférence en Wi-Fi).\n\n1. Touchez « Télécharger la voix ».\n2. Choisissez « Français (France) » et touchez la flèche de téléchargement.\n3. Revenez dans Chay et touchez 🔊.";
 let dernierMoteur = { moteur: "", moteurs: "", horsLigne: true };
 
 /** Explication d'un silence : ce qui s'est passé et les moteurs installés. */
 export function expliquerSilence(code, { moteur = "", moteurs = "", horsLigne = true } = {}) {
   // La voix française « sans internet » n'est pas téléchargée : la seule voix disponible demande internet.
-  if ((Number(code) === -6 || Number(code) === -7) && !horsLigne) {
-    return "La voix française n'est pas encore téléchargée sur ce téléphone : sans internet, elle ne peut pas lire. Téléchargez-la une fois (gratuit), elle marchera ensuite même hors connexion.";
-  }
+  // Aucune voix française « sans internet » installée : la voix en ligne échoue hors connexion (codes -4, -6, -7).
+  if (!horsLigne && Number(code) !== 0) return MESSAGE_TELECHARGER;
   const cause = ERREURS[String(code)] || (Number(code) < 0 ? "le moteur a signalé une erreur" : "le moteur n'a rien lu");
   const liste = moteurs ? ` Moteurs installés : ${moteurs}.` : " Aucun moteur de voix n'est installé.";
   return `Le téléphone n'a pas lu le texte : ${cause}.${liste}${moteur ? ` (utilisé : ${moteur})` : ""}`;

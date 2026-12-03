@@ -11,7 +11,7 @@ import {
   versetsCites, texteSimple, texteAPartager, questionDuJour, comprendre, recommandations, MESSAGE_DETRESSE,
 } from "@/lib/assistantBiblique";
 import { chargerLivre, referencesDeVersets } from "@/lib/referencesCroisees";
-import { parler, arreter, ouvrirReglagesVoix, moteursConnus } from "@/lib/voix";
+import { parler, arreter, ouvrirReglagesVoix, moteursConnus, MESSAGE_TELECHARGER } from "@/lib/voix";
 import { confirmFr } from "@/lib/confirmFr";
 import { partagerTexte } from "@/lib/partage";
 import { useToast } from "@/components/ui/use-toast";
@@ -536,7 +536,7 @@ export default function AssistantBiblique({ onBack, onOpenVerse, expliquer = "" 
     const aucun = !moteurs;
     if (!aucun && !horsLigne) {
       // Cas le plus courant : la voix française n'est pas téléchargée (elle demande alors internet).
-      const ok = await confirmFr({ title: "Télécharger la voix française", message, confirmLabel: "Télécharger la voix" });
+      const ok = await confirmFr({ title: "Télécharger la voix française", message: MESSAGE_TELECHARGER, confirmLabel: "Télécharger la voix" });
       if (ok) ouvrirReglagesVoix("installer");
       return;
     }
@@ -552,7 +552,15 @@ export default function AssistantBiblique({ onBack, onOpenVerse, expliquer = "" 
     lire: async (id, texte, l) => {
       setLectureId(id);
       const ok = await parler(texte, l, () => setLectureId((x) => (x === id ? null : x)), (m) => { setLectureId(null); proposerReglages(m); });
-      if (ok !== true) { setLectureId(null); proposerReglages(String(ok)); }
+      if (ok !== true) { setLectureId(null); proposerReglages(String(ok)); return; }
+      // La lecture marche, mais seulement avec internet : on le dit une fois, avec le moyen de la garder hors connexion.
+      if (l === "fr" && !moteursConnus().horsLigne && !lireLocal("chay_voix_conseil_vu", false)) {
+        ecrireLocal("chay_voix_conseil_vu", true);
+        setTimeout(async () => {
+          const go = await confirmFr({ title: "Écouter aussi sans internet ?", message: MESSAGE_TELECHARGER, confirmLabel: "Télécharger la voix" });
+          if (go) ouvrirReglagesVoix("installer");
+        }, 4000);
+      }
     },
     arreter: () => { arreter(); setLectureId(null); },
   }), [lectureId, proposerReglages]);

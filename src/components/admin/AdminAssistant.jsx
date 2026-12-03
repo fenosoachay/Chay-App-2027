@@ -1,8 +1,12 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { Loader2, Save, ThumbsDown, ThumbsUp } from "lucide-react";
+import { Download, Loader2, Save, ThumbsDown, ThumbsUp } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useToast } from "@/components/ui/use-toast";
 import EntityCrud from "@/components/admin/EntityCrud";
+import { construireExport, nomExport } from "@/lib/exportAssistant";
+import { confirmFr } from "@/lib/confirmFr";
+import { estNatif } from "@/lib/chayConversation";
+import { partagerTexte } from "@/lib/partage";
 
 // 1.4.11 : contrôle total de l'assistant biblique (Admin › Verset › Assistant biblique).
 //  Fiches       : questions → réponses de l'Église ; « Brouillon » n'est jamais utilisé, « Publié » oui ;
@@ -197,10 +201,75 @@ function Reglages() {
   );
 }
 
+// 1.4.13 : « Télécharger pour l'entraînement » : questions sans réponse, avis, fiches et réglages dans un fichier
+// à transmettre ; ensuite, les questions et avis exportés sont marqués comme traités (ils quittent les listes).
+// Une question reposée plus tard revient dans « Sans réponse » (le serveur la remet à « nouvelle »).
+function Exporter({ onFait }) {
+  const { toast } = useToast();
+  const [occupe, setOccupe] = useState(false);
+  const exporter = async () => {
+    setOccupe(true);
+    try {
+      const [questions, avis, fiches, reglages] = await Promise.all([
+        base44.entities.AssistantQuestion.filter({ statut: "nouvelle" }, "-nombre", 1000),
+        base44.entities.AssistantAvis.filter({ traite: false }, "-created_date", 1000),
+        base44.entities.AssistantNote.list("order", 1000),
+        base44.entities.AssistantReglage.list("-updated_date", 1).catch(() => []),
+      ]);
+      const contenu = construireExport({ questions: questions || [], avis: avis || [], fiches: fiches || [], reglages: reglages?.[0] || null });
+      const texte = JSON.stringify(contenu, null, 2);
+      const nom = nomExport();
+      if (estNatif()) {
+        await partagerTexte({ titre: nom, texte });
+      } else {
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob([texte], { type: "application/json" }));
+        a.download = nom;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+      }
+      const n = (questions?.length || 0) + (avis?.length || 0);
+      if (!n) { toast({ title: "Fichier téléchargé", description: "Aucune nouvelle question ni nouvel avis à marquer." }); return; }
+      const ok = await confirmFr({
+        title: "Marquer comme traité ?",
+        message: `Le fichier « ${nom} » contient ${questions.length} question(s) sans réponse et ${avis.length} avis. Une fois le fichier bien enregistré, marquez-les comme traités : ils quitteront les listes.`,
+        confirmLabel: "Marquer comme traité",
+      });
+      if (!ok) return;
+      await Promise.all([
+        ...questions.map((q) => base44.entities.AssistantQuestion.update(q.id, { statut: "repondue" }).catch(() => {})),
+        ...avis.map((a) => base44.entities.AssistantAvis.update(a.id, { traite: true }).catch(() => {})),
+      ]);
+      toast({ title: "Marqué comme traité", description: `${questions.length} question(s) et ${avis.length} avis.` });
+      onFait?.();
+    } catch (e) {
+      toast({ title: "Export impossible", description: e?.message || "Réessayez avec une connexion.", variant: "destructive" });
+    } finally {
+      setOccupe(false);
+    }
+  };
+  return (
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-3">
+      <p className="min-w-0 flex-1 text-sm text-foreground/70">
+        <span className="block font-bold text-foreground">Entraîner l'assistant</span>
+        Téléchargez questions, avis, fiches et réglages en un fichier à transmettre. Les questions et avis téléchargés sont ensuite marqués comme traités.
+      </p>
+      <button type="button" onClick={exporter} disabled={occupe}
+        className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#4A6CFE] to-[#FF57B2] px-4 py-2 text-sm font-black text-white disabled:opacity-50">
+        {occupe ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Download className="h-4 w-4" aria-hidden="true" />}
+        Télécharger pour l'entraînement
+      </button>
+    </div>
+  );
+}
+
 export default function AdminAssistant({ section }) {
   const [onglet, setOnglet] = useState("fiches");
   const [nouveau, setNouveau] = useState(null);
   const [compte, setCompte] = useState({ questions: 0, avis: 0 });
+  const [version, setVersion] = useState(0); // recharge les listes après un export
   const compter = useCallback(async () => {
     const [q, a] = await Promise.all([
       base44.entities.AssistantQuestion.filter({ statut: "nouvelle" }, "-nombre", 200).catch(() => []),
@@ -220,6 +289,7 @@ export default function AdminAssistant({ section }) {
       <p className="mb-3 text-sm text-foreground/60">
         Tout ce que l'assistant explique passe par ici. Une fiche « Publié » est utilisée en premier, une fiche « Brouillon » jamais.
       </p>
+      <Exporter onFait={() => { compter(); setVersion((v) => v + 1); }} />
       <Onglets actif={onglet} onChange={setOnglet} compte={compte} />
       {onglet === "fiches" && (
         <>
@@ -237,8 +307,8 @@ export default function AdminAssistant({ section }) {
           />
         </>
       )}
-      {onglet === "questions" && <Questions onChange={compter} onRepondre={(q) => ouvrirFiche(q.texte, q.langue)} />}
-      {onglet === "avis" && <Avis onChange={compter} onEcrire={(a) => ouvrirFiche(a.question, a.langue)} />}
+      {onglet === "questions" && <Questions key={version} onChange={compter} onRepondre={(q) => ouvrirFiche(q.texte, q.langue)} />}
+      {onglet === "avis" && <Avis key={version} onChange={compter} onEcrire={(a) => ouvrirFiche(a.question, a.langue)} />}
       {onglet === "reglages" && <Reglages />}
     </div>
   );

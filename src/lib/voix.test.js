@@ -20,6 +20,7 @@ test("un silence est expliqué (code du moteur, moteurs installés)", async () =
 
 test("voix française pas téléchargée (seule une voix en ligne) : on propose de la télécharger", async () => {
   const { expliquerSilence } = await import("./voix.js");
-  assert.match(expliquerSilence(-7, { moteurs: "Google", horsLigne: false }), /pas encore téléchargée/);
+  assert.match(expliquerSilence(-7, { moteurs: "Google", horsLigne: false }), /télécharger une fois la voix française/);
+  assert.match(expliquerSilence(-4, { moteurs: "Google", horsLigne: false }), /Télécharger la voix/);
   assert.match(expliquerSilence(-7, { moteurs: "Google", horsLigne: true }), /délai dépassé/);
 });

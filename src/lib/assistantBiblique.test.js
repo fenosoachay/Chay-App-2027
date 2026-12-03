@@ -244,8 +244,10 @@ test("réponse d'un sujet : d'abord l'explication, puis les versets, puis quoi l
 
 test("tous les versets et chapitres du guide existent dans la Bible", async () => {
   const { THEMES } = await import("./assistantThemes.js");
+  const { PERSONNAGES } = await import("./assistantPersonnages.js");
   const { passageDeCode, versetA } = await import("./assistantBiblique.js");
-  for (const th of THEMES) {
+  assert.ok(THEMES.length >= 90 && PERSONNAGES.length >= 50, `${THEMES.length} sujets, ${PERSONNAGES.length} personnages`);
+  for (const th of [...THEMES, ...PERSONNAGES]) {
     for (const c of th.versets || []) assert.ok(passageDeCode(FR, c), `${th.id} ${c}`);
     for (const [l, ch] of th.lire || []) assert.ok(versetA(FR, l, ch, 1), `${th.id} ${l} ${ch}`);
   }

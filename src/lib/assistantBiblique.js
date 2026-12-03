@@ -1,4 +1,5 @@
 import { THEMES, ACTIONS_APPLI, DETRESSE, MESSAGE_DETRESSE } from "./assistantThemes.js";
+import { PERSONNAGES } from "./assistantPersonnages.js";
 // 1.4.11 : assistant biblique hors connexion. Ce n'est pas une IA qui écrit : il cherche dans des sources
 // sûres (réponses des responsables, Bible, dictionnaire Westphal) et les cite, sans rien inventer.
 // Fonctions pures (testées par node --test) ; le chargement des données est dans AssistantBiblique.jsx.
@@ -321,6 +322,13 @@ export function repondre({ question, langue = "fr", index = [], notes = [] }) {
   const estComparaison = /\b(compar|differen|contrast|versus|vs|entre|between|diferencia)/.test(plier(question));
   const theme = !reference && !estComparaison && comprise.theme ? comprise.theme : null;
   if (theme && !/\s/.test(theme.mot)) mots = [plier(theme.mot), ...mots.filter((m) => m !== plier(theme.mot))];
+  else if (!theme && mots.length > 1 && index.length) {
+    // Sans sujet du guide : les noms propres d'abord (« Babel »), puis le mot le plus rare (« rouge » plutôt que « mer »).
+    const noms = new Set(String(question).split(/[^\p{L}]+/u).slice(1).filter((w) => /^\p{Lu}/u.test(w)).map((w) => plier(w)));
+    const freq = new Map(mots.map((m) => { const re = motif(racine(m)); let n = 0; for (const v of index) if (re.test(v.plie)) n++; return [m, n]; }));
+    mots = [...mots].sort((a, b) => (noms.has(b) - noms.has(a)) || ((freq.get(a) || 1e9) - (freq.get(b) || 1e9)) || 0);
+    mots = [...mots.filter((m) => freq.get(m) > 0), ...mots.filter((m) => !(freq.get(m) > 0))];
+  }
   const { versets, total, premiere = null, parLivre = [], meilleurChapitre = null } = reference && passage.length ? { versets: [], total: 0 } : chercherVersets(index, theme ? mots.slice(0, 1) : mots);
   // « Compare la grâce et la foi », « différence entre loi et grâce », « faith vs works » : un portrait de chaque
   // mot, puis les versets qui les réunissent.
@@ -376,8 +384,22 @@ export function comprendre(question, langue = "fr") {
   if (langue === "fr") {
     for (const th of THEMES) {
       let score = 0;
-      for (const c of th.cles) if (q.includes(` ${c}`)) score += c.includes(" ") ? 3 : 2;
+      // Un mot plus long (plus précis) ou une expression comptent plus ; certains mots sont « faibles »
+      // (« péché » dans « fumer est-il un péché ? »).
+      for (const c of th.cles) if (q.includes(` ${c}`)) score += ((c.trim().includes(" ") ? 3 : 1) + c.trim().length / 5) * (th.faibles?.includes(c) ? 0.3 : 1);
       if (score > meilleur) { meilleur = score; theme = th; }
+    }
+    // Personnages : le nom entier, écrit avec une majuscule (« Pierre », pas « une pierre » ; « Marie », pas
+    // « marié »), ou après « qui est ». Un nom compte plus qu'un thème (« Qui est David ? »).
+    const majuscules = new Set(String(question).split(/[^\p{L}]+/u).filter((w) => /^\p{Lu}/u.test(w)).map((w) => plier(w)));
+    for (const pe of PERSONNAGES) {
+      let score = 0;
+      for (const c of pe.cles) {
+        if (!q.includes(` ${c} `)) continue;
+        const ecrit = c.includes(" ") || c.split(" ").some((w) => majuscules.has(w)) || intention === "qui";
+        if (ecrit) score += (c.includes(" ") ? 6 : 4) + c.length / 5;
+      }
+      if (score > meilleur) { meilleur = score; theme = pe; }
     }
   }
   return { intention, theme };
@@ -512,6 +534,7 @@ const PHRASES = {
         ? `Voici ce que veut dire « ${mot} » dans la Bible.`
         : choisir(g, [`Voici ce que j'ai trouvé dans la Bible sur « ${mot} ».`, `La Bible parle de « ${mot} » ; voici les passages les plus clairs.`, `Sur « ${mot} », voici ce que dit la Bible.`])),
     cite: (i, g, r) => [choisir(g, [`La Bible le dit en ${r} :`, `On le lit en ${r} :`, `Comme l'écrit ${r} :`]), choisir(g + r, [`${r} ajoute :`, `Et en ${r} :`, `On lit aussi en ${r} :`]), `Enfin, ${r} :`][Math.min(i, 2)],
+    accrochePersonne: (g, mot) => choisir(g + mot, [`Voici ce que la Bible nous apprend sur ${mot}.`, `Parlons de ${mot}.`, `Voici l'essentiel sur ${mot}.`]),
     concretement: "Concrètement :",
     enTout: (mot, n, livres) => `En tout, « ${mot} » revient dans ${n} verset${n > 1 ? "s" : ""}${livres ? `, surtout dans ${livres}` : ""}.`,
     lireChapitre: (c) => `Pour aller plus loin, lisez ${c}, le chapitre qui en parle le plus.`,
@@ -557,6 +580,7 @@ const PHRASES = {
     accroche: (intention, g) => ({ pourquoi: "That is an essential question.", comment: "Here is how the Bible guides us.", ressenti: "I am only a program and cannot listen to you; please talk to a Church leader. Here is what the Bible says." }[intention] || "Here is what the Bible says."),
     accrocheMot: (intention, g, mot, nom) => (intention === "qui" || nom ? `Here is what the Bible teaches about ${mot}.` : intention === "definition" ? `Here is what “${mot}” means in the Bible.` : choisir(g, [`Here is what I found in the Bible about “${mot}”.`, `On “${mot}”, here is what the Bible says.`])),
     cite: (i, g, r) => [`The Bible says in ${r}:`, `${r} adds:`, `Finally, ${r}:`][Math.min(i, 2)],
+    accrochePersonne: (g, mot) => `Here is what the Bible teaches about ${mot}.`,
     concretement: "In practice:",
     enTout: (mot, n, livres) => `In all, “${mot}” appears in ${n} verse${n > 1 ? "s" : ""}${livres ? `, mostly in ${livres}` : ""}.`,
     lireChapitre: (c) => `To go further, read ${c}, the chapter that speaks about it most.`,
@@ -602,6 +626,7 @@ const PHRASES = {
     accroche: (intention, g) => ({ pourquoi: "Es una pregunta esencial.", comment: "Así nos guía la Biblia.", ressenti: "Solo soy un programa y no puedo escucharte; habla con un responsable de la Iglesia. Esto dice la Biblia." }[intention] || "Esto es lo que dice la Biblia."),
     accrocheMot: (intention, g, mot, nom) => (intention === "qui" || nom ? `Esto es lo que la Biblia enseña sobre ${mot}.` : intention === "definition" ? `Esto es lo que significa «${mot}» en la Biblia.` : choisir(g, [`Esto es lo que encontré en la Biblia sobre «${mot}».`, `Sobre «${mot}», esto dice la Biblia.`])),
     cite: (i, g, r) => [`La Biblia lo dice en ${r}:`, `${r} añade:`, `Por último, ${r}:`][Math.min(i, 2)],
+    accrochePersonne: (g, mot) => `Esto es lo que la Biblia enseña sobre ${mot}.`,
     concretement: "En la práctica:",
     enTout: (mot, n, livres) => `En total, «${mot}» aparece en ${n} versículo${n > 1 ? "s" : ""}${livres ? `, sobre todo en ${livres}` : ""}.`,
     lireChapitre: (c) => `Para ir más lejos, lee ${c}, el capítulo que más habla de ello.`,
@@ -787,7 +812,7 @@ export function rediger(r, definition = null) {
   // 3. 1.4.13 : un sujet du guide thématique : d'abord la réponse (« En bref »), puis la Bible, puis quoi faire.
   if (r.theme && !r.comparaison && !r.passage.length && !r.note) {
     const th = r.theme;
-    paragraphes.push([L.accroche(r.intention, g, th.mot), " ", th.resume, { source: source("guide", L.srcGuide(th.mot)) }]);
+    paragraphes.push([th.personne ? L.accrochePersonne(g, th.mot) : L.accroche(r.intention, g, th.mot), " ", th.resume, { source: source("guide", L.srcGuide(th.mot)) }]);
     if (r.intention === "pourquoi" && th.pourquoi) paragraphes.push([th.pourquoi]);
     if (r.intention === "comment" && th.comment) paragraphes.push([th.comment]);
     const p = [];
@@ -799,7 +824,8 @@ export function rediger(r, definition = null) {
     if (th.pratique) paragraphes.push([L.concretement, " ", r.langue === "fr" ? th.pratique.charAt(0).toLowerCase() + th.pratique.slice(1) : th.pratique]);
     // Le compte exact du mot du sujet (pas pour un sujet en plusieurs mots, comme « lire la Bible »).
     const cc = /\s/.test(th.mot) ? null : concordanceDe(r, plier(th.mot));
-    if (cc && cc.total >= 3) paragraphes.push([L.enTout(cc.mot, cc.total, enumerer(cc.parLivre.slice(0, 2).map((b) => b.nomLivre), L.et)), { source: source("concordance", L.srcConc(cc.mot, cc.total)) }]);
+    const motConc = th.personne ? th.mot : cc?.mot; // un nom garde sa majuscule (« Moïse »)
+    if (cc && cc.total >= 3) paragraphes.push([L.enTout(motConc, cc.total, enumerer(cc.parLivre.slice(0, 2).map((b) => b.nomLivre), L.et)), { source: source("concordance", L.srcConc(motConc, cc.total)) }]);
   } else if (!r.comparaison && !r.passage.length && r.total > 0 && r.mots.length) {
     // 3b. Un mot ou un nom : on montre qu'on a compris la question, puis le dictionnaire (qui / définition),
     // les versets, le compte exact (concordance) et le chapitre à lire.
