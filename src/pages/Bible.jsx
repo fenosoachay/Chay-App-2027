@@ -159,10 +159,7 @@ export default function Bible() {
             <Sparkles className="h-5 w-5" />
           </div>
           <div className="text-left">
-            <h2 className="flex items-center gap-1.5 text-sm font-bold text-foreground">
-              Assistant biblique
-              <span className="rounded-full bg-[#FFD24D] px-1.5 py-px text-[9px] font-black text-[#2a1500]">NOUVEAU</span>
-            </h2>
+            <h2 className="text-sm font-bold text-foreground">Assistant biblique</h2>
             <p className="text-[0.75rem] text-muted-foreground">Posez vos questions · hors connexion</p>
           </div>
         </button>

@@ -124,3 +124,21 @@ test("sujets réservés des admins", async () => {
   assert.equal(sujetReserve("Qui est Melchisédek ?", "dîme\ndivorce"), null);
   assert.equal(sujetReserve("Les divorces dans la loi", "divorce"), "divorce");
 });
+
+// 1.4.12 : la concordance parmi les sources (compte exact du mot, livres où il revient le plus).
+test("concordance : compte exact et source citée", async () => {
+  const { compterConcordance, concordancePour, rediger } = await import("./assistantBiblique.js");
+  const conc = JSON.parse(fs.readFileSync(new URL("../../public/data/concordance/concordance-fr.json", import.meta.url)));
+  const g = compterConcordance(conc, "grace");
+  assert.equal(g.mot, "grâce");
+  assert.equal(g.total, 259);
+  assert.equal(g.parLivre[0].nomLivre, "Romains");
+  assert.equal(compterConcordance(conc, "motquinexistepas"), null);
+  const r = repondre({ question: "Qu'est-ce que la grâce ?", langue: "fr", index: FR, notes: [] });
+  r.concordance = concordancePour(conc, r.mots);
+  const { paragraphes, sources } = rediger(r, null);
+  const src = sources.find((s) => s.type === "concordance");
+  assert.ok(src && src.libelle.includes("« grâce », 259 versets"), JSON.stringify(sources));
+  assert.ok(paragraphes[0].some((m) => m.source === src.n));
+  assert.ok(String(paragraphes[0][0]).includes("259 versets"));
+});

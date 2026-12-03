@@ -389,6 +389,7 @@ const PHRASES = {
     rien: "Je n'ai rien trouvé dans la Bible sur cette question. Essayez avec un autre mot, un nom ou une référence (par exemple Jean 3:16).",
     srcDico: (mot) => `Dictionnaire biblique Westphal, « ${mot} »`,
     srcEglise: "Réponse de l'Église Chay",
+    srcConc: (mot, n) => `Concordance (Louis Segond) : « ${mot} », ${n} verset${n > 1 ? "s" : ""}`,
     version: "LSG",
   },
   en: {
@@ -412,6 +413,7 @@ const PHRASES = {
     rien: "I found nothing in the Bible for this question. Try another word, a name or a reference (e.g. John 3:16).",
     srcDico: (mot) => `Westphal Bible dictionary, “${mot}”`,
     srcEglise: "Answer from Chay Church",
+    srcConc: (mot, n) => `Concordance: “${mot}”, ${n} verse${n > 1 ? "s" : ""}`,
     version: "KJV",
   },
   es: {
@@ -435,9 +437,64 @@ const PHRASES = {
     rien: "No encontré nada en la Biblia para esta pregunta. Prueba con otra palabra, un nombre o una referencia (ej. Juan 3:16).",
     srcDico: (mot) => `Diccionario bíblico Westphal, «${mot}»`,
     srcEglise: "Respuesta de la Iglesia Chay",
+    srcConc: (mot, n) => `Concordancia: «${mot}», ${n} versículo${n > 1 ? "s" : ""}`,
     version: "RV1909",
   },
 };
+
+// ── Concordance (1.4.12) ──────────────────────────────────────────────────────────────────────────────
+// Index de la concordance (public/data/concordance/concordance-fr.json : { books, verses, index }) : le mot
+// exact (avec ses accents) et les versets qui le contiennent. Clés regroupées sans accents, calculé une fois.
+const clesPliees = new WeakMap();
+/**
+ * Compte d'un mot dans la concordance : { mot, total, parLivre: [{ nomLivre, n }] } (livres du plus au moins
+ * fréquent), ou null si le mot n'y est pas. `mot` est le mot tel que la Bible l'écrit (« grace » → « grâce »).
+ */
+export function compterConcordance(conc, motCle) {
+  if (!conc?.index || !Array.isArray(conc.verses) || !motCle) return null;
+  let carte = clesPliees.get(conc);
+  if (!carte) {
+    carte = new Map();
+    for (const k of Object.keys(conc.index)) {
+      const p = plier(k);
+      if (!carte.has(p)) carte.set(p, []);
+      carte.get(p).push(k);
+    }
+    clesPliees.set(conc, carte);
+  }
+  const cles = carte.get(plier(motCle));
+  if (!cles?.length) return null;
+  const versets = new Set();
+  for (const k of cles) for (const i of conc.index[k] || []) versets.add(i);
+  if (!versets.size) return null;
+  const parLivre = new Map();
+  for (const i of versets) {
+    const b = conc.verses[i]?.[0];
+    parLivre.set(b, (parLivre.get(b) || 0) + 1);
+  }
+  // Le mot affiché : la clé la plus fréquente (« grâce » plutôt que « Grâce »).
+  const mot = [...cles].sort((a, b) => (conc.index[b]?.length || 0) - (conc.index[a]?.length || 0))[0];
+  return {
+    mot,
+    total: versets.size,
+    parLivre: [...parLivre.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .map(([b, n]) => ({ nomLivre: conc.books?.[b]?.name || "", n }))
+      .filter((x) => x.nomLivre),
+  };
+}
+
+/** Comptes de la concordance pour les mots-clés : { motPlie: compte } (seulement ceux trouvés). */
+export function concordancePour(conc, mots) {
+  const out = {};
+  for (const m of (mots || []).slice(0, 3)) {
+    const c = compterConcordance(conc, m);
+    if (c) out[plier(m)] = c;
+  }
+  return out;
+}
+
+const concordanceDe = (r, m) => (m && r.concordance ? r.concordance[plier(m)] || null : null);
 
 /** Liste lisible : « Hébreux, Genèse et Psaumes ». */
 function enumerer(noms, et) {
@@ -447,7 +504,8 @@ function enumerer(noms, et) {
 
 /**
  * Rédige la réponse. `r` = résultat de repondre(), `definition` = { mot, titre, contenu } ou null.
- * Renvoie { paragraphes: [[morceau]], sources: [{ n, type: "verset"|"dico"|"eglise", libelle, verset? }] }
+ * Renvoie { paragraphes: [[morceau]], sources: [{ n, type: "verset"|"dico"|"eglise"|"concordance", libelle, verset? }] }
+ * 1.4.12 : `r.concordance` (concordancePour) donne le compte exact des mots, cité comme source.
  * où un morceau est un texte, une citation { citation } ou un renvoi { source: n }.
  */
 export function rediger(r, definition = null) {
@@ -493,8 +551,12 @@ export function rediger(r, definition = null) {
     };
     paragraphes.push([L.compIntro(enumerer(r.comparaison.termes.map((c) => L.de(nom(c.mot))), L.et))]);
     for (const c of r.comparaison.termes) {
-      const livres = enumerer(c.parLivre.slice(0, 2).map((b) => b.nomLivre), L.et);
-      const p = [L.compTerme(nom(c.mot), c.total, livres, c.exemple && refDe(c.exemple))];
+      // 1.4.12 : la concordance donne le compte exact du mot (et le renvoi vers elle).
+      const cc = concordanceDe(r, c.mot);
+      const livres = enumerer((cc ? cc.parLivre : c.parLivre).slice(0, 2).map((b) => b.nomLivre), L.et);
+      const p = cc
+        ? [L.compTerme(cc.mot, cc.total, livres, null), { source: source("concordance", L.srcConc(cc.mot, cc.total)) }, ...(c.exemple ? [" ", L.exemple(g + c.mot, refDe(c.exemple))] : [])]
+        : [L.compTerme(nom(c.mot), c.total, livres, c.exemple && refDe(c.exemple))];
       if (c.exemple) p.push(" ", { citation: citer(c.exemple.texte) }, { source: srcVerset(c.exemple) });
       paragraphes.push(p);
     }
@@ -505,10 +567,13 @@ export function rediger(r, definition = null) {
 
   // 3. Un mot, un nom ou un thème : ce que dit la Bible, puis le dictionnaire.
   if (!r.comparaison && !r.passage.length && r.total > 0 && r.mots.length) {
+    const cc = concordanceDe(r, r.mots[0]); // 1.4.12 : compte exact de la concordance, avec son renvoi
     const mot = r.ecrits?.get?.(r.mots[0]) || r.mots[0];
-    const livres = enumerer(r.parLivre.slice(0, 3).map((b) => b.nomLivre), L.et);
+    const livres = enumerer((cc ? cc.parLivre : r.parLivre).slice(0, 3).map((b) => b.nomLivre), L.et);
     const nomPropre = /^\p{Lu}/u.test(mot) || r.parLivre.length <= 4;
-    const p = [nomPropre ? L.compte(mot, r.total, livres) : L.theme(mot, r.total, livres)];
+    const total = cc ? cc.total : r.total;
+    const p = [nomPropre ? L.compte(mot, total, livres) : L.theme(cc ? cc.mot : mot, total, livres)];
+    if (cc) p.push({ source: source("concordance", L.srcConc(nomPropre && plier(mot) === plier(cc.mot) ? mot : cc.mot, cc.total)) });
     const deja = new Set(r.versetsNote.map((v) => refDe(v)));
     const choisis = [];
     if (nomPropre && r.premiere && !deja.has(refDe(r.premiere))) choisis.push(["premiere", r.premiere]);

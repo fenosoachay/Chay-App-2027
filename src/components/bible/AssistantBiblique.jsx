@@ -1,9 +1,10 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowUp, BookMarked, BookOpen, ChevronRight, Loader2, ShieldAlert, Sparkles, Star, ThumbsDown, ThumbsUp } from "lucide-react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ArrowUp, BookMarked, BookOpen, ChevronRight, Hash, ShieldAlert, Sparkles, Star, ThumbsDown, ThumbsUp } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { loadLocalBibleRaw } from "@/lib/localBible";
 import { openDictionary, searchWords, getDefinitions, fold } from "@/lib/dictionaryDb";
-import { indexerBible, repondre, rediger, devinerLangue, LANGUES_ASSISTANT, TEXTES, racine, cleSonore, sujetReserve, CONTROLE, trouverNote, trouverReference } from "@/lib/assistantBiblique";
+import { loadConcordance } from "@/lib/bibleConcordance";
+import { indexerBible, repondre, rediger, devinerLangue, LANGUES_ASSISTANT, TEXTES, racine, cleSonore, sujetReserve, CONTROLE, trouverNote, trouverReference, concordancePour } from "@/lib/assistantBiblique";
 import { BarreNuit, CadreNuit, LISERE, OR, OR_PALE, TitreNuit } from "@/components/bible/NuitDoree";
 
 // 1.4.11 : assistant biblique hors connexion, gratuit, sans compte (Bible › Assistant biblique).
@@ -96,6 +97,80 @@ async function definitionPour(mots) {
 }
 
 const GUILLEMETS = { fr: ["« ", " »"], en: ["“", "”"], es: ["«", "»"] };
+
+// 1.4.12 : la réponse s'écrit comme celle d'une IA : un instant de réflexion (trois points), puis les mots
+// arrivent un à un ; les sources, l'avis et les suggestions apparaissent à la fin. Animé en JavaScript : se joue
+// aussi quand les animations sont réduites. Toucher la réponse l'affiche en entier.
+const REFLEXION_MS = 650;
+const SIGNES_PAR_MS = 0.15; // environ 150 signes par seconde
+const PENSE = { fr: "Je cherche dans la Bible…", en: "Searching the Bible…", es: "Buscando en la Biblia…" };
+
+/** Écriture progressive : { phase: "pense" | "ecrit" | "fini", n (signes visibles), finir() }. */
+function useEcriture(longueur, onAvance) {
+  const [etat, setEtat] = useState({ phase: "pense", n: 0 });
+  const suivre = useRef(onAvance);
+  suivre.current = onAvance;
+  useEffect(() => {
+    let raf = 0;
+    let debut = 0;
+    const t = setTimeout(() => {
+      const pas = (now) => {
+        if (!debut) debut = now;
+        const n = Math.min(longueur, Math.round((now - debut) * SIGNES_PAR_MS));
+        setEtat((e) => (e.phase === "fini" ? e : { phase: n >= longueur ? "fini" : "ecrit", n }));
+        suivre.current?.();
+        if (n < longueur) raf = requestAnimationFrame(pas);
+      };
+      raf = requestAnimationFrame(pas);
+    }, REFLEXION_MS);
+    return () => { clearTimeout(t); cancelAnimationFrame(raf); };
+  }, [longueur]);
+  return { ...etat, finir: () => setEtat({ phase: "fini", n: longueur }) };
+}
+
+/** Coupe un texte après `budget` signes, à la fin du mot en cours (les mots arrivent entiers). */
+function couper(texte, budget) {
+  if (budget >= texte.length) return texte;
+  const fin = texte.slice(budget).search(/\s/);
+  return fin < 0 ? texte : texte.slice(0, budget + fin);
+}
+
+const longueurDe = (m) => (typeof m === "string" ? m.length : m.citation ? m.citation.length : 1);
+
+/** Trois points dorés qui respirent (animation JavaScript). */
+function Reflexion({ langue }) {
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => setI((x) => (x + 1) % 3), 280);
+    return () => clearInterval(t);
+  }, []);
+  return (
+    <div className="flex gap-2.5" role="status" aria-label={PENSE[langue] || PENSE.fr}>
+      <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#e9c37a] to-[#c8923a] text-[#2a1a05]">
+        <Sparkles className="h-4 w-4" aria-hidden="true" />
+      </span>
+      <div className="flex items-center gap-2 rounded-[18px] rounded-tl-[4px] border bg-[#16110a]/95 px-3.5 py-3 text-[12.5px] text-[#f5e9d2]/70" style={{ borderColor: LISERE }}>
+        <span className="flex gap-1" aria-hidden="true">
+          {[0, 1, 2].map((k) => (
+            <span key={k} className="h-[7px] w-[7px] rounded-full transition-all duration-200" style={{ background: OR, opacity: k === i ? 1 : 0.3, transform: k === i ? "translateY(-2px)" : "none" }} />
+          ))}
+        </span>
+        {PENSE[langue] || PENSE.fr}
+      </div>
+    </div>
+  );
+}
+
+/** Apparition en douceur (Web Animations : jouée même quand les animations sont réduites). */
+function Apparait({ children, className = "", style }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    ref.current?.animate?.([{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 320, easing: "ease-out" });
+  }, []);
+  return <div ref={ref} className={className} style={style}>{children}</div>;
+}
+
+const Curseur = () => <span aria-hidden="true" className="ml-0.5 inline-block h-[15px] w-[7px] translate-y-[2px] rounded-[2px]" style={{ background: OR }} />;
 const VOIR_VERSETS = { fr: (n) => `Voir les versets trouvés (${n})`, en: (n) => `See the verses found (${n})`, es: (n) => `Ver los versículos encontrados (${n})` };
 const SOURCES = { fr: "Sources", en: "Sources", es: "Fuentes" };
 
@@ -159,9 +234,12 @@ function Avis({ r }) {
 }
 
 // Mode strict (pas de fiche validée) ou sujet réservé : message fixe des responsables.
-function MessageControle({ r }) {
+function MessageControle({ r, onAvance }) {
   const c = CONTROLE[r.langue] || CONTROLE.fr;
   const reserve = r.mode === "reserve";
+  const texte = reserve ? r.message || c.reserve : c.strict;
+  const e = useEcriture(texte.length, onAvance);
+  if (e.phase === "pense") return <Reflexion langue={r.langue} />;
   return (
     <div className="flex gap-2.5">
       <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#e9c37a] to-[#c8923a] text-[#2a1a05]">
@@ -169,16 +247,40 @@ function MessageControle({ r }) {
       </span>
       <div className="min-w-0 flex-1 rounded-[18px] rounded-tl-[4px] border bg-[#16110a]/95 p-3.5 text-[14.5px] leading-relaxed text-[#f2e6cf]" style={{ borderColor: LISERE }}>
         <p className="mb-1.5 text-[10.5px] font-black uppercase tracking-[0.14em]" style={{ color: OR }}>{reserve ? c.reserveTitre : c.strictTitre}</p>
-        <p className="whitespace-pre-line">{reserve ? r.message || c.reserve : c.strict}</p>
+        <p className="whitespace-pre-line" onClick={e.finir}>{couper(texte, e.n)}{e.phase === "ecrit" && <Curseur />}</p>
       </div>
     </div>
   );
 }
 
-function Reponse({ r, t, onOuvrir, onDemander }) {
+function Reponse({ r, t, onOuvrir, onDemander, onAvance }) {
+  if (r.mode) return <MessageControle r={r} onAvance={onAvance} />;
+  return <ReponseRedigee r={r} t={t} onOuvrir={onOuvrir} onDemander={onDemander} onAvance={onAvance} />;
+}
+
+function ReponseRedigee({ r, t, onOuvrir, onDemander, onAvance }) {
   const [tous, setTous] = useState(false);
-  const { paragraphes, sources } = useMemo(() => (r.mode ? { paragraphes: [], sources: [] } : rediger(r, r.definition)), [r]);
-  if (r.mode) return <MessageControle r={r} />;
+  const { paragraphes, sources } = useMemo(() => rediger(r, r.definition), [r]);
+  const longueur = useMemo(() => paragraphes.reduce((s, p) => s + p.reduce((x, m) => x + longueurDe(m), 0), 0), [paragraphes]);
+  const e = useEcriture(longueur, onAvance);
+  if (e.phase === "pense") return <Reflexion langue={r.langue} />;
+  const fini = e.phase === "fini";
+  // Ce qui est déjà écrit : les paragraphes et morceaux jusqu'à `e.n` signes.
+  let reste = e.n;
+  const visibles = [];
+  for (const p of paragraphes) {
+    if (reste <= 0) break;
+    const morceaux = [];
+    for (const m of p) {
+      if (reste <= 0) break;
+      const l = longueurDe(m);
+      if (typeof m === "string") morceaux.push(couper(m, reste));
+      else if (m.citation) morceaux.push({ citation: couper(m.citation, reste), entiere: reste >= l });
+      else morceaux.push(m);
+      reste -= l;
+    }
+    visibles.push(morceaux);
+  }
   const [o, f] = GUILLEMETS[r.langue] || GUILLEMETS.fr;
   const ouvrirSource = (n) => {
     const src = sources.find((x) => x.n === n);
@@ -191,14 +293,14 @@ function Reponse({ r, t, onOuvrir, onDemander }) {
         <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#e9c37a] to-[#c8923a] text-[#2a1a05]">
           <Sparkles className="h-4 w-4" aria-hidden="true" />
         </span>
-        <div className="min-w-0 flex-1 space-y-2.5 rounded-[18px] rounded-tl-[4px] border bg-[#16110a]/95 p-3.5 text-[14.5px] leading-relaxed text-[#f2e6cf]" style={{ borderColor: LISERE }}>
-          {paragraphes.map((p, i) => (
+        <div onClick={fini ? undefined : e.finir} className="min-w-0 flex-1 space-y-2.5 rounded-[18px] rounded-tl-[4px] border bg-[#16110a]/95 p-3.5 text-[14.5px] leading-relaxed text-[#f2e6cf]" style={{ borderColor: LISERE }}>
+          {visibles.map((p, i) => (
             <p key={i}>
               {p.map((m, j) =>
                 typeof m === "string" ? (
                   <React.Fragment key={j}>{m}</React.Fragment>
                 ) : m.citation ? (
-                  <q key={j} className="font-serif italic text-[#fff3d6] [quotes:none]">{o}{m.citation}{f}</q>
+                  <q key={j} className="font-serif italic text-[#fff3d6] [quotes:none]">{o}{m.citation}{m.entiere === false ? "" : f}</q>
                 ) : (
                   <button
                     key={j}
@@ -212,10 +314,11 @@ function Reponse({ r, t, onOuvrir, onDemander }) {
                   </button>
                 ),
               )}
+              {!fini && i === visibles.length - 1 && <Curseur />}
             </p>
           ))}
-          {sources.length > 0 && (
-            <div className="border-t pt-2.5" style={{ borderColor: LISERE }}>
+          {fini && sources.length > 0 && (
+            <Apparait className="border-t pt-2.5" style={{ borderColor: LISERE }}>
               <p className="mb-1.5 text-[10.5px] font-black uppercase tracking-[0.14em]" style={{ color: OR }}>{SOURCES[r.langue] || SOURCES.fr}</p>
               <ol className="space-y-1">
                 {sources.map((src) => (
@@ -227,18 +330,20 @@ function Reponse({ r, t, onOuvrir, onDemander }) {
                       </button>
                     ) : (
                       <span className="flex items-center gap-1 font-bold text-[#f5e9d2]">
-                        {src.type === "dico" ? <BookMarked className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : <Star className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+                        {src.type === "dico" ? <BookMarked className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : src.type === "concordance" ? <Hash className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : <Star className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
                         {src.libelle}
                       </span>
                     )}
                   </li>
                 ))}
               </ol>
-            </div>
+            </Apparait>
           )}
         </div>
       </div>
 
+      {fini && (
+      <Apparait className="space-y-2.5">
       {r.versets.length > 2 && (
         <div className="pl-10">
           <button type="button" onClick={() => setTous((x) => !x)} className="flex items-center gap-1 text-xs font-extrabold text-[#8a5d0e] dark:text-[#FFD66E]">
@@ -267,6 +372,8 @@ function Reponse({ r, t, onOuvrir, onDemander }) {
             ))}
           </div>
         </div>
+      )}
+      </Apparait>
       )}
     </div>
   );
@@ -318,9 +425,25 @@ export default function AssistantBiblique({ onBack, onOpenVerse }) {
   }, []);
 
   // La Bible de la langue choisie est préparée dès l'ouverture (première question plus rapide).
-  useEffect(() => { indexDe(langue).catch(() => {}); ecrireLocal(CLE_LANGUE, langue); }, [langue]);
+  useEffect(() => {
+    indexDe(langue).catch(() => {});
+    if (langue === "fr") loadConcordance("fr").catch(() => {}); // 1.4.12 : la concordance, source de l'assistant
+    ecrireLocal(CLE_LANGUE, langue);
+  }, [langue]);
 
   useEffect(() => { finRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [fil]);
+  // Pendant que la réponse s'écrit : on suit le texte, sauf si le membre fait défiler lui-même (il lit plus haut).
+  const gesteRef = useRef(0);
+  useEffect(() => {
+    const geste = () => { gesteRef.current = Date.now(); };
+    window.addEventListener("wheel", geste, { passive: true });
+    window.addEventListener("touchmove", geste, { passive: true });
+    return () => { window.removeEventListener("wheel", geste); window.removeEventListener("touchmove", geste); };
+  }, []);
+  const suivreFin = useCallback(() => {
+    if (Date.now() - gesteRef.current < 2500) return;
+    finRef.current?.scrollIntoView({ block: "end" });
+  }, []);
 
   const demander = async (texte) => {
     const question = String(texte || "").trim().slice(0, 300);
@@ -348,6 +471,11 @@ export default function AssistantBiblique({ onBack, onOpenVerse }) {
       const r = repondre({ question, langue: l, index, notes });
       if (reglages.sans_bible) { r.versets = []; r.total = 0; r.comparaison = null; r.suggestions = []; }
       r.definition = l === "fr" && !r.passage.length && !reglages.sans_dictionnaire ? await definitionPour(r.mots).catch(() => null) : null;
+      // 1.4.12 : compte exact des mots dans la concordance (Louis Segond), cité parmi les sources.
+      if (l === "fr" && !r.passage.length && !reglages.sans_bible && (r.total > 0 || r.comparaison)) {
+        const conc = await loadConcordance("fr").catch(() => null);
+        r.concordance = conc ? concordancePour(conc, r.comparaison ? r.comparaison.termes.map((c) => c.mot) : r.mots) : null;
+      }
       setFil((f) => f.map((x) => (x.id === id ? { ...x, r } : x)));
       // Pas de fiche (et pas une simple référence) : la question part aux admins pour qu'ils l'ajoutent.
       if (!r.note && !r.reference) envoyer("assistantQuestion", { question, langue: l });
@@ -413,12 +541,11 @@ export default function AssistantBiblique({ onBack, onOpenVerse }) {
                 r={x.r}
                 t={TEXTES[x.langue]}
                 onDemander={demander}
+                onAvance={suivreFin}
                 onOuvrir={(v) => onOpenVerse?.("fr", { bookId: v.livre, chapter: v.chapitre, verse: v.verset })}
               />
             ) : (
-              <p className="flex items-center gap-2 text-sm text-foreground/70 dark:text-[#f5e9d2]/70">
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> {TEXTES[x.langue].chargement}
-              </p>
+              <Reflexion langue={x.langue} />
             )}
           </div>
         ))}

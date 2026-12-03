@@ -1,0 +1,292 @@
+// 1.4.12 : nouveautés de chaque version, pour les membres (pas les changements réservés aux admins).
+// - Juste après une mise à jour (première ouverture de la nouvelle version, APK ou site) : « Quoi de neuf » liste ce
+//   qui a changé depuis la version déjà vue. Version sans rien de nouveau pour les membres (items: []) : rien ne s'affiche.
+// - Paramètres › À propos et Accès rapide › À propos › « Découvrez » : tout l'historique, la plus récente en haut.
+// À CHAQUE VERSION : ajouter son entrée EN TÊTE (même numéro que versionName d'android/app/build.gradle : vérifié
+// par nouveautes.test.js), avec items: [] si rien ne change côté membres.
+
+/** Catégories : nom affiché et teinte (classes Tailwind, clair et sombre). */
+export const CATEGORIES = {
+  bible: { nom: "Bible", teinte: "bg-[#e6edff] text-[#3550c8] dark:bg-[#3550c8]/25 dark:text-[#b9c8ff]" },
+  messages: { nom: "Messages", teinte: "bg-[#ffe3f1] text-[#b8327a] dark:bg-[#b8327a]/25 dark:text-[#ffb3da]" },
+  multimedia: { nom: "Multimédia", teinte: "bg-[#ffeccf] text-[#a05e0a] dark:bg-[#a05e0a]/25 dark:text-[#ffd59a]" },
+  jeux: { nom: "Jeux", teinte: "bg-[#dff6ea] text-[#1c7a4f] dark:bg-[#1c7a4f]/25 dark:text-[#9fe6c3]" },
+  enfants: { nom: "Chay Enfants", teinte: "bg-[#fff3c4] text-[#8a6a00] dark:bg-[#8a6a00]/25 dark:text-[#ffe48a]" },
+  accueil: { nom: "Accueil", teinte: "bg-[#e3f4ff] text-[#16709e] dark:bg-[#16709e]/25 dark:text-[#a8dcff]" },
+  application: { nom: "Application", teinte: "bg-[#ece6ff] text-[#5a43a8] dark:bg-[#5a43a8]/25 dark:text-[#cbbcff]" },
+};
+
+const n = (cat, titre, texte = "") => ({ cat, titre, texte });
+
+/** Historique, la version la plus récente en premier. */
+export const NOUVEAUTES = [
+  {
+    version: "1.4.12",
+    date: "déc. 2026",
+    items: [
+      n("bible", "L'assistant écrit sa réponse en direct", "Les mots arrivent un à un, comme une vraie IA."),
+      n("bible", "La concordance parmi les sources de l'assistant", "Il dit combien de fois le mot se trouve dans la Bible."),
+      n("application", "Les nouveautés de chaque version", "Après chaque mise à jour, et à tout moment dans À propos › Découvrez."),
+    ],
+  },
+  {
+    version: "1.4.11",
+    date: "déc. 2026",
+    items: [
+      n("bible", "Assistant biblique", "Posez vos questions sur la Bible, même hors connexion et sans compte. Il répond avec ses propres mots et donne ses sources."),
+      n("bible", "En français, en anglais et en espagnol", "Avec les Bibles King James et Reina-Valera."),
+      n("bible", "Des réponses validées par l'Église", "Les responsables de l'Église Chay écrivent et vérifient les réponses ; dites-leur si une réponse vous aide (👍 / 👎)."),
+    ],
+  },
+  {
+    version: "1.4.10",
+    date: "déc. 2026",
+    items: [
+      n("bible", "Une photo de la Bible en haut du lecteur"),
+      n("messages", "Seulement vos vraies conversations", "La liste montre les personnes avec qui vous échangez."),
+      n("messages", "Un message à soi-même", "« Moi (vous) » pour garder des notes, des liens et des rappels."),
+      n("messages", "L'aperçu des sites partagés", "Image, titre et résumé du site, dans les messages et les publications."),
+      n("messages", "Un message de bienvenue", "Chaque nouveau membre reçoit un mot de Chay, avec un guide de démarrage."),
+      n("application", "Le formulaire « Mon intention de don »", "Nom, contact, type de don et devise (MGA, EUR, USD)."),
+      n("bible", "Sagesse en audio aux couleurs pastel", "En mode clair."),
+      n("multimedia", "Descriptions plus discrètes", "Dans Prédication et Musique, le titre passe devant."),
+    ],
+  },
+  {
+    version: "1.4.9",
+    items: [
+      n("bible", "Boutons Chapitre et Verset", "Allez directement au verset voulu, sans défiler."),
+      n("multimedia", "Nouvelles cartes « en verre »", "Dans le Multimédia et les articles."),
+      n("accueil", "Des étoiles plus visibles sur le fond"),
+      n("bible", "Mes notes : des boutons bien alignés"),
+    ],
+  },
+  {
+    version: "1.4.8",
+    items: [
+      n("jeux", "Nouveau jeu : La vie de David", "La quête de l'Arbre de vie, chapitre après chapitre."),
+      n("multimedia", "Descriptions des playlists et des musiques"),
+      n("multimedia", "Des contenus adaptés à votre profil", "Utilisateur, Membre ou VIP."),
+      n("application", "Les notifications mènent au bon contenu", "Il brille en or quand il s'ouvre."),
+      n("application", "Tout s'arrête à la déconnexion", "Musique, radio et vidéos."),
+    ],
+  },
+  {
+    version: "1.4.6",
+    items: [n("messages", "Les vidéos des messages se lisent partout", "Chaque vidéo envoyée est préparée pour tous les téléphones.")],
+  },
+  {
+    version: "1.4.1",
+    items: [
+      n("accueil", "Le Coup de cœur de ce mois", "Sous le verset du jour."),
+      n("enfants", "Le code famille", "Votre enfant joue chez la grand-mère ou la tante, avec son profil et ses points."),
+      n("jeux", "Le classement de la semaine", "Il repart à zéro chaque lundi."),
+      n("multimedia", "Les musiques les plus écoutées"),
+      n("application", "La position devient facultative"),
+    ],
+  },
+  {
+    version: "1.4.0",
+    items: [
+      n("application", "Prête pour Android 16", "Tout l'écran est utilisé, sans rien cacher sous l'heure ou la batterie."),
+      n("application", "Connexion en un toucher", "Avec les mots de passe enregistrés sur le téléphone."),
+      n("application", "Toujours la dernière version", "La mise à jour est demandée dès qu'elle sort."),
+    ],
+  },
+  {
+    version: "1.3.43",
+    items: [
+      n("messages", "« Vu » dans la liste des discussions", "La photo de ceux qui ont lu votre dernier message."),
+      n("multimedia", "Les photos de la Galerie glissent en douceur"),
+      n("application", "Un téléphone, un compte", "Après une déconnexion, plus de notifications de l'ancien compte."),
+    ],
+  },
+  {
+    version: "1.3.42",
+    items: [
+      n("multimedia", "Les photos de la Galerie apparaissent en douceur"),
+      n("messages", "Chaque réaction à vos messages vous est signalée"),
+    ],
+  },
+  {
+    version: "1.3.41",
+    items: [
+      n("bible", "La Bible rouvre à votre dernière lecture"),
+      n("bible", "Les références s'écrivent comme vous voulez", "« Jean 3:16 », « Jean 3.16 », « Jean 3,16 »…"),
+    ],
+  },
+  {
+    version: "1.3.39",
+    items: [n("messages", "L'appui long sur un message corrigé", "Sur certains téléphones Android.")],
+  },
+  {
+    version: "1.3.37",
+    items: [
+      n("application", "Des pages qui s'enchaînent plus vite"),
+      n("application", "Votre nom et votre photo changent partout tout de suite"),
+    ],
+  },
+  {
+    version: "1.3.36",
+    items: [
+      n("messages", "Les réactions aux messages", "❤️ 😆 😮 😢 😠 👍, comme Messenger."),
+      n("accueil", "Le verset du jour mieux mis en page"),
+    ],
+  },
+  {
+    version: "1.3.35",
+    items: [
+      n("messages", "Les messages vocaux"),
+      n("messages", "Photos, vidéos, documents et fichiers", "Jusqu'à 500 Mo, avec une barre de progression."),
+      n("messages", "« Vu » sous le dernier message lu"),
+      n("messages", "Les emojis à côté du bouton Envoyer"),
+      n("messages", "Le prénom seul dans les groupes"),
+      n("application", "Des fonds animés plein écran", "Aube dorée, Aurore, Lanternes…"),
+    ],
+  },
+  {
+    version: "1.3.34",
+    items: [
+      n("jeux", "Une nouvelle page Jeux", "Les jeux flottent comme des bulles."),
+      n("jeux", "Chay Fronde : 60 niveaux"),
+      n("bible", "Bible, Dictionnaire et Concordance en « Nuit dorée »"),
+      n("multimedia", "Zoom direct sur les photos", "Pincer ou toucher deux fois."),
+      n("multimedia", "Le lecteur audio", "Étoile favori, images et textes qui défilent."),
+      n("enfants", "« Qui joue ? » avant les jeux"),
+      n("application", "Paramètres › Stockage et données"),
+      n("application", "« J'aime 👍 » directement depuis la notification"),
+    ],
+  },
+  {
+    version: "1.3.32",
+    items: [n("jeux", "Trois nouveaux jeux", "Énigmes, Où vas-tu ? et Chay Fronde.")],
+  },
+  {
+    version: "1.3.31",
+    items: [
+      n("jeux", "Mots croisés bibliques", "Une grille toujours nouvelle."),
+      n("jeux", "L'album des personnages du jeu Émojis"),
+      n("jeux", "Les réponses du Quiz sont mélangées"),
+    ],
+  },
+  {
+    version: "1.3.30",
+    items: [
+      n("enfants", "Nouveau jeu : Libère la voiture"),
+      n("jeux", "Des sons dans les jeux", "Un seul bouton pour les couper."),
+    ],
+  },
+  {
+    version: "1.3.29",
+    items: [n("enfants", "Brique arrive dans Chay Enfants")],
+  },
+  {
+    version: "1.3.28",
+    items: [
+      n("messages", "La photo de groupe se recadre"),
+      n("multimedia", "Image Chay pendant le chargement des vidéos"),
+    ],
+  },
+  {
+    version: "1.3.27",
+    items: [
+      n("messages", "Les groupes : nom, photo et membres"),
+      n("messages", "Le « J'aime 👍 » en grand"),
+    ],
+  },
+  {
+    version: "1.3.26",
+    items: [
+      n("enfants", "Chay Enfants : Vidéos et Jeux"),
+      n("enfants", "« Qui joue ? » : les enfants du compte"),
+      n("bible", "Les références croisées"),
+      n("application", "La recherche dans toute l'application"),
+      n("multimedia", "Un texte qui défile sur la photo des lecteurs"),
+    ],
+  },
+  {
+    version: "1.3.25",
+    items: [
+      n("accueil", "La Petite histoire"),
+      n("application", "Le widget « Verset du jour »", "Sur l'écran d'accueil du téléphone."),
+      n("multimedia", "Les paroles des chansons", "Avec un bouton lecture."),
+      n("accueil", "Partager le verset du jour", "Vers WhatsApp, SMS et toutes vos applications."),
+    ],
+  },
+  {
+    version: "1.3.23",
+    items: [
+      n("multimedia", "Toutes les photos en plein écran, avec zoom"),
+      n("multimedia", "Diffuser sur la TV", "Samsung, LG, Hisense et la plupart des TV connectées."),
+    ],
+  },
+  {
+    version: "1.3.22",
+    items: [
+      n("jeux", "Le Score Board"),
+      n("application", "Aide et Assistance", "FAQ et signalement d'un problème technique."),
+      n("messages", "Le compte « Chay »", "Les messages automatiques de l'application."),
+    ],
+  },
+  {
+    version: "1.3.14",
+    items: [n("bible", "Hébreux dans Sagesse en audio")],
+  },
+  {
+    version: "1.3.8",
+    items: [n("bible", "L'Ecclésiaste dans Sagesse en audio")],
+  },
+  {
+    version: "1.3.7",
+    items: [n("bible", "Sagesse en audio", "Écouter les livres de sagesse, chapitre par chapitre.")],
+  },
+];
+
+/** Version de cette appli (la plus récente de l'historique). */
+export const VERSION_ACTUELLE = NOUVEAUTES[0].version;
+
+/** Compare deux versions « 1.4.12 » : négatif, 0 ou positif. Une version illisible vaut 0.0.0. */
+export function comparerVersions(a, b) {
+  const p = (v) => (/^\d+(\.\d+)*$/.test(String(v || "")) ? String(v).split(".").map(Number) : [0]);
+  const x = p(a);
+  const y = p(b);
+  for (let i = 0; i < Math.max(x.length, y.length); i++) {
+    const d = (x[i] || 0) - (y[i] || 0);
+    if (d) return d;
+  }
+  return 0;
+}
+
+/** Versions qui ont des nouveautés pour les membres (l'historique de « Découvrez »). */
+export function historique(liste = NOUVEAUTES) {
+  return liste.filter((v) => v.items.length > 0);
+}
+
+/**
+ * « Quoi de neuf » : les versions plus récentes que `vue` (jusqu'à `actuelle` comprise), avec des nouveautés.
+ * [] = rien à montrer (même version, rien de nouveau pour les membres, ou version inconnue).
+ */
+export function nouveautesDepuis(vue, actuelle = VERSION_ACTUELLE, liste = NOUVEAUTES) {
+  if (!vue) return [];
+  return historique(liste).filter((v) => comparerVersions(v.version, vue) > 0 && comparerVersions(v.version, actuelle) <= 0);
+}
+
+/** Version qui précède `version` dans l'historique (toutes versions), ou null. */
+export function versionPrecedente(version, liste = NOUVEAUTES) {
+  const avant = liste.filter((v) => comparerVersions(v.version, version) < 0);
+  return avant.length ? avant[0].version : null;
+}
+
+export const CLE_VERSION_VUE = "chay_version_vue";
+
+/**
+ * Version « déjà vue » à partir de ce qui est gardé sur l'appareil.
+ * - `gardee` : la valeur de CLE_VERSION_VUE (absente avant la 1.4.12) ;
+ * - `dejaUtilise` : l'appareil a déjà servi à Chay (autres clés gardées) : sans valeur gardée, c'est une mise à jour
+ *   depuis une version qui ne notait rien (on montre alors les nouveautés de la version actuelle) ;
+ *   sinon c'est une première installation : rien à montrer.
+ */
+export function versionVue(gardee, dejaUtilise, actuelle = VERSION_ACTUELLE) {
+  if (gardee) return gardee;
+  return dejaUtilise ? versionPrecedente(actuelle) : null;
+}

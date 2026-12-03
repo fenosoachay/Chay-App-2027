@@ -29,6 +29,8 @@ import {
 } from "lucide-react";
 
 import { partagerTexte } from "@/lib/partage";
+import { BoutonDecouvrez } from "@/components/nouveautes/Decouvrez";
+import { VERSION_ACTUELLE } from "@/lib/nouveautes";
 
 // Partage de l'application : le fichier d'installation Android (APK), pas le site.
 // 1.3.43 : on partage la page de l'appli sur le site (explications + bouton de téléchargement), plus le fichier APK.
@@ -254,6 +256,13 @@ export default function AboutDialog({ open, onOpenChange }) {
       <DialogContent className="max-w-lg rounded-[1.5rem] max-h-[85vh] overflow-y-auto">
         <div className="space-y-4">
           <h2 className="font-display font-extrabold text-2xl">À Propos</h2>
+
+          {/* 1.4.12 : version et « Découvrez » (historique des nouveautés), aussi depuis l'Accès rapide. */}
+          <div className="rounded-xl border border-border bg-card p-4">
+            <p className="text-sm font-bold text-foreground">Église Chay · version {installed?.version || VERSION_ACTUELLE}</p>
+            <p className="text-xs text-foreground/55">Toutes les nouveautés, version par version.</p>
+            <BoutonDecouvrez className="mt-2" />
+          </div>
 
           {/* Liste des annonces */}
           {loading ? (
