@@ -8,6 +8,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
+import android.speech.tts.Voice;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -16,6 +17,7 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 /**
  * 1.4.13 : lecture à voix haute des réponses de l'assistant biblique, avec la voix du téléphone (synthèse vocale
@@ -92,11 +94,16 @@ public class ChayVoixPlugin extends Plugin {
             .setUsage(AudioAttributes.USAGE_MEDIA)
             .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
             .build());
-        int ok = tts.setLanguage(Locale.forLanguageTag(langue));
+        Locale locale = Locale.forLanguageTag(langue);
+        int ok = tts.setLanguage(locale);
         if (ok == TextToSpeech.LANG_MISSING_DATA || ok == TextToSpeech.LANG_NOT_SUPPORTED) {
             call.reject("La voix de cette langue n'est pas installée sur ce téléphone (Paramètres › Synthèse vocale).");
             return;
         }
+        // Correctif : Google choisit parfois une voix « en ligne » (sans internet : erreur, aucun son). On prend
+        // une voix de la langue qui marche sans internet et qui est déjà installée, si le téléphone en a une.
+        Voice horsLigne = voixHorsLigne(locale);
+        if (horsLigne != null) tts.setVoice(horsLigne);
         numero++;
         List<String> morceaux = couper(texte, Math.max(200, TextToSpeech.getMaxSpeechInputLength() - 100));
         for (int i = 0; i < morceaux.size(); i++) {
@@ -111,7 +118,27 @@ public class ChayVoixPlugin extends Plugin {
         r.put("numero", numero);
         r.put("moteur", tts.getDefaultEngine());
         r.put("moteurs", moteurs());
+        r.put("horsLigne", horsLigne != null);
         call.resolve(r);
+    }
+
+    /** Meilleure voix installée de la langue qui marche sans internet (même pays d'abord, puis la qualité), ou null. */
+    private Voice voixHorsLigne(Locale locale) {
+        Voice meilleure = null;
+        int note = -1;
+        try {
+            Set<Voice> toutes = tts.getVoices();
+            if (toutes == null) return null;
+            for (Voice v : toutes) {
+                if (v == null || v.getLocale() == null || !locale.getLanguage().equals(v.getLocale().getLanguage())) continue;
+                if (v.isNetworkConnectionRequired()) continue;
+                Set<String> f = v.getFeatures();
+                if (f != null && f.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)) continue;
+                int n = (locale.getCountry().equals(v.getLocale().getCountry()) ? 1000 : 0) + v.getQuality();
+                if (n > note) { note = n; meilleure = v; }
+            }
+        } catch (Exception ignore) { }
+        return meilleure;
     }
 
     /** Moteurs de synthèse vocale installés (noms affichés), pour expliquer un silence. */

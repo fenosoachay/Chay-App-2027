@@ -21,7 +21,8 @@ export default function ConfirmHost() {
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>{req?.title || "Confirmation"}</AlertDialogTitle>
-          <AlertDialogDescription className="break-all">{req?.message}</AlertDialogDescription>
+          {/* 1.4.13 : les mots ne sont plus coupés au milieu ; seule une longue adresse (lien) passe à la ligne où il faut. */}
+          <AlertDialogDescription className="whitespace-pre-line [overflow-wrap:anywhere]">{req?.message}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel onClick={() => close(false)}>{req?.cancelLabel || "Annuler"}</AlertDialogCancel>

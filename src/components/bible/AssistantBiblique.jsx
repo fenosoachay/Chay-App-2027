@@ -482,7 +482,14 @@ export default function AssistantBiblique({ onBack, onOpenVerse, expliquer = "" 
   // (ou d'installer « Services vocaux Google » s'il n'y a aucun moteur).
   const proposerReglages = useCallback(async (message) => {
     if (/mettez l'application à jour/.test(message)) { toast({ title: message, duration: 8000 }); return; } // APK d'avant la 1.4.13
-    const aucun = !moteursConnus().moteurs;
+    const { moteurs, horsLigne } = moteursConnus();
+    const aucun = !moteurs;
+    if (!aucun && !horsLigne) {
+      // Cas le plus courant : la voix française n'est pas téléchargée (elle demande alors internet).
+      const ok = await confirmFr({ title: "Télécharger la voix française", message, confirmLabel: "Télécharger la voix" });
+      if (ok) ouvrirReglagesVoix("installer");
+      return;
+    }
     const ok = await confirmFr({
       title: "La voix ne fonctionne pas",
       message: `${message}\n\n${aucun ? "Installez « Services vocaux Google », puis choisissez la voix française." : "Dans les réglages, choisissez « Services vocaux Google » et téléchargez la voix française."}`,

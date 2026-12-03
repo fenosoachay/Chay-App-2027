@@ -17,3 +17,9 @@ test("un silence est expliqué (code du moteur, moteurs installés)", async () =
   assert.match(expliquerSilence(-6, { moteur: "com.google.android.tts", moteurs: "Services vocaux Google" }), /internet.*Services vocaux Google/);
   assert.match(expliquerSilence(0, { moteurs: "" }), /n'a rien lu\. Aucun moteur/);
 });
+
+test("voix française pas téléchargée (seule une voix en ligne) : on propose de la télécharger", async () => {
+  const { expliquerSilence } = await import("./voix.js");
+  assert.match(expliquerSilence(-7, { moteurs: "Google", horsLigne: false }), /pas encore téléchargée/);
+  assert.match(expliquerSilence(-7, { moteurs: "Google", horsLigne: true }), /délai dépassé/);
+});

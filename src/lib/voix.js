@@ -48,10 +48,14 @@ const ERREURS = {
   "-8": "la demande a été refusée",
   "-9": "la voix française est encore en cours de téléchargement",
 };
-let dernierMoteur = { moteur: "", moteurs: "" };
+let dernierMoteur = { moteur: "", moteurs: "", horsLigne: true };
 
 /** Explication d'un silence : ce qui s'est passé et les moteurs installés. */
-export function expliquerSilence(code, { moteur = "", moteurs = "" } = {}) {
+export function expliquerSilence(code, { moteur = "", moteurs = "", horsLigne = true } = {}) {
+  // La voix française « sans internet » n'est pas téléchargée : la seule voix disponible demande internet.
+  if ((Number(code) === -6 || Number(code) === -7) && !horsLigne) {
+    return "La voix française n'est pas encore téléchargée sur ce téléphone : sans internet, elle ne peut pas lire. Téléchargez-la une fois (gratuit), elle marchera ensuite même hors connexion.";
+  }
   const cause = ERREURS[String(code)] || (Number(code) < 0 ? "le moteur a signalé une erreur" : "le moteur n'a rien lu");
   const liste = moteurs ? ` Moteurs installés : ${moteurs}.` : " Aucun moteur de voix n'est installé.";
   return `Le téléphone n'a pas lu le texte : ${cause}.${liste}${moteur ? ` (utilisé : ${moteur})` : ""}`;
@@ -83,7 +87,7 @@ export async function parler(texte, langue = "fr", onFin, onErreur) {
       debutVu = false;
       erreurEnCours = onErreur || null;
       const r = await ChayVoix.parler({ texte, langue: LOCALES[langue] || "fr-FR" });
-      dernierMoteur = { moteur: r?.moteur || "", moteurs: r?.moteurs || "" };
+      dernierMoteur = { moteur: r?.moteur || "", moteurs: r?.moteurs || "", horsLigne: r?.horsLigne !== false };
       numeroNatif = Number(r?.numero);
       // Le moteur a accepté mais rien ne commence (voix en cours de téléchargement, moteur bloqué) : on arrête et
       // on explique, au lieu de laisser le bouton « Arrêter » sans son.
