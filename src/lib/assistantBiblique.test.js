@@ -148,6 +148,9 @@ test("questions de suite : reconnues dans les trois langues, avec ou sans nouvea
   const { detecterSuite, SUITES_LIBELLES } = await import("./assistantBiblique.js");
   assert.deepEqual(detecterSuite("et dans le Nouveau Testament ?", "fr"), { type: "nt", sujet: false });
   assert.deepEqual(detecterSuite("Que dit le Nouveau Testament sur la grâce ?", "fr"), { type: "nt", sujet: true });
+  assert.deepEqual(detecterSuite("et dans la Nouvelle Alliance ?", "fr"), { type: "nt", sujet: false });
+  assert.deepEqual(detecterSuite("Dans l'Ancienne Alliance", "fr"), { type: "at", sujet: false });
+  assert.deepEqual(detecterSuite("Que dit l'Ancienne Alliance sur le sabbat ?", "fr"), { type: "at", sujet: true });
   assert.equal(detecterSuite("Qui est Moïse ?", "fr"), null);
   assert.equal(detecterSuite("Tell me more", "en").type, "plus");
   assert.equal(detecterSuite("Otro versículo", "es").type, "autre");
@@ -165,7 +168,7 @@ test("suite d'un thème : Nouveau Testament seulement, puis d'autres versets jam
   r.cites = versetsCites(rediger(r));
   const nt = repondreSuite({ type: "nt", prec: r, index: FR, question: "et dans le Nouveau Testament ?" });
   assert.ok(nt.versets.length && nt.versets.every((v) => LIVRES_NT.has(v.livre)));
-  assert.ok(String(rediger(nt).paragraphes[0][0]).startsWith("Dans le Nouveau Testament"));
+  assert.ok(String(rediger(nt).paragraphes[0][0]).startsWith("Dans la Nouvelle Alliance"));
   const plus = repondreSuite({ type: "plus", prec: r, index: FR, question: "Explique plus" });
   const deja = new Set(r.cites);
   assert.ok(plus.versets.length && plus.versets.every((v) => !deja.has(`${v.livre}.${v.chapitre}.${v.verset}`)));

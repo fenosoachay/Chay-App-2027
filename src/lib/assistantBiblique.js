@@ -398,8 +398,8 @@ const PHRASES = {
     dicoPassage: (mot) => `Un mot du passage, « ${mot} », est expliqué ainsi par le dictionnaire de Westphal :`,
     suitePassage: (r) => `Voici la suite, ${r} :`,
     finChapitre: "C'est la fin du chapitre. Vous pouvez ouvrir le chapitre suivant dans la Bible.",
-    testament: (nt, mot, n, livres) => `Dans ${nt ? "le Nouveau" : "l'Ancien"} Testament, « ${mot} » revient dans ${n} verset${n > 1 ? "s" : ""}${livres ? `, surtout dans ${livres}` : ""}.`,
-    testamentRien: (nt, mot) => `« ${mot} » n'apparaît pas dans ${nt ? "le Nouveau" : "l'Ancien"} Testament.`,
+    testament: (nt, mot, n, livres) => `Dans ${nt ? "la Nouvelle" : "l'Ancienne"} Alliance, « ${mot} » revient dans ${n} verset${n > 1 ? "s" : ""}${livres ? `, surtout dans ${livres}` : ""}.`,
+    testamentRien: (nt, mot) => `« ${mot} » n'apparaît pas dans ${nt ? "la Nouvelle" : "l'Ancienne"} Alliance.`,
     plus: (mot) => `Voici d'autres passages sur « ${mot} ».`,
     autre: (r) => `Voici un autre verset, ${r} :`,
     plusRien: "Je n'ai pas d'autre verset à vous proposer sur ce sujet.",
@@ -561,7 +561,7 @@ export function rediger(r, definition = null) {
   const srcVerset = (v) => source("verset", `${refDe(v)} (${L.version})`, v);
   const paragraphes = [];
 
-  // 1.4.13 : question de suite (« explique plus », « dans le Nouveau Testament », « un autre verset »).
+  // 1.4.13 : question de suite (« explique plus », « dans la Nouvelle Alliance », « un autre verset »).
   if (r.suite) {
     const t = r.suite.type;
     const motBase = r.mots?.[0] ? (r.ecrits?.get?.(r.mots[0]) || r.mots[0]) : "";
@@ -749,27 +749,31 @@ export function motsDuPassage(passage, langue = "fr", frequence = () => 0) {
 
 // Questions de suite : courtes, sans nouveau sujet.
 const SUITES = {
-  fr: { nt: /nouveau testament/, at: /ancien testament/, autre: /autres? (verset|passage|exemple)|encore un verset/, plus: /(explique|dis|raconte|developpe)\b.*\b(plus|davantage|encore)\b|plus de details|en savoir plus|la suite|continue|^plus$/ },
+  fr: { nt: /nouveau testament|nouvelle alliance/, at: /ancien testament|ancienne alliance/, autre: /autres? (verset|passage|exemple)|encore un verset/, plus: /(explique|dis|raconte|developpe)\b.*\b(plus|davantage|encore)\b|plus de details|en savoir plus|la suite|continue|^plus$/ },
   en: { nt: /new testament/, at: /old testament/, autre: /(another|other) (verse|passage|example)|one more verse/, plus: /(tell|explain|say)\b.*\bmore\b|more details|the rest|go on|continue/ },
   es: { nt: /nuevo testamento/, at: /antiguo testamento/, autre: /otro (versiculo|pasaje|ejemplo)/, plus: /(explica|dime|cuentame)\b.*\bmas\b|mas detalles|el resto|continua|sigue/ },
 };
 /**
  * Question de suite ? { type: "nt" | "at" | "autre" | "plus", sujet } ou null. `sujet` : la question apporte
- * aussi un sujet (« Que dit le Nouveau Testament sur la grâce ? ») : on y répond, limité au testament.
+ * aussi un sujet (« Que dit la Nouvelle Alliance sur la grâce ? ») : on y répond, limité à cette partie de la Bible.
  */
 export function detecterSuite(question, langue = "fr") {
   const q = plier(question);
   if (!q || q.split(" ").length > 12) return null;
   const s = SUITES[langue] || SUITES.fr;
   for (const type of ["nt", "at", "autre", "plus"]) {
-    if (s[type].test(q)) return { type, sujet: motsCles(question, langue).length > 0 && !trouverReference(question) };
+    if (s[type].test(q)) {
+      // « Nouvelle Alliance », « Ancienne Alliance » : pas un sujet (mais « l'alliance » seule en est un).
+      const reste = q.replace(/\b(nouvelle|ancienne) alliance\b/g, " ");
+      return { type, sujet: motsCles(reste, langue).length > 0 && !trouverReference(question) };
+    }
   }
   return null;
 }
 
 /** Libellés des questions de suite proposées sous une réponse (chacun est reconnu par detecterSuite). */
 export const SUITES_LIBELLES = {
-  fr: { plus: "Explique plus", passage: "La suite du passage", nt: "Dans le Nouveau Testament", at: "Dans l'Ancien Testament", autre: "Un autre verset", chapitre: "Lire tout le chapitre" },
+  fr: { plus: "Explique plus", passage: "La suite du passage", nt: "Dans la Nouvelle Alliance", at: "Dans l'Ancienne Alliance", autre: "Un autre verset", chapitre: "Lire tout le chapitre" },
   en: { plus: "Explain more", passage: "The rest of the passage", nt: "In the New Testament", at: "In the Old Testament", autre: "Another verse", chapitre: "Read the whole chapter" },
   es: { plus: "Explica más", passage: "El resto del pasaje", nt: "En el Nuevo Testamento", at: "En el Antiguo Testamento", autre: "Otro versículo", chapitre: "Leer todo el capítulo" },
 };

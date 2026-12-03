@@ -11,7 +11,10 @@ const LOCALES = { fr: "fr-FR", en: "en-US", es: "es-ES" };
 let finEnCours = null;
 let ecoute = null;
 let generationWeb = 0;
-let numeroNatif = -1; // lecture native en cours : la « fin » d'une lecture remplacée est ignorée
+let numeroNatif = -1;
+let ecouteDebut = null;
+let surveillance = null; // le son n'a pas commencé après quelques secondes : on le dit
+let debutVu = false; // lecture native en cours : la « fin » d'une lecture remplacée est ignorée
 
 function terminer() {
   const f = finEnCours;
@@ -35,15 +38,29 @@ export function morceaux(texte, max = 220) {
 }
 
 /** Lit le texte. Renvoie true si la lecture a démarré, sinon un message d'erreur. */
-export async function parler(texte, langue = "fr", onFin) {
+export async function parler(texte, langue = "fr", onFin, onErreur) {
   await arreter();
   finEnCours = onFin || null;
   if (estNatif()) {
     try {
-      if (!ecoute) ecoute = await ChayVoix.addListener("fin", (e) => { if (Number(e?.numero) === numeroNatif) terminer(); });
+      if (!ecoute) ecoute = await ChayVoix.addListener("fin", (e) => {
+        if (Number(e?.numero) !== numeroNatif) return;
+        clearTimeout(surveillance);
+        terminer();
+      });
+      if (!ecouteDebut) ecouteDebut = await ChayVoix.addListener("debut", (e) => { if (Number(e?.numero) === numeroNatif) { debutVu = true; clearTimeout(surveillance); } });
       numeroNatif = -1;
+      debutVu = false;
       const r = await ChayVoix.parler({ texte, langue: LOCALES[langue] || "fr-FR" });
       numeroNatif = Number(r?.numero);
+      // Le moteur a accepté mais rien ne commence (voix en cours de téléchargement, moteur bloqué) : on arrête et
+      // on explique, au lieu de laisser le bouton « Arrêter » sans son.
+      clearTimeout(surveillance);
+      surveillance = setTimeout(() => {
+        if (debutVu || numeroNatif !== Number(r?.numero)) return;
+        arreter();
+        onErreur?.(`Le téléphone n'a pas lu le texte${r?.moteur ? ` (moteur : ${r.moteur})` : ""}. Vérifiez Paramètres › Synthèse vocale : moteur Google et voix française téléchargée.`);
+      }, 7000);
       return true;
     } catch (e) {
       finEnCours = null;
@@ -68,6 +85,7 @@ export async function parler(texte, langue = "fr", onFin) {
 }
 
 export async function arreter() {
+  clearTimeout(surveillance);
   const avait = finEnCours;
   if (estNatif()) {
     numeroNatif = -1;

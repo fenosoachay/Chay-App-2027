@@ -415,7 +415,7 @@ function ReponseRedigee({ r, t, onOuvrir, onDemander, onAvance, lecture }) {
 
       <Avis r={r} />
 
-      {/* 1.4.13 : questions de suite (« Explique plus », « Dans le Nouveau Testament »…). */}
+      {/* 1.4.13 : questions de suite (« Explique plus », « Dans la Nouvelle Alliance »…). */}
       {suites.length > 0 && (
         <div className="flex flex-wrap gap-1.5 pl-10">
           {suites.map((x) => (
@@ -481,7 +481,7 @@ export default function AssistantBiblique({ onBack, onOpenVerse, expliquer = "" 
     id: lectureId,
     lire: async (id, texte, l) => {
       setLectureId(id);
-      const ok = await parler(texte, l, () => setLectureId((x) => (x === id ? null : x)));
+      const ok = await parler(texte, l, () => setLectureId((x) => (x === id ? null : x)), (m) => { setLectureId(null); toast({ title: m, duration: 9000 }); });
       if (ok !== true) { setLectureId(null); toast({ title: String(ok) }); }
     },
     arreter: () => { arreter(); setLectureId(null); },
@@ -599,7 +599,7 @@ export default function AssistantBiblique({ onBack, onOpenVerse, expliquer = "" 
       const frequence = (m) => (conc ? compterConcordance(conc, m)?.total || 0 : 0);
       const index = reglages.sans_bible ? await indexDe(l).then((i) => (note ? i : [])) : await indexDe(l);
 
-      // 2. 1.4.13 : question de suite (« explique plus », « dans le Nouveau Testament », « un autre verset »).
+      // 2. 1.4.13 : question de suite (« explique plus », « dans la Nouvelle Alliance », « un autre verset »).
       const suite = !note && !reglages.sans_bible ? detecterSuite(question, l) : null;
       let r = null;
       if (suite && !suite.sujet && prec) r = repondreSuite({ type: suite.type, prec, index, question });
@@ -615,7 +615,7 @@ export default function AssistantBiblique({ onBack, onOpenVerse, expliquer = "" 
       // 3. Réponse rédigée : fiche de l'Église, puis la Bible et le dictionnaire si les admins le permettent.
       r = repondre({ question, langue: l, index, notes });
       if (reglages.sans_bible) { r.versets = []; r.total = 0; r.comparaison = null; r.suggestions = []; }
-      // « Que dit le Nouveau Testament sur la grâce ? » : la même chose, limitée à ce testament.
+      // « Que dit la Nouvelle Alliance sur la grâce ? » : la même chose, limitée à ce testament.
       if (suite?.sujet && (suite.type === "nt" || suite.type === "at") && !r.passage.length && !r.note && r.mots.length) {
         const limite = repondreSuite({ type: suite.type, prec: { ...r, cites: [] }, index, question });
         if (limite) r = { ...limite, suggestions: r.suggestions };

@@ -1,5 +1,8 @@
 package io.chay.app;
 
+import android.media.AudioAttributes;
+import android.os.Handler;
+import android.os.Looper;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
 import com.getcapacitor.JSObject;
@@ -14,7 +17,10 @@ import java.util.Locale;
 /**
  * 1.4.13 : lecture à voix haute des réponses de l'assistant biblique, avec la voix du téléphone (synthèse vocale
  * d'Android, hors connexion si la voix est installée). La WebView n'a pas speechSynthesis.
- * parler({ texte, langue: "fr-FR" }) ; arreter() ; événement « fin » quand la lecture se termine ou est arrêtée.
+ * parler({ texte, langue: "fr-FR" }) ; arreter() ; événements « debut » (le son commence) et « fin » (lecture
+ * terminée, arrêtée ou en erreur, avec le code d'erreur du moteur).
+ * 1.4.13 (correctif) : moteur créé sur le fil principal, délai si le moteur ne répond pas, son « parole » sur le
+ * volume Multimédia, résultat de speak() vérifié, nom du moteur renvoyé (pour expliquer un silence).
  */
 @CapacitorPlugin(name = "ChayVoix")
 public class ChayVoixPlugin extends Plugin {
@@ -23,6 +29,7 @@ public class ChayVoixPlugin extends Plugin {
     private TextToSpeech tts;
     private boolean pret = false;
     private PluginCall enAttente;
+    private final Handler principal = new Handler(Looper.getMainLooper());
 
     @PluginMethod
     public void parler(PluginCall call) {
@@ -33,23 +40,16 @@ public class ChayVoixPlugin extends Plugin {
         }
         if (tts == null) {
             enAttente = call;
-            tts = new TextToSpeech(getContext(), statut -> {
-                PluginCall c = enAttente;
-                enAttente = null;
-                if (statut == TextToSpeech.SUCCESS) {
-                    pret = true;
-                    if (c != null) dire(c);
-                } else {
-                    tts = null;
-                    if (c != null) c.reject("La lecture à voix haute n'est pas disponible sur ce téléphone.");
+            principal.post(this::creerMoteur);
+            // Le moteur ne répond pas (aucun moteur, ou bloqué) : on le dit au lieu d'attendre sans fin.
+            principal.postDelayed(() -> {
+                if (!pret && enAttente != null) {
+                    PluginCall c = enAttente;
+                    enAttente = null;
+                    if (tts != null) { tts.shutdown(); tts = null; }
+                    c.reject("La synthèse vocale du téléphone ne répond pas. Vérifiez Paramètres › Synthèse vocale (moteur et voix française).");
                 }
-            });
-            tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
-                @Override public void onStart(String id) { }
-                @Override public void onDone(String id) { if (id != null && id.startsWith(DERNIER)) finDe(id); }
-                @Override public void onError(String id) { finDe(id); }
-                @Override public void onStop(String id, boolean interrompu) { finDe(id); }
-            });
+            }, 8000);
             return;
         }
         if (!pret) {
@@ -57,12 +57,38 @@ public class ChayVoixPlugin extends Plugin {
             enAttente = call;
             return;
         }
-        dire(call);
+        principal.post(() -> dire(call));
+    }
+
+    private void creerMoteur() {
+        tts = new TextToSpeech(getContext(), statut -> {
+            PluginCall c = enAttente;
+            enAttente = null;
+            if (statut == TextToSpeech.SUCCESS) {
+                pret = true;
+                if (c != null) dire(c);
+            } else {
+                if (tts != null) tts.shutdown();
+                tts = null;
+                if (c != null) c.reject("Aucune synthèse vocale n'est disponible sur ce téléphone. Installez « Services vocaux Google » (Play Store).");
+            }
+        });
+        tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+            @Override public void onStart(String id) { evenement("debut", id, 0); }
+            @Override public void onDone(String id) { if (id != null && id.startsWith(DERNIER)) evenement("fin", id, 0); }
+            @Override public void onError(String id) { evenement("fin", id, -1); }
+            @Override public void onError(String id, int code) { evenement("fin", id, code); }
+            @Override public void onStop(String id, boolean interrompu) { evenement("fin", id, 0); }
+        });
     }
 
     private void dire(PluginCall call) {
         String texte = call.getString("texte", "");
         String langue = call.getString("langue", "fr-FR");
+        tts.setAudioAttributes(new AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_MEDIA)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+            .build());
         int ok = tts.setLanguage(Locale.forLanguageTag(langue));
         if (ok == TextToSpeech.LANG_MISSING_DATA || ok == TextToSpeech.LANG_NOT_SUPPORTED) {
             call.reject("La voix de cette langue n'est pas installée sur ce téléphone (Paramètres › Synthèse vocale).");
@@ -72,10 +98,15 @@ public class ChayVoixPlugin extends Plugin {
         List<String> morceaux = couper(texte, Math.max(200, TextToSpeech.getMaxSpeechInputLength() - 100));
         for (int i = 0; i < morceaux.size(); i++) {
             String id = i == morceaux.size() - 1 ? DERNIER + numero : "chay-" + numero + "-" + i;
-            tts.speak(morceaux.get(i), i == 0 ? TextToSpeech.QUEUE_FLUSH : TextToSpeech.QUEUE_ADD, null, id);
+            int res = tts.speak(morceaux.get(i), i == 0 ? TextToSpeech.QUEUE_FLUSH : TextToSpeech.QUEUE_ADD, null, id);
+            if (res == TextToSpeech.ERROR && i == 0) {
+                call.reject("Le moteur de synthèse vocale a refusé la lecture (" + tts.getDefaultEngine() + ").");
+                return;
+            }
         }
         JSObject r = new JSObject();
         r.put("numero", numero);
+        r.put("moteur", tts.getDefaultEngine());
         call.resolve(r);
     }
 
@@ -93,18 +124,19 @@ public class ChayVoixPlugin extends Plugin {
         return out;
     }
 
-    /** Fin de la lecture n (dernier morceau lu, erreur ou arrêt) : ids « chay-fin-n » ou « chay-n-i ». */
-    private void finDe(String id) {
+    /** Événement d'une lecture (ids « chay-fin-n » ou « chay-n-i ») : « debut » ou « fin » (code d'erreur). */
+    private void evenement(String nom, String id, int code) {
         if (id == null) return;
         String n = id.startsWith(DERNIER) ? id.substring(DERNIER.length()) : id.replaceFirst("^chay-(\\d+)-\\d+$", "$1");
         JSObject o = new JSObject();
         try { o.put("numero", Integer.parseInt(n)); } catch (NumberFormatException e) { return; }
-        notifyListeners("fin", o);
+        o.put("code", code);
+        notifyListeners(nom, o);
     }
 
     @PluginMethod
     public void arreter(PluginCall call) {
-        if (tts != null) tts.stop();
+        if (tts != null) principal.post(() -> { if (tts != null) tts.stop(); });
         JSObject o = new JSObject();
         o.put("numero", numero);
         notifyListeners("fin", o);
