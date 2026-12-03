@@ -4,9 +4,17 @@ import { openExternal } from "@/lib/openExternal";
 
 // Texte d'un message : les liens (http://, https://, www.) deviennent cliquables ; au toucher, on demande
 // d'abord « Ouvrir ce lien dans le navigateur ? », puis le lien s'ouvre dans le navigateur du téléphone.
-const LIEN = /((?:https?:\/\/|www\.)[^\s<>"]+)/gi;
+export const LIEN = /((?:https?:\/\/|www\.)[^\s<>"]+)/gi;
 // Ponctuation collée à la fin d'un lien dans une phrase (« voir https://x.fr. ») : pas dans le lien.
 const FIN = /[.,;:!?)»\]]+$/;
+
+/** 1.4.10 : premier lien du texte (adresse complète, sans la ponctuation finale), ou "" (aperçu du site). */
+export function premierLien(texte) {
+  const m = String(texte || "").match(new RegExp(LIEN.source, "i"));
+  if (!m) return "";
+  const brut = m[1].replace(FIN, "");
+  return /^https?:\/\//i.test(brut) ? brut : `https://${brut}`;
+}
 
 export default function TexteAvecLiens({ texte, clair = false }) {
   const morceaux = String(texte || "").split(LIEN);

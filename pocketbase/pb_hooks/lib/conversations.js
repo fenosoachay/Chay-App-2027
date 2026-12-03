@@ -4,7 +4,7 @@ const MAX_PARTICIPANTS = 50;
 
 /**
  * Liste de participants valide : tableau de chaînes (≤ 64 car.), sans doublon,
- * 2 personnes exactement pour une conversation directe, 2 à 50 pour un groupe.
+ * 2 personnes pour une conversation directe (ou 1 : avec soi-même), 2 à 50 pour un groupe.
  */
 function validateParticipants(fn, value, type) {
   if (!Array.isArray(value)) throw new fn.HttpError(400, 'participant_ids requis');
@@ -13,8 +13,9 @@ function validateParticipants(fn, value, type) {
     if (typeof v !== 'string' || !v || v.length > 64) throw new fn.HttpError(400, 'participant_ids invalide');
     if (ids.indexOf(v) === -1) ids.push(v);
   }
-  if (type === 'direct' && ids.length !== 2) throw new fn.HttpError(400, 'Une conversation directe a exactement 2 participants');
-  if (ids.length < 2 || ids.length > MAX_PARTICIPANTS) throw new fn.HttpError(400, 'Nombre de participants invalide');
+  // 1.4.10 : conversation directe avec soi-même (1 seul participant, l'appelant : vérifié par la route).
+  if (type === 'direct' && ids.length !== 2 && ids.length !== 1) throw new fn.HttpError(400, 'Une conversation directe a 1 ou 2 participants');
+  if (type !== 'direct' && (ids.length < 2 || ids.length > MAX_PARTICIPANTS)) throw new fn.HttpError(400, 'Nombre de participants invalide');
   return ids;
 }
 
@@ -38,4 +39,15 @@ function findDirect(app, a, b) {
   return null;
 }
 
-module.exports = { validateParticipants, missingUsers, findDirect };
+/** 1.4.10 : conversation « avec moi-même » de a (directe, un seul participant), ou null. */
+function findSoi(app, a) {
+  const rows = app.findRecordsByFilter('Conversation',
+    "type = 'direct' && participant_ids ~ {:a}", 'base44_created_date,created', 200, 0, { a: `"${a}"` });
+  for (const r of rows) {
+    const p = JSON.parse(JSON.stringify(r)).participant_ids || [];
+    if (p.length === 1 && p[0] === a) return r;
+  }
+  return null;
+}
+
+module.exports = { validateParticipants, missingUsers, findDirect, findSoi };

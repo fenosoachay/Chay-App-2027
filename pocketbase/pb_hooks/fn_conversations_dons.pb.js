@@ -25,7 +25,7 @@ routerAdd('POST', '/api/fn/createConversation', (e) => {
       const missing = conv.missingUsers(txApp, ids);
       if (missing) return fn.fail(400, 'Participant introuvable');
       if (type === 'direct') {
-        const existing = conv.findDirect(txApp, ids[0], ids[1]);
+        const existing = ids.length === 1 ? conv.findSoi(txApp, ids[0]) : conv.findDirect(txApp, ids[0], ids[1]);
         if (existing) return fn.ok(fn.plain(existing));
       }
       const values = { type, participant_ids: ids, created_by_id: caller.id };

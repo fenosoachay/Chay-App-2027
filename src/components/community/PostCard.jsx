@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from "react";
+import TexteAvecLiens from "@/components/messages/TexteAvecLiens";
+import ApercuLien from "@/components/messages/ApercuLien";
 import { Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { Heart, MessageCircle, Send, Loader2, X, Maximize2, Pencil, Trash2, Check, ChevronLeft, ChevronRight } from "lucide-react";
@@ -342,9 +344,13 @@ export default function PostCard({ post, currentUser, onPostUpdated, onPostDelet
           </div>
         </div>
       ) : post.text && (
-        <p className="text-sm leading-relaxed whitespace-pre-wrap text-foreground/85">
-          {post.text}
-        </p>
+        <>
+          {/* 1.4.10 : liens cliquables et aperçu du site partagé. */}
+          <p className="text-sm leading-relaxed whitespace-pre-wrap break-words text-foreground/85">
+            <TexteAvecLiens texte={post.text} />
+          </p>
+          <ApercuLien texte={post.text} className="mt-3" />
+        </>
       )}
 
           {/* IMAGE CLIQUABLE - PROPORTIONS RESPECTÉES */}

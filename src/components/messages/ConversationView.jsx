@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
+import { estSoi } from "@/lib/conversations";
 import CarteBienvenue from "@/components/messages/CarteBienvenue";
+import ApercuLien from "@/components/messages/ApercuLien";
 import { estBienvenue } from "@/lib/bienvenue";
 import { createPortal } from "react-dom";
 import { App as CapacitorApp } from "@capacitor/app";
@@ -103,17 +105,23 @@ export default function ConversationView({
   const otherId = !isGroup
     ? conversation?.participant_ids?.find((id) => id !== user?.id)
     : null;
-  const otherProfile = profiles.find((p) => p.created_by_id === otherId);
+  // 1.4.10 : conversation avec soi-même (un seul participant : moi).
+  const soi = estSoi(conversation, user?.id);
+  const otherProfile = profiles.find((p) => p.created_by_id === (soi ? user?.id : otherId));
   const title = isGroup
     ? conversation?.name || "Groupe"
-    : otherProfile?.display_name || "Membre";
+    : soi
+      ? "Moi (vous)"
+      : otherProfile?.display_name || "Membre";
   const avatarUrl = isGroup ? conversation?.photo_url : otherProfile?.avatar_url;
-  const online = !isGroup && isOnline(otherProfile?.last_seen_at);
+  const online = !isGroup && !soi && isOnline(otherProfile?.last_seen_at);
   // Compte automatique « Chay » (1.3.22) : messages automatiques, on ne peut pas y répondre.
   const automatique = !isGroup && Boolean(otherProfile?.systeme);
   const statusText = isGroup
     ? `${conversation?.participant_ids?.length || 0} membres`
-    : automatique
+    : soi
+      ? "Vos notes, liens et rappels"
+      : automatique
       ? "Messages automatiques"
       : lastSeenLabel(otherProfile?.last_seen_at);
 
@@ -649,6 +657,8 @@ image_url: uploadedUrl,
                   ) : m.text ? (
                     <div className="text-sm leading-relaxed whitespace-pre-wrap break-words">
                       <TexteAvecLiens texte={m.text} clair={mine} />
+                      {/* 1.4.10 : le site partagé s'affiche (image, titre, résumé). */}
+                      {!automatique && <ApercuLien texte={m.text} clair={mine} />}
                     </div>
                   ) : null}
                   {/* 1.4.9 : message de bienvenue de « Chay » : boutons guide, FAQ, profil, notifications, réunions. */}

@@ -12,6 +12,7 @@ import {
 import { apercuPiece } from "@/lib/piecesJointes";
 import { prenomDe } from "@/hooks/useMemberDirectory";
 import { vuParDernier } from "@/lib/vuParDernier";
+import { estSoi } from "@/lib/conversations";
 
 const FILTER_KEY = "chay_msg_filter";
 
@@ -38,10 +39,12 @@ export default function ConversationList({
     const msgs = messagesByConv[c.id] || [];
     const last = [...msgs].reverse().find(isRenderableMessage);
     const otherId = !isGroup ? c.participant_ids?.find((id) => id !== user?.id) : null;
-    const otherProfile = profileOf(otherId);
-    const title = isGroup ? c.name || "Groupe" : otherProfile?.display_name || "Membre";
+    // 1.4.10 : conversation avec soi-même : « Moi (vous) », ma photo, jamais « en ligne ».
+    const soi = estSoi(c, user?.id);
+    const otherProfile = profileOf(soi ? user?.id : otherId);
+    const title = isGroup ? c.name || "Groupe" : soi ? "Moi (vous)" : otherProfile?.display_name || "Membre";
     const avatar = isGroup ? c.photo_url : otherProfile?.avatar_url;
-    const online = showPresence && !isGroup && isOnline(otherProfile?.last_seen_at);
+    const online = showPresence && !isGroup && !soi && isOnline(otherProfile?.last_seen_at);
     const unread = countUnreadMessages(msgs, user?.id);
     const preview =
       (last

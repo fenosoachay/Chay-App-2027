@@ -406,9 +406,10 @@ export default function PlaylistCategoryView({
                       )}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <div className="font-bold truncate">{t.title}</div>
+                      {/* 1.4.10 : titre plus grand, description plus petite (ex. « Miova Fo » / « Fampianarana mitohy 1/2 »). */}
+                      <div className="truncate text-base font-extrabold">{t.title}</div>
                       {t.artist && <div className="text-xs text-foreground/55">{t.artist}</div>}
-                      <Description texte={descriptions.get(t.track_id)} className="mt-0.5" />
+                      <Description texte={descriptions.get(t.track_id)} className="mt-0.5" petite />
                       <div className="mt-1.5 flex items-center gap-2 flex-wrap">
                         <CompteurPiste piste={t} unite="écoute" Icone={Headphones} />
                         <BadgeAudience audience={t.audience} />

@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { findOrCreateSelf } from "@/lib/conversations";
 import { base44 } from "@/api/base44Client";
 import { uploadToBase44 } from "@/lib/upload";
 import { useToast } from "@/components/ui/use-toast";
@@ -47,10 +48,23 @@ export default function NewChatSheet({
     setGroupPhoto(null);
   };
 
+  const moi = profiles.find((p) => p.created_by_id === user?.id);
+  const startSelf = async () => {
+    try {
+      const id = await findOrCreateSelf(user, conversations);
+      onCreated(id);
+      onOpenChange(false);
+      reset();
+    } catch (e) {
+      toast({ title: "Erreur", description: e.message, variant: "destructive" });
+    }
+  };
+
   const startDirect = async (uid) => {
     const existing = conversations.find(
       (c) =>
         c.type === "direct" &&
+        c.participant_ids?.length === 2 &&
         c.participant_ids?.includes(uid) &&
         c.participant_ids?.includes(user.id)
     );
@@ -197,6 +211,20 @@ export default function NewChatSheet({
         </div>
 
         <div className="overflow-y-auto px-4 pb-3 max-h-[40vh] space-y-1">
+          {/* 1.4.10 : s'envoyer un message à soi-même (notes, liens, rappels). */}
+          {mode === "direct" && !query && (
+            <button
+              type="button"
+              onClick={startSelf}
+              className="flex items-center gap-3 w-full text-left px-2 py-2 rounded-2xl hover:bg-muted transition"
+            >
+              <Avatar name={moi?.display_name || "Moi"} src={moi?.avatar_url} size={40} />
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-bold">Moi (vous)</span>
+                <span className="block text-xs text-foreground/55">Envoyez-vous des notes, des liens, des rappels</span>
+              </span>
+            </button>
+          )}
           {filtered.map((p) => {
             const isSel = selected.includes(p.created_by_id);
             return (
