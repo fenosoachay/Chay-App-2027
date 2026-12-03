@@ -52,12 +52,13 @@ export async function parler(texte, langue = "fr", onFin) {
     }
   }
   const synth = globalThis.speechSynthesis;
-  if (!synth || typeof SpeechSynthesisUtterance === "undefined") { finEnCours = null; return "Lecture à voix haute indisponible sur cet appareil."; }
+  const Enonce = globalThis.SpeechSynthesisUtterance;
+  if (!synth || !Enonce) { finEnCours = null; return "Lecture à voix haute indisponible sur cet appareil."; }
   const parts = morceaux(texte);
   const g = ++generationWeb;
   const fin = () => { if (g === generationWeb) terminer(); };
   parts.forEach((p, i) => {
-    const u = new SpeechSynthesisUtterance(p);
+    const u = new Enonce(p);
     u.lang = LOCALES[langue] || "fr-FR";
     if (i === parts.length - 1) u.onend = fin;
     u.onerror = fin;
