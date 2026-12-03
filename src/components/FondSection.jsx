@@ -189,7 +189,8 @@ function Decor({ decor, nuit }) {
               }}
             />
           ))}
-          {nuit && <Etoiles n={18} graine={111} couleur="#e9e2ff" taille={[1, 2]} />}
+          {/* 1.4.9 : étoiles plus nombreuses, plus grosses et avec un halo (elles se voyaient à peine). */}
+          {nuit && <Etoiles n={34} graine={111} couleur="#ffffff" lueur="rgba(220,205,255,0.85)" taille={[2, 4.5]} />}
         </>
       );
     case "chandelles":

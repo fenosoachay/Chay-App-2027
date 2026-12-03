@@ -40,8 +40,9 @@ const TITLES = {
 };
 
 function SearchBar({ query, setQuery, placeholder, className = "mb-5" }) {
+  // 1.4.9 : barre de recherche « en verre », assortie aux nouvelles cartes.
   return (
-    <div className={`flex items-center gap-2 rounded-full border border-border bg-card px-4 py-2.5 ${className}`}>
+    <div className={`flex items-center gap-2 rounded-full border border-border bg-white/70 px-4 py-2.5 backdrop-blur-md dark:border-white/15 dark:bg-white/[0.08] ${className}`}>
       <Search className="h-4 w-4 text-foreground/40" />
       <input
         value={query}

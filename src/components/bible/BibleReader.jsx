@@ -111,6 +111,10 @@ export default function BibleReader({ onBack }) {
   }, [saut, chapterStatus, charge]);
   // Sheet (modal) du sélecteur de chapitres : même pattern que le sélecteur de livre.
   const [chapterPickerOpen, setChapterPickerOpen] = useState(false);
+  // 1.4.9 : sélecteur de versets (à côté du chapitre) ; le verset choisi revient à 1 à chaque changement de chapitre.
+  const [versePickerOpen, setVersePickerOpen] = useState(false);
+  const [versetChoisi, setVersetChoisi] = useState(null);
+  useEffect(() => { setVersetChoisi(null); }, [selectedBookId, selectedChapter]);
 
   // Catalogue des 66 livres de la langue choisie, lu depuis le fichier local.
   // Les ids de livres sont identiques en FR et MG (GEN, EXO… REV) : le livre
@@ -474,24 +478,72 @@ export default function BibleReader({ onBack }) {
         </div>
 
         {/* Sélecteur de chapitres : bouton trigger + sheet (modal) identique au
-            sélecteur de livre, contenant une grille de carrés scrollables. */}
+            sélecteur de livre, contenant une grille de carrés scrollables.
+            1.4.9 : à côté, le bouton « Verset » mène directement au verset voulu (plus besoin de défiler). */}
         {booksStatus === "ready" && (
           <div className="border-b border-border px-3 py-3 md:px-6">
-            <button
-              type="button"
-              aria-haspopup="dialog"
-              aria-expanded={chapterPickerOpen}
-              onClick={() => setChapterPickerOpen(true)}
-              className="inline-flex w-full items-center gap-2 rounded-full border border-border bg-card px-4 py-2.5 text-xs font-bold transition hover:bg-muted"
-            >
-              <span className="flex-1 truncate text-left">
-                Chapitre {selectedChapter}
-                <span className="ml-1 font-semibold text-muted-foreground/70">
-                  · {selectedBook?.name} ({chapterNumbers.length})
-                </span>
-              </span>
-              <ChevronDown className="h-4 w-4 shrink-0 text-foreground/50" />
-            </button>
+            <div className="grid grid-cols-2 gap-2.5">
+              {[
+                { cle: "chapitre", titre: "Chapitre", valeur: selectedChapter, ouvert: chapterPickerOpen, ouvrir: () => setChapterPickerOpen(true) },
+                { cle: "verset", titre: "Verset", valeur: versetChoisi ?? 1, ouvert: versePickerOpen, ouvrir: () => setVersePickerOpen(true), inactif: chapterStatus !== "ready" },
+              ].map((b) => (
+                <button
+                  key={b.cle}
+                  type="button"
+                  aria-haspopup="dialog"
+                  aria-expanded={b.ouvert}
+                  aria-label={`${b.titre} ${b.valeur}`}
+                  disabled={b.inactif}
+                  onClick={b.ouvrir}
+                  className="flex min-w-0 items-center gap-2 rounded-full border border-primary/30 bg-gradient-to-b from-primary/15 to-primary/5 px-4 py-2 text-left transition hover:bg-primary/15 disabled:opacity-50"
+                >
+                  <span className="min-w-0 flex-1 leading-tight">
+                    <span className="block text-[10px] font-bold uppercase tracking-[0.12em] text-primary">{b.titre}</span>
+                    <span className="block truncate text-[15px] font-bold tabular-nums text-foreground">{b.valeur}</span>
+                  </span>
+                  <ChevronDown className="h-4 w-4 shrink-0 text-foreground/50" />
+                </button>
+              ))}
+            </div>
+
+            <Drawer open={versePickerOpen} onOpenChange={setVersePickerOpen}>
+              <DrawerContent className="max-h-[85vh]">
+                <DrawerHeader className="text-left">
+                  <DrawerTitle>Verset</DrawerTitle>
+                  <DrawerDescription>
+                    {selectedBook?.name} {selectedChapter} — {verses.length} verset{verses.length > 1 ? "s" : ""}
+                  </DrawerDescription>
+                </DrawerHeader>
+                <div className="overflow-y-auto overscroll-contain px-4 pb-6 max-h-[60vh]">
+                  <div role="listbox" aria-label="Choisir un verset" className="grid grid-cols-5 justify-items-center gap-2 sm:grid-cols-6">
+                    {verses.map(({ number: n }) => {
+                      const isActive = n === versetChoisi;
+                      return (
+                        <button
+                          key={n}
+                          type="button"
+                          role="option"
+                          aria-selected={isActive}
+                          onClick={() => {
+                            setVersetChoisi(n);
+                            setVersePickerOpen(false);
+                            // Le tiroir se referme d'abord, puis on va au verset (il brille un instant).
+                            setTimeout(() => setPendingVerse(n), 250);
+                          }}
+                          className={`flex h-11 w-11 items-center justify-center rounded-sm text-sm font-bold tabular-nums transition ${
+                            isActive
+                              ? "bg-primary text-primary-foreground shadow-sm"
+                              : "border border-border bg-card text-foreground/80 hover:bg-primary/10 hover:text-primary"
+                          }`}
+                        >
+                          {n}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </DrawerContent>
+            </Drawer>
 
             <Drawer open={chapterPickerOpen} onOpenChange={setChapterPickerOpen}>
               <DrawerContent className="max-h-[85vh]">

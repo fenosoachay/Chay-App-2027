@@ -38,7 +38,7 @@ function CompteurPiste({ piste, unite, Icone }) {
   const n = useCompteur({ type: "piste", id: piste.track_id }, piste.listen_count);
   const texte = formatVues(n, unite) || `0 ${unite}`; // tous les contenus ont un compteur, même à 0
   return (
-    <span className="inline-flex items-center gap-1 text-[0.75rem] font-medium text-foreground/50 bg-muted/60 px-2 py-0.5 rounded-full">
+    <span className="inline-flex items-center gap-1 text-[0.75rem] font-semibold text-foreground/70 bg-foreground/[0.07] px-2 py-0.5 rounded-full">
       {Icone && <Icone className="h-3 w-3" aria-hidden="true" />}
       {texte}
     </span>
@@ -380,7 +380,8 @@ export default function PlaylistCategoryView({
                     else trackNodes.current.delete(t.track_id);
                   }}
                   data-track-id={t.track_id}
-                  className={`flex items-center gap-3 rounded-2xl border border-border bg-card p-3 transition-transform duration-150 select-none ${
+                  // 1.4.9 : carte « en verre » (plus de bloc noir), bouton de lecture en dégradé doré.
+                  className={`flex items-center gap-3 rounded-[1.25rem] border border-border bg-white/70 p-3.5 shadow-[0_8px_24px_-12px_rgba(5,2,20,0.35)] backdrop-blur-md transition-transform duration-150 select-none dark:border-white/15 dark:bg-transparent dark:bg-gradient-to-br dark:from-white/[0.11] dark:to-white/[0.04] ${
                     targetTrackId === t.track_id ? "chay-brille-ligne" : ""
                   }`}
                 >
@@ -397,21 +398,28 @@ export default function PlaylistCategoryView({
                       }
                     }}
                   >
-                    <div className="h-10 w-10 rounded-full bg-primary text-primary-foreground grid place-items-center shrink-0">
+                    <div className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#FFD24D] to-[#FF8A3D] text-[#2a1500] shadow-[0_6px_18px_rgba(255,160,60,0.45)]">
                       {currentTrack?.id === t.track_id && isPlaying ? (
-                        <Pause className="h-4 w-4" />
+                        <Pause className="h-4 w-4" fill="currentColor" />
                       ) : (
-                        <Play className="h-4 w-4" />
+                        <Play className="ml-0.5 h-4 w-4" fill="currentColor" />
                       )}
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="font-bold truncate">{t.title}</div>
-                      <div className="flex items-center gap-2 flex-wrap">
-                        {t.artist && <div className="text-xs text-foreground/55">{t.artist}</div>}
+                      {t.artist && <div className="text-xs text-foreground/55">{t.artist}</div>}
+                      <Description texte={descriptions.get(t.track_id)} className="mt-0.5" />
+                      <div className="mt-1.5 flex items-center gap-2 flex-wrap">
                         <CompteurPiste piste={t} unite="écoute" Icone={Headphones} />
                         <BadgeAudience audience={t.audience} />
+                        {currentTrack?.id === t.track_id && isPlaying && (
+                          <span className="ml-auto flex h-4 items-end gap-[2px]" aria-hidden="true">
+                            {[0, 1, 2, 3, 4].map((i) => (
+                              <i key={i} className="chay-en-lecture-barre block w-[3px] rounded-sm bg-gradient-to-b from-[#FF57B2] to-[#8A56E2]" style={{ animationDelay: `${i * 0.12}s` }} />
+                            ))}
+                          </span>
+                        )}
                       </div>
-                      <Description texte={descriptions.get(t.track_id)} className="mt-1" />
                     </div>
                   </div>
                   {favoriteCategory === "music" && (

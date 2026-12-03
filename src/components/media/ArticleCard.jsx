@@ -14,6 +14,15 @@ import CompteurVues from "@/components/media/CompteurVues";
 import BadgeAudience from "@/components/media/BadgeAudience";
 import { useLectureMinimale } from "@/hooks/useCompteurVues";
 import BadgeNotification from "@/components/BadgeNotification";
+import { ChevronRight } from "lucide-react";
+
+// 1.4.9 : pastille de couleur (première lettre du titre), toujours la même pour un même article.
+const TEINTES = ["#7c9bff", "#FF57B2", "#E0A92E", "#2fbf9f", "#a77bff"];
+function teinteDe(texte = "") {
+  let h = 0;
+  for (const c of texte) h = (h * 31 + c.charCodeAt(0)) | 0;
+  return TEINTES[Math.abs(h) % TEINTES.length];
+}
 
 
 // Le corps d'article existe sous deux formes :
@@ -80,20 +89,31 @@ export default function ArticleCard({ article }) {
 
   return (
     <>
+      {/* 1.4.9 : carte « en verre » (plus de bloc noir), pastille colorée et flèche. */}
       <button
         type="button"
         onClick={() => setOpen(true)}
         aria-label={`Lire l'article : ${article.title || "sans titre"}`}
-        className="flex min-w-0 flex-1 flex-col gap-1 rounded-xl border border-border bg-card px-4 py-3 text-left transition-colors hover:bg-muted/40 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        className="flex min-w-0 flex-1 items-center gap-3 rounded-[1.25rem] border border-border bg-white/70 px-3.5 py-3 text-left shadow-[0_8px_24px_-12px_rgba(5,2,20,0.35)] backdrop-blur-md transition-colors hover:bg-white/90 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:border-white/15 dark:bg-transparent dark:bg-gradient-to-br dark:from-white/[0.11] dark:to-white/[0.04] dark:hover:from-white/[0.15]"
       >
-        <h3 className="w-full break-words font-display font-bold text-base leading-snug text-foreground">
-          {article.title || "Sans titre"}
-        </h3>
-        <span className="flex flex-wrap items-center gap-x-3">
-          {date && <span className="text-xs text-foreground/50">{date}</span>}
-          <CompteurVues vue={vue} base={article.view_count} />
-          <BadgeAudience audience={article.audience} />
+        <span
+          aria-hidden="true"
+          className="grid h-11 w-11 shrink-0 place-items-center rounded-[0.9rem] border text-lg font-extrabold"
+          style={{ color: teinteDe(article.title), borderColor: `${teinteDe(article.title)}66`, background: `linear-gradient(135deg, ${teinteDe(article.title)}44, ${teinteDe(article.title)}18)` }}
+        >
+          {(article.title || "?").trim().charAt(0).toUpperCase()}
         </span>
+        <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+          <h3 className="w-full break-words font-display font-bold text-base leading-snug text-foreground">
+            {article.title || "Sans titre"}
+          </h3>
+          <span className="flex flex-wrap items-center gap-1.5">
+            {date && <span className="rounded-full bg-foreground/[0.07] px-2 py-0.5 text-[0.72rem] font-semibold text-foreground/70">{date}</span>}
+            <CompteurVues vue={vue} base={article.view_count} className="rounded-full bg-foreground/[0.07] px-2 py-0.5 font-semibold text-foreground/70" />
+            <BadgeAudience audience={article.audience} />
+          </span>
+        </span>
+        <ChevronRight className="h-5 w-5 shrink-0 text-foreground/40" aria-hidden="true" />
       </button>
 
       <Dialog open={open} onOpenChange={setOpen}>

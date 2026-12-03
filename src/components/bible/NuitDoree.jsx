@@ -30,10 +30,12 @@ export function BarreNuit({ onBack, children, droite }) {
       initial={{ opacity: 0, y: -12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ type: "spring", stiffness: 260, damping: 24 }}
-      className="relative mx-3 mt-3 flex items-center gap-2 overflow-hidden rounded-[1.4rem] border px-2.5 py-2.5 shadow-[0_10px_30px_-12px_rgba(0,0,0,0.7)]"
+      // 1.4.8 : plus d'overflow-hidden ici (il cachait la liste des mots proposés par la recherche du
+      // dictionnaire) ; seul le reflet est découpé, dans sa propre couche. z-30 : la liste passe devant la page.
+      className="relative z-30 mx-3 mt-3 flex items-center gap-2 rounded-[1.4rem] border px-2.5 py-2.5 shadow-[0_10px_30px_-12px_rgba(0,0,0,0.7)]"
       style={{ borderColor: LISERE, background: "linear-gradient(100deg, rgba(12,14,44,0.95), rgba(46,26,92,0.95) 60%, rgba(107,74,18,0.75))" }}
     >
-      <Reflet duree={6} />
+      <span aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-[1.4rem]"><Reflet duree={6} /></span>
       <button
         type="button"
         onClick={onBack}
