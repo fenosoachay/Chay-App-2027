@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowUp, BookMarked, BookOpen, ChevronRight, Copy, Hash, Share2, ShieldAlert, Sparkles, Square, Star, ThumbsDown, ThumbsUp, Volume2 } from "lucide-react";
+import { AlertTriangle, ArrowUp, BookMarked, BookOpen, ChevronRight, Copy, Gamepad2, Gift, HandHeart, Hash, Headphones, LifeBuoy, MessageCircle, Music, Search, Share2, ShieldAlert, Sparkles, Square, Star, StickyNote, ThumbsDown, ThumbsUp, Users, Volume2 } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { loadLocalBibleRaw } from "@/lib/localBible";
 import { openDictionary, searchWords, getDefinitions, fold } from "@/lib/dictionaryDb";
@@ -7,7 +8,7 @@ import { loadConcordance } from "@/lib/bibleConcordance";
 import {
   indexerBible, repondre, rediger, devinerLangue, LANGUES_ASSISTANT, TEXTES, racine, cleSonore, sujetReserve, CONTROLE, trouverNote, trouverReference,
   concordancePour, compterConcordance, contextePassage, versetsCroises, rangDe, motsDuPassage, detecterSuite, repondreSuite, suitesPossibles,
-  versetsCites, texteSimple, texteAPartager, questionDuJour,
+  versetsCites, texteSimple, texteAPartager, questionDuJour, comprendre, recommandations, MESSAGE_DETRESSE,
 } from "@/lib/assistantBiblique";
 import { chargerLivre, referencesDeVersets } from "@/lib/referencesCroisees";
 import { parler, arreter, ouvrirReglagesVoix, moteursConnus } from "@/lib/voix";
@@ -119,6 +120,12 @@ const UI = {
   es: { ecouter: "Escuchar", arreter: "Detener la lectura", partager: "Compartir", copier: "Copiar", copie: "Respuesta copiada", qdj: "Pregunta del día", liee: (r) => `Del versículo del día · ${r}`, demander: "Preguntar", mesQ: "Mis preguntas", garde: "Guardadas en este teléfono", effacer: "Borrar", aujourdhui: "hoy", hier: "ayer" },
 };
 const LIEN_APPLI = "https://chay.fr/application-chay/";
+// 1.4.13 : avertissement toujours visible en haut de l'assistant.
+const AVERTISSEMENT = {
+  fr: { titre: "Ceci n'est qu'un robot", texte: "Cet assistant est un simple programme automatique : il n'a ni intelligence, ni esprit, ni discernement. Il sert seulement de raccourci vers des références bibliques. Merci de ne pas lui confier vos soucis personnels : parlez-en à un responsable de l'Église." },
+  en: { titre: "This is only a robot", texte: "This assistant is a simple automatic program: it has no intelligence, no spirit and no discernment. It is only a shortcut to Bible references. Please do not confide your personal problems to it: talk to a leader of the Church." },
+  es: { titre: "Esto es solo un robot", texte: "Este asistente es un simple programa automático: no tiene inteligencia, ni espíritu, ni discernimiento. Solo es un atajo hacia referencias bíblicas. Por favor, no le confíes tus problemas personales: habla con un responsable de la Iglesia." },
+};
 const CLE_HISTORIQUE = "chay_assistant_historique";
 const CLE_VDJ = "chay_assistant_verset_du_jour";
 
@@ -256,17 +263,54 @@ function Avis({ r }) {
 function MessageControle({ r, onAvance }) {
   const c = CONTROLE[r.langue] || CONTROLE.fr;
   const reserve = r.mode === "reserve";
-  const texte = reserve ? r.message || c.reserve : c.strict;
+  const detresse = r.mode === "detresse";
+  const texte = detresse ? MESSAGE_DETRESSE : reserve ? r.message || c.reserve : c.strict;
   const e = useEcriture(texte.length, onAvance);
   if (e.phase === "pense") return <Reflexion langue={r.langue} />;
   return (
     <div className="flex gap-2.5">
       <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#e9c37a] to-[#c8923a] text-[#2a1a05]">
-        {reserve ? <ShieldAlert className="h-4 w-4" aria-hidden="true" /> : <Sparkles className="h-4 w-4" aria-hidden="true" />}
+        {detresse ? <LifeBuoy className="h-4 w-4" aria-hidden="true" /> : reserve ? <ShieldAlert className="h-4 w-4" aria-hidden="true" /> : <Sparkles className="h-4 w-4" aria-hidden="true" />}
       </span>
       <div className="min-w-0 flex-1 rounded-[18px] rounded-tl-[4px] border bg-[#16110a]/95 p-3.5 text-[14.5px] leading-relaxed text-[#f2e6cf]" style={{ borderColor: LISERE }}>
-        <p className="mb-1.5 text-[10.5px] font-black uppercase tracking-[0.14em]" style={{ color: OR }}>{reserve ? c.reserveTitre : c.strictTitre}</p>
+        <p className="mb-1.5 text-[10.5px] font-black uppercase tracking-[0.14em]" style={{ color: OR }}>{detresse ? "Vous n'êtes pas seul" : reserve ? c.reserveTitre : c.strictTitre}</p>
         <p className="whitespace-pre-line" onClick={e.finir}>{couper(texte, e.n)}{e.phase === "ecrit" && <Curseur />}</p>
+        {detresse && e.phase === "fini" && <Recommandations liste={[{ type: "appli", ...ACTION_MESSAGES }, { type: "appli", ...ACTION_PRIERE }]} />}
+      </div>
+    </div>
+  );
+}
+
+// 1.4.13 : « À lire et à faire » : chapitres à lire et actions dans l'application, sous la réponse.
+const ACTION_MESSAGES = { libelle: "Écrire à un responsable", route: "/messages", icone: "message" };
+const ACTION_PRIERE = { libelle: "Confier une requête de prière", route: "/requests", icone: "priere" };
+const ICONES_ACTION = { priere: HandHeart, ecoute: Headphones, musique: Music, note: StickyNote, recherche: Search, livre: BookMarked, eglise: Users, message: MessageCircle, jeu: Gamepad2, don: Gift };
+function Recommandations({ liste, titre = "À lire et à faire", onOuvrir }) {
+  const navigate = useNavigate();
+  if (!liste?.length) return null;
+  return (
+    <div className="mt-3 border-t pt-2.5" style={{ borderColor: LISERE }}>
+      <p className="mb-2 text-[10.5px] font-black uppercase tracking-[0.14em]" style={{ color: OR }}>{titre}</p>
+      <div className="flex flex-wrap gap-1.5">
+        {liste.map((x) => {
+          const Icone = x.type === "lire" ? BookOpen : ICONES_ACTION[x.icone] || Sparkles;
+          return (
+            <button
+              key={`${x.type}-${x.libelle}`}
+              type="button"
+              onClick={(ev) => {
+                ev.stopPropagation();
+                if (x.type === "lire") onOuvrir?.({ livre: x.livre, chapitre: x.chapitre, verset: 1 });
+                else navigate(x.route);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-left text-[12.5px] font-bold text-[#f5e9d2]"
+              style={{ borderColor: LISERE, background: x.type === "lire" ? "rgba(233,195,122,0.14)" : "rgba(255,255,255,0.04)" }}
+            >
+              <Icone className="h-3.5 w-3.5 shrink-0" style={{ color: OR }} aria-hidden="true" />
+              {x.type === "lire" ? `Lire ${x.libelle}` : x.libelle}
+            </button>
+          );
+        })}
       </div>
     </div>
   );
@@ -290,7 +334,7 @@ function Actions({ r, redaction, lecture }) {
         aria-label={enLecture ? u.arreter : u.ecouter}
         title={enLecture ? u.arreter : u.ecouter}
         aria-pressed={enLecture}
-        onClick={() => (enLecture ? lecture.arreter() : lecture.lire(r.id, texteSimple(redaction, r.langue), r.langue))}
+        onClick={() => (enLecture ? lecture.arreter() : lecture.lire(r.id, texteSimple(redaction, r.langue, { voix: true }), r.langue))}
         className={enLecture ? "grid h-9 w-9 place-items-center rounded-full bg-gradient-to-br from-[#e9c37a] to-[#c8923a] text-[#2a1a05]" : bouton}
       >
         {enLecture ? <Square className="h-3.5 w-3.5 fill-current" aria-hidden="true" /> : <Volume2 className="h-4 w-4" aria-hidden="true" />}
@@ -314,6 +358,7 @@ function ReponseRedigee({ r, t, onOuvrir, onDemander, onAvance, lecture }) {
   const redaction = useMemo(() => rediger(r, r.definition), [r]);
   const { paragraphes, sources } = redaction;
   const suites = useMemo(() => suitesPossibles(r), [r]);
+  const reco = useMemo(() => recommandations(r, r.index || []), [r]);
   const longueur = useMemo(() => paragraphes.reduce((s, p) => s + p.reduce((x, m) => x + longueurDe(m), 0), 0), [paragraphes]);
   const e = useEcriture(longueur, onAvance);
   if (e.phase === "pense") return <Reflexion langue={r.langue} />;
@@ -390,6 +435,11 @@ function ReponseRedigee({ r, t, onOuvrir, onDemander, onAvance, lecture }) {
                   </li>
                 ))}
               </ol>
+            </Apparait>
+          )}
+          {fini && (
+            <Apparait>
+              <Recommandations liste={reco} titre={(r.langue === "fr" ? "À lire et à faire" : r.langue === "es" ? "Leer y hacer" : "Read and do")} onOuvrir={onOuvrir} />
             </Apparait>
           )}
         </div>
@@ -602,6 +652,11 @@ export default function AssistantBiblique({ onBack, onOpenVerse, expliquer = "" 
     });
     const poser = (r) => setFil((f) => f.map((x) => (x.id === id ? { ...x, r: r && { ...r, id } } : x)));
     try {
+      // 0. 1.4.13 : détresse (idées de mort) : soutien immédiat, avant toute recherche.
+      if (comprendre(question, l).intention === "detresse") {
+        poser({ mode: "detresse", question, langue: l });
+        return;
+      }
       // 1. Contrôle des admins : sujet réservé, puis mode strict (seulement les fiches publiées).
       const note = trouverNote(notes, question, l);
       const reserve = sujetReserve(question, reglages.sujets);
@@ -655,6 +710,7 @@ export default function AssistantBiblique({ onBack, onOpenVerse, expliquer = "" 
         r.concordance = concordancePour(conc, r.comparaison ? r.comparaison.termes.map((c) => c.mot) : r.mots, r.suite?.type === "nt" || r.suite?.type === "at" ? r.suite.type : null);
       }
       r.cites = versetsCites(rediger(r, r.definition));
+      r.index = index; // noms des livres pour « À lire et à faire »
       poser(r);
       // Pas de fiche (et pas une simple référence) : la question part aux admins pour qu'ils l'ajoutent.
       if (!r.note && !r.reference) envoyer("assistantQuestion", { question, langue: l });
@@ -715,6 +771,13 @@ export default function AssistantBiblique({ onBack, onOpenVerse, expliquer = "" 
       </BarreNuit>
 
       <div className="flex-1 space-y-4 px-3 pb-28 pt-4">
+        <div role="note" className="flex gap-2.5 rounded-[16px] border-2 border-[#f0a030] bg-[#fff4dc] p-3 text-[#5a3a00] dark:border-[#f0a030]/80 dark:bg-[#2b1c06] dark:text-[#ffe2a8]">
+          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[#d98200] dark:text-[#ffb547]" aria-hidden="true" />
+          <p className="text-[12.5px] leading-snug">
+            <span className="block text-[13px] font-black uppercase tracking-wide">{(AVERTISSEMENT[langue] || AVERTISSEMENT.fr).titre}</span>
+            {(AVERTISSEMENT[langue] || AVERTISSEMENT.fr).texte}
+          </p>
+        </div>
         {fil.length === 0 && (
           <div className="space-y-4">
             {/* 1.4.13 : question du jour (liée au verset du jour quand il est connu). */}

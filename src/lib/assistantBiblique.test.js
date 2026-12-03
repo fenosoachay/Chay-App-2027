@@ -68,8 +68,8 @@ test("une référence donne le passage, sans recherche de mots", () => {
 });
 
 test("suggestions avec les mots tels qu'écrits ; langue devinée", () => {
-  const r = repondre({ question: "Que dit la Bible sur la grâce et le pardon ?", langue: "fr", index: FR });
-  assert.ok(r.suggestions.includes("Que veut dire « grâce » ?"), r.suggestions.join(" | "));
+  const r = repondre({ question: "Que dit la Bible sur les chameaux et les brebis ?", langue: "fr", index: FR });
+  assert.ok(r.suggestions.includes("Que veut dire « chameaux » ?"), r.suggestions.join(" | "));
   assert.equal(devinerLangue("What does the Bible say about love?"), "en");
   assert.equal(devinerLangue("¿Qué dice la Biblia sobre el amor?"), "es");
   assert.ok(TEXTES.es.exemples.length === 4);
@@ -89,7 +89,7 @@ test("rédaction : phrases, citations et sources numérotées, dans la langue ch
   const texte = w.paragraphes.flat().map((m) => (typeof m === "string" ? m : m.citation ? `«${m.citation}»` : `[${m.source}]`)).join("");
   assert.match(texte, /Église Chay/);
   assert.match(texte, /Genèse 14:18/);
-  assert.match(texte, /apparaît dans \d+ versets/);
+  assert.match(texte, /revient dans \d+ versets/);
   assert.match(texte, /Westphal/);
   assert.deepEqual(w.sources.map((s) => s.n), w.sources.map((_, i) => i + 1));
   assert.ok(w.sources.some((s) => s.type === "eglise") && w.sources.some((s) => s.type === "dico") && w.sources.some((s) => s.verset));
@@ -139,8 +139,8 @@ test("concordance : compte exact et source citée", async () => {
   const { paragraphes, sources } = rediger(r, null);
   const src = sources.find((s) => s.type === "concordance");
   assert.ok(src && src.libelle.includes("« grâce », 259 versets"), JSON.stringify(sources));
-  assert.ok(paragraphes[0].some((m) => m.source === src.n));
-  assert.ok(String(paragraphes[0][0]).includes("259 versets"));
+  const p = paragraphes.find((x) => x.some((m) => m.source === src.n));
+  assert.ok(String(p[0]).includes("259 versets"));
 });
 
 // 1.4.13 : conversation (questions de suite), passages expliqués, partage, question du jour.
@@ -214,4 +214,46 @@ test("dictionnaire d'un passage : seulement les noms propres peu courants", asyn
   assert.deepEqual(motsDuPassage([v(16)], "fr", f), []);
   assert.ok(motsDuPassage([v(14)], "fr", f).includes("moise"));
   assert.ok(motsDuPassage([v(1)], "fr", f).includes("nicodeme"));
+});
+
+// 1.4.13 : compréhension de la question, guide thématique, lecture à voix haute des références.
+test("la question est comprise : intention et sujet (pas « sommes »)", async () => {
+  const { comprendre } = await import("./assistantBiblique.js");
+  const c = comprendre("Pourquoi nous sommes sauvés par la foi", "fr");
+  assert.equal(c.intention, "pourquoi");
+  assert.equal(c.theme.id, "salut");
+  assert.equal(comprendre("Comment prier ?", "fr").theme.id, "priere");
+  assert.equal(comprendre("J'ai peur de l'avenir", "fr").intention, "ressenti");
+  assert.equal(comprendre("Qui est Melchisédek ?", "fr").intention, "qui");
+  assert.equal(comprendre("je n'ai plus envie de vivre", "fr").intention, "detresse");
+});
+
+test("réponse d'un sujet : d'abord l'explication, puis les versets, puis quoi lire et quoi faire", async () => {
+  const { rediger, recommandations } = await import("./assistantBiblique.js");
+  const r = repondre({ question: "Pourquoi nous sommes sauvés par la foi", langue: "fr", index: FR, notes: [] });
+  assert.equal(r.theme.id, "salut");
+  const { paragraphes, sources } = rediger(r);
+  assert.ok(!String(paragraphes[0][0]).includes("apparaît"));
+  assert.ok(paragraphes.some((p) => String(p[0]).startsWith("Pourquoi par la foi")));
+  assert.ok(sources.some((s) => s.libelle.startsWith("Éphésiens 2:8-9")));
+  const reco = recommandations(r, FR);
+  assert.ok(reco.some((x) => x.type === "lire" && x.libelle === "Romains 5"));
+  assert.ok(reco.some((x) => x.type === "appli"));
+  assert.deepEqual(r.suggestions, []);
+});
+
+test("tous les versets et chapitres du guide existent dans la Bible", async () => {
+  const { THEMES } = await import("./assistantThemes.js");
+  const { passageDeCode, versetA } = await import("./assistantBiblique.js");
+  for (const th of THEMES) {
+    for (const c of th.versets || []) assert.ok(passageDeCode(FR, c), `${th.id} ${c}`);
+    for (const [l, ch] of th.lire || []) assert.ok(versetA(FR, l, ch, 1), `${th.id} ${l} ${ch}`);
+  }
+});
+
+test("à voix haute : « Proverbes 12:11 » se lit chapitre et verset, pas l'heure", async () => {
+  const { pourLaVoix } = await import("./assistantBiblique.js");
+  assert.equal(pourLaVoix("En Proverbes 12:11 (LSG) : « Celui qui cultive »", "fr"), "En Proverbes, chapitre 12, verset 11 : Celui qui cultive ");
+  assert.match(pourLaVoix("Jean 3:16-18", "fr"), /chapitre 3, versets 16 à 18/);
+  assert.match(pourLaVoix("John 3:16", "en"), /chapter 3, verse 16/);
 });
