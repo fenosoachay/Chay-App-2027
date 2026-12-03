@@ -1,11 +1,12 @@
 import React from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { BookMarked, BookOpen, Headphones, Search, StickyNote } from "lucide-react";
+import { BookMarked, BookOpen, Headphones, Search, Sparkles, StickyNote } from "lucide-react";
 import BibleReader from "@/components/bible/BibleReader";
 import BibleDictionary from "@/components/bible/BibleDictionary";
 import BibleConcordance from "@/components/bible/BibleConcordance";
 import BibleNotes from "@/components/bible/BibleNotes";
 import SagesseAudio from "@/components/bible/SagesseAudio";
+import AssistantBiblique from "@/components/bible/AssistantBiblique";
 import { hasNavigationOrigin } from "@/lib/backNavigation";
 import { VERSIONS } from "@/lib/bibleConstants";
 import useDictionarySubtitle from "@/hooks/useDictionarySubtitle";
@@ -14,7 +15,7 @@ import useDictionarySubtitle from "@/hooks/useDictionarySubtitle";
 // et non dans un useState : chaque bloc pousse donc une entrée d'historique et
 // le bouton retour du téléphone revient au menu Bible, au lieu de sauter
 // directement à l'accueil.
-const VIEWS = ["reader", "dictionary", "concordance", "notes", "sagesse"];
+const VIEWS = ["reader", "dictionary", "concordance", "notes", "sagesse", "assistant"];
 
 export default function Bible() {
   const navigate = useNavigate();
@@ -68,6 +69,7 @@ export default function Bible() {
   if (view === "concordance") return <BibleConcordance onBack={goBack} onOpenVerse={openVerse} />;
   if (view === "notes") return <BibleNotes onBack={goBack} />;
   if (view === "sagesse") return <SagesseAudio onBack={goBack} />;
+  if (view === "assistant") return <AssistantBiblique onBack={goBack} onOpenVerse={openVerse} />;
 
   return (
     <main className="mx-auto max-w-5xl px-4 py-4 md:px-8 md:py-10">
@@ -145,6 +147,23 @@ export default function Bible() {
           <div className="text-left">
             <h2 className="text-sm font-bold text-foreground">Mes notes</h2>
             <p className="text-[0.75rem] text-muted-foreground">Surlignages, notes & favoris</p>
+          </div>
+        </button>
+
+        {/* 1.4.11 : assistant biblique hors connexion, en dernier (sous Mes notes). */}
+        <button
+          onClick={() => openView("assistant")}
+          className="group flex items-center gap-3 rounded-2xl border border-[#d6aa5a]/50 bg-card p-3 shadow-sm transition hover:shadow-md"
+        >
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#e9c37a] to-[#c8923a] text-[#2a1a05] shadow-sm transition group-hover:scale-105">
+            <Sparkles className="h-5 w-5" />
+          </div>
+          <div className="text-left">
+            <h2 className="flex items-center gap-1.5 text-sm font-bold text-foreground">
+              Assistant biblique
+              <span className="rounded-full bg-[#FFD24D] px-1.5 py-px text-[9px] font-black text-[#2a1500]">NOUVEAU</span>
+            </h2>
+            <p className="text-[0.75rem] text-muted-foreground">Posez vos questions · hors connexion</p>
           </div>
         </button>
       </div>

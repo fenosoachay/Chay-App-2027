@@ -1,0 +1,258 @@
+// 1.4.11 : assistant biblique hors connexion. Ce n'est pas une IA qui écrit : il cherche dans des sources
+// sûres (réponses des responsables, Bible, dictionnaire Westphal) et les cite, sans rien inventer.
+// Fonctions pures (testées par node --test) ; le chargement des données est dans AssistantBiblique.jsx.
+
+export const LANGUES_ASSISTANT = ["fr", "en", "es"];
+
+export function plier(s) {
+  return String(s || "")
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/œ/gi, "oe")
+    .replace(/æ/gi, "ae")
+    .toLowerCase()
+    .replace(/[’']/g, " ")
+    .replace(/[^a-z0-9\s:.,-]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+const MOTS_VIDES = {
+  fr: "a ai au aux avec c ce ces cet cette comme dans de des du elle en est et etait etre eu il ils je la le les leur lui ma me mes mon ne ni nous on ou par pas pour qu que quel quelle quelles quels qui quoi sa se ses si son sur ta te tes ton tu un une vos votre vous y dit dire disent bible biblique quand comment pourquoi combien veut signifie signification parle parler explique expliquer definition sens qu est c est ont sont fait faire peut peux doit dois quoi donc alors aussi tout tous toute toutes selon apres avant moi toi",
+  en: "a about after an and are as at be been but by can could did do does for from had has have he her his how i in is it its me my no not of on or our she so tell that the their them there they this to was we were what when where which who whom why will with would you your bible biblical mean means meaning say says said explain define definition",
+  es: "a al como con cual cuando de del dice dijo donde el ella en es esta este fue ha hay la las le lo los me mi no nos o para pero por porque que quien quienes se ser si sin sobre su sus te tu un una y biblia biblico significa significado explica explicar definicion habla hablar cuantos cuanto cual cuales",
+};
+const VIDES = Object.fromEntries(Object.entries(MOTS_VIDES).map(([l, m]) => [l, new Set(m.split(" "))]));
+
+/** Mots importants d'une question (pliés, sans mots vides ni chiffres seuls). */
+export function motsCles(question, langue = "fr") {
+  const vides = VIDES[langue] || VIDES.fr;
+  const vus = new Set();
+  return plier(question)
+    .replace(/[:.,-]/g, " ")
+    .split(" ")
+    .filter((m) => m.length >= 3 && !/^\d+$/.test(m) && !vides.has(m) && !vus.has(m) && vus.add(m));
+}
+
+/** Racine simple (pluriels et terminaisons courantes) pour rapprocher « apôtres » et « apôtre ». */
+export function racine(m) {
+  if (m.length <= 4) return m;
+  return m.replace(/(ements|ement|ations|ation|ences|ence|ies|es|s|x)$/, "") || m;
+}
+
+// Noms de livres reconnus dans les trois langues (+ ceux du fichier biblique chargé).
+const NOMS_LIVRES = {
+  GEN: ["genese", "genesis", "genesis"], EXO: ["exode", "exodus", "exodo"], LEV: ["levitique", "leviticus", "levitico"],
+  NUM: ["nombres", "numbers", "numeros"], DEU: ["deuteronome", "deuteronomy", "deuteronomio"], JOS: ["josue", "joshua"],
+  JDG: ["juges", "judges", "jueces"], RUT: ["ruth", "rut"], "1SA": ["1 samuel"], "2SA": ["2 samuel"],
+  "1KI": ["1 rois", "1 kings", "1 reyes"], "2KI": ["2 rois", "2 kings", "2 reyes"], "1CH": ["1 chroniques", "1 chronicles", "1 cronicas"],
+  "2CH": ["2 chroniques", "2 chronicles", "2 cronicas"], EZR: ["esdras", "ezra"], NEH: ["nehemie", "nehemiah", "nehemias"],
+  EST: ["esther", "ester"], JOB: ["job"], PSA: ["psaumes", "psaume", "psalms", "psalm", "salmos", "salmo"],
+  PRO: ["proverbes", "proverbs", "proverbios"], ECC: ["ecclesiaste", "ecclesiastes", "eclesiastes"],
+  SNG: ["cantique des cantiques", "cantique", "song of solomon", "song of songs", "cantares"],
+  ISA: ["esaie", "isaie", "isaiah", "isaias"], JER: ["jeremie", "jeremiah", "jeremias"], LAM: ["lamentations", "lamentaciones"],
+  EZK: ["ezechiel", "ezekiel", "ezequiel"], DAN: ["daniel"], HOS: ["osee", "hosea", "oseas"], JOL: ["joel"], AMO: ["amos"],
+  OBA: ["abdias", "obadiah"], JON: ["jonas", "jonah"], MIC: ["michee", "micah", "miqueas"], NAM: ["nahum"],
+  HAB: ["habacuc", "habakkuk"], ZEP: ["sophonie", "zephaniah", "sofonias"], HAG: ["aggee", "haggai", "hageo"],
+  ZEC: ["zacharie", "zechariah", "zacarias"], MAL: ["malachie", "malachi", "malaquias"],
+  MAT: ["matthieu", "matthew", "mateo"], MRK: ["marc", "mark", "marcos"], LUK: ["luc", "luke", "lucas"], JHN: ["jean", "john", "juan"],
+  ACT: ["actes des apotres", "actes", "acts", "hechos"], ROM: ["romains", "romans", "romanos"],
+  "1CO": ["1 corinthiens", "1 corinthians", "1 corintios"], "2CO": ["2 corinthiens", "2 corinthians", "2 corintios"],
+  GAL: ["galates", "galatians", "galatas"], EPH: ["ephesiens", "ephesians", "efesios"], PHP: ["philippiens", "philippians", "filipenses"],
+  COL: ["colossiens", "colossians", "colosenses"], "1TH": ["1 thessaloniciens", "1 thessalonians", "1 tesalonicenses"],
+  "2TH": ["2 thessaloniciens", "2 thessalonians", "2 tesalonicenses"], "1TI": ["1 timothee", "1 timothy", "1 timoteo"],
+  "2TI": ["2 timothee", "2 timothy", "2 timoteo"], TIT: ["tite", "titus", "tito"], PHM: ["philemon", "filemon"],
+  HEB: ["hebreux", "hebrews", "hebreos"], JAS: ["jacques", "james", "santiago"], "1PE": ["1 pierre", "1 peter", "1 pedro"],
+  "2PE": ["2 pierre", "2 peter", "2 pedro"], "1JN": ["1 jean", "1 john", "1 juan"], "2JN": ["2 jean", "2 john", "2 juan"],
+  "3JN": ["3 jean", "3 john", "3 juan"], JUD: ["jude", "judas"], REV: ["apocalypse", "revelation", "apocalipsis"],
+};
+const LISTE_NOMS = Object.entries(NOMS_LIVRES)
+  .flatMap(([id, noms]) => noms.map((n) => [n, id]))
+  .sort((a, b) => b[0].length - a[0].length);
+
+/**
+ * Référence dans la question (« Jean 3:16 », « John 3 », « Hébreux 7:1-3 », « 1 Juan 4:8 ») :
+ * { livre, chapitre, debut, fin } ou null. « 1er », « I », « II » sont compris.
+ */
+export function trouverReference(question) {
+  const q = ` ${plier(question).replace(/\b(1|2|3)\s*(?:er|ere|re|e|st|nd|rd|th)\b/g, "$1").replace(/\biii\s/g, "3 ").replace(/\bii\s/g, "2 ").replace(/\bi\s(?=[a-z])/g, "1 ")} `;
+  for (const [nom, id] of LISTE_NOMS) {
+    const re = new RegExp(`\\s${nom.replace(/ /g, "\\s+")}\\s+(\\d{1,3})(?:\\s*[:.,]\\s*(\\d{1,3})(?:\\s*-\\s*(\\d{1,3}))?)?(?=[\\s?!.]|$)`);
+    const m = q.match(re);
+    if (m) {
+      const debut = m[2] ? Number(m[2]) : null;
+      return { livre: id, chapitre: Number(m[1]), debut, fin: m[3] ? Number(m[3]) : debut };
+    }
+  }
+  return null;
+}
+
+/**
+ * Clé « sonore » d'un mot, pour rapprocher les orthographes d'un même nom propre :
+ * Melchisédek, Melchisédec, Melchizedek, Melquisedec → « melkisedek ».
+ */
+export function cleSonore(m) {
+  return plier(m)
+    .replace(/ph/g, "f").replace(/th/g, "t").replace(/qu/g, "k").replace(/ch/g, "k").replace(/[cq]/g, "k")
+    .replace(/z/g, "s").replace(/y/g, "i").replace(/h/g, "").replace(/(.)\1+/g, "$1").replace(/e$/, "");
+}
+
+const sonores = new WeakMap(); // index → textes en clés sonores (calculés une fois, au premier besoin)
+function textesSonores(index) {
+  let t = sonores.get(index);
+  if (!t) {
+    t = index.map((v) => ` ${v.plie.trim().split(" ").map(cleSonore).join(" ")} `);
+    sonores.set(index, t);
+  }
+  return t;
+}
+
+/** Index des versets d'une Bible (format des fichiers public/data/bibles) : [{ livre, nomLivre, chapitre, verset, texte, plie }]. */
+export function indexerBible(brut) {
+  const livres = [...(brut?.testament?.OT?.books || []), ...(brut?.testament?.NT?.books || [])];
+  const out = [];
+  for (const b of livres) {
+    for (const c of b.chapters || []) {
+      for (const v of c.verses || []) {
+        const texte = String(v.text || "").replace(/\s+/g, " ").trim();
+        if (texte) out.push({ livre: b.book_id, nomLivre: b.book_name, chapitre: Number(c.chapter), verset: Number(v.verse), texte, plie: ` ${plier(texte).replace(/[:.,-]/g, " ")} ` });
+      }
+    }
+  }
+  return out;
+}
+
+/** Versets d'une référence (chapitre entier si pas de verset). */
+export function versetsDeReference(index, ref) {
+  if (!ref) return [];
+  return index.filter((v) => v.livre === ref.livre && v.chapitre === ref.chapitre && (ref.debut == null || (v.verset >= ref.debut && v.verset <= (ref.fin || ref.debut))));
+}
+
+/**
+ * Versets qui répondent le mieux aux mots-clés : chaque mot compte selon sa rareté (un mot rare pèse plus
+ * qu'un mot courant) ; à score égal, le verset le plus court d'abord. Renvoie { versets, total }.
+ */
+export function chercherVersets(index, mots, max = 5, sonore = false) {
+  const termes = mots.map(sonore ? cleSonore : racine).filter((r) => r.length >= 3);
+  if (!termes.length) return { versets: [], total: 0 };
+  const motifs = termes.map((r) => new RegExp(`\\s${r.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`));
+  const textes = sonore ? textesSonores(index) : null;
+  const freq = motifs.map(() => 0);
+  const touches = [];
+  for (let k = 0; k < index.length; k += 1) {
+    const v = index[k];
+    let vus = 0;
+    const hits = motifs.map((re, i) => {
+      const ok = re.test(textes ? textes[k] : v.plie);
+      if (ok) { freq[i] += 1; vus += 1; }
+      return ok;
+    });
+    if (vus) touches.push({ v, hits, vus });
+  }
+  const poids = freq.map((f) => Math.log(1 + index.length / (1 + f)));
+  const scores = touches.map((t) => ({ v: t.v, score: t.hits.reduce((s, h, i) => s + (h ? poids[i] : 0), 0), vus: t.vus }));
+  // Quand il y a plusieurs mots, on garde d'abord les versets qui les ont presque tous.
+  const meilleurVus = Math.max(0, ...scores.map((s) => s.vus));
+  const gardes = scores.filter((s) => s.vus >= Math.max(1, Math.min(meilleurVus, Math.ceil(termes.length * 0.6))));
+  gardes.sort((a, b) => b.score - a.score || a.v.texte.length - b.v.texte.length);
+  // Rien trouvé : on réessaie avec les clés sonores (autre orthographe d'un nom propre).
+  if (!gardes.length && !sonore) return chercherVersets(index, mots, max, true);
+  return { versets: gardes.slice(0, max).map((s) => s.v), total: gardes.length };
+}
+
+/** Réponse des responsables la plus proche de la question (même langue), ou null. */
+export function trouverNote(notes, question, langue = "fr") {
+  const q = new Set(motsCles(question, langue).map(racine));
+  const qp = plier(question);
+  if (!q.size && !qp) return null;
+  let meilleure = null;
+  for (const n of notes || []) {
+    if ((n.langue || "fr") !== langue) continue;
+    const formes = [n.question, ...String(n.variantes || "").split(/\n|;/)].map((x) => String(x || "").trim()).filter(Boolean);
+    let score = 0;
+    for (const f of formes) {
+      const fp = plier(f);
+      if (fp && (fp === qp || (fp.length >= 4 && qp.includes(fp)))) { score = Math.max(score, 1); continue; }
+      const m = motsCles(f, langue).map(racine);
+      if (!m.length) continue;
+      const communs = m.filter((x) => q.has(x)).length;
+      score = Math.max(score, communs / Math.max(m.length, q.size));
+    }
+    if (score >= 0.5 && (!meilleure || score > meilleure.score)) meilleure = { note: n, score };
+  }
+  return meilleure ? meilleure.note : null;
+}
+
+/** Références écrites par un responsable (« Genèse 14:18-20; Hébreux 7:1-3 ») → liste de références. */
+export function lireReferences(texte) {
+  return String(texte || "")
+    .split(/[;\n]/)
+    .map((x) => trouverReference(x))
+    .filter(Boolean);
+}
+
+export const TEXTES = {
+  fr: {
+    titre: "Assistant biblique", sousTitre: "Fonctionne sans connexion", placeholder: "Posez une question sur la Bible…",
+    eglise: "Réponse de l'Église Chay", versets: "Versets", dictionnaire: "Dictionnaire (Westphal)", passage: "Passage",
+    autres: (n) => `+ ${n} autre${n > 1 ? "s" : ""} verset${n > 1 ? "s" : ""}`, ouvrir: "Ouvrir dans la Bible", suite: "Lire la suite", moins: "Réduire",
+    aussi: "Vous pouvez aussi demander :", rien: "Je n'ai rien trouvé dans la Bible pour cette question. Essayez avec un autre mot, un nom ou une référence (ex. Jean 3:16).",
+    accueil: "Posez votre question : un nom, un mot, un thème ou une référence. Je cherche dans la Bible, le dictionnaire et les réponses de l'Église Chay.",
+    exemples: ["Qui est Melchisédek ?", "Que dit la Bible sur le pardon ?", "Jean 3:16", "Qu'est-ce que la grâce ?"],
+    surTheme: (x) => `Que dit la Bible sur « ${x} » ?`, motSens: (x) => `Que veut dire « ${x} » ?`, chargement: "Je cherche…",
+    note: "Réponses tirées de la Bible Louis Segond 1910, du dictionnaire Westphal et des réponses de l'Église Chay.",
+  },
+  en: {
+    titre: "Bible assistant", sousTitre: "Works offline", placeholder: "Ask a question about the Bible…",
+    eglise: "Answer from Chay Church", versets: "Verses", dictionnaire: "Dictionary", passage: "Passage",
+    autres: (n) => `+ ${n} more verse${n > 1 ? "s" : ""}`, ouvrir: "Open in the Bible", suite: "Read more", moins: "Show less",
+    aussi: "You can also ask:", rien: "I found nothing in the Bible for this question. Try another word, a name or a reference (e.g. John 3:16).",
+    accueil: "Ask your question: a name, a word, a topic or a reference. I search the Bible and Chay Church's answers.",
+    exemples: ["Who is Melchizedek?", "What does the Bible say about forgiveness?", "John 3:16", "What is grace?"],
+    surTheme: (x) => `What does the Bible say about “${x}”?`, motSens: (x) => `What does “${x}” mean?`, chargement: "Searching…",
+    note: "Answers taken from the King James Version (1769) and Chay Church's answers.",
+  },
+  es: {
+    titre: "Asistente bíblico", sousTitre: "Funciona sin conexión", placeholder: "Haz una pregunta sobre la Biblia…",
+    eglise: "Respuesta de la Iglesia Chay", versets: "Versículos", dictionnaire: "Diccionario", passage: "Pasaje",
+    autres: (n) => `+ ${n} versículo${n > 1 ? "s" : ""} más`, ouvrir: "Abrir en la Biblia", suite: "Leer más", moins: "Ver menos",
+    aussi: "También puedes preguntar:", rien: "No encontré nada en la Biblia para esta pregunta. Prueba con otra palabra, un nombre o una referencia (ej. Juan 3:16).",
+    accueil: "Haz tu pregunta: un nombre, una palabra, un tema o una referencia. Busco en la Biblia y en las respuestas de la Iglesia Chay.",
+    exemples: ["¿Quién es Melquisedec?", "¿Qué dice la Biblia sobre el perdón?", "Juan 3:16", "¿Qué es la gracia?"],
+    surTheme: (x) => `¿Qué dice la Biblia sobre «${x}»?`, motSens: (x) => `¿Qué significa «${x}»?`, chargement: "Buscando…",
+    note: "Respuestas tomadas de la Reina-Valera 1909 y de las respuestas de la Iglesia Chay.",
+  },
+};
+
+/** Langue probable d'une question (pour proposer de changer) : « fr », « en », « es » ou null. */
+export function devinerLangue(question) {
+  const mots = plier(question).split(" ");
+  const compte = Object.fromEntries(LANGUES_ASSISTANT.map((l) => [l, mots.filter((m) => VIDES[l].has(m)).length]));
+  const [l, n] = Object.entries(compte).sort((a, b) => b[1] - a[1])[0];
+  const second = Object.values(compte).sort((a, b) => b - a)[1];
+  return n >= 2 && n > second ? l : null;
+}
+
+/**
+ * Réponse complète (sans le dictionnaire, ajouté par l'écran) :
+ * { reference, passage, note, versetsNote, versets, total, mots, suggestions }.
+ */
+export function repondre({ question, langue = "fr", index = [], notes = [] }) {
+  const t = TEXTES[langue] || TEXTES.fr;
+  const reference = trouverReference(question);
+  const passage = reference ? versetsDeReference(index, reference).slice(0, 30) : [];
+  const note = trouverNote(notes, question, langue);
+  const versetsNote = note ? lireReferences(note.versets).flatMap((r) => versetsDeReference(index, r)).slice(0, 6) : [];
+  const mots = motsCles(question, langue).filter((m) => !reference || !LISTE_NOMS.some(([n]) => n === m));
+  const { versets, total } = reference && passage.length ? { versets: [], total: 0 } : chercherVersets(index, mots);
+  const dejaVus = new Set(versetsNote.map((v) => `${v.livre}${v.chapitre}:${v.verset}`));
+  const autres = versets.filter((v) => !dejaVus.has(`${v.livre}${v.chapitre}:${v.verset}`));
+  const suggestions = [];
+  const premier = autres[0] || versetsNote[0] || passage[0];
+  if (premier && !reference) suggestions.push(`${premier.nomLivre} ${premier.chapitre}`);
+  // Mots tels qu'écrits dans la question (avec accents) pour les suggestions.
+  const ecrits = new Map(String(question || "").split(/[^\p{L}\p{N}]+/u).filter(Boolean).map((w) => [plier(w), w]));
+  if (mots[0]) suggestions.push(t.motSens(ecrits.get(mots[0]) || mots[0]));
+  if (mots[1]) suggestions.push(t.surTheme(ecrits.get(mots[1]) || mots[1]));
+  return { reference, passage, note, versetsNote, versets: autres, total: Math.max(0, total - (versets.length - autres.length)), mots, suggestions: suggestions.slice(0, 3) };
+}

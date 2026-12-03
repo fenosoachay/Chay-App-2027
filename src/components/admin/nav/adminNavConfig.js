@@ -63,6 +63,7 @@ export const ADMIN_NAV = [
                 items: [
                   { key: "Verset", mots: "verset preche", label: "Versets", icon: BookOpen, path: "/admin/verset" },
                   { key: "bible_sync", mots: "verset passage bible", label: "Recherche Bible", icon: Search, path: "/admin/bible-search" },
+                  { key: "AssistantNote", mots: "assistant biblique question reponse ia", label: "Assistant biblique", icon: Sparkles, path: "/admin/assistant" },
                 ],
               },
               { key: "Playlist", mots: "liste sous-playlist", label: "Playlists", icon: Library, path: "/admin/playlists" },

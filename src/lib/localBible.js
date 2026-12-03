@@ -26,6 +26,9 @@ import { getCachedJson, setCachedJson } from "./offlineCache.js";
 export const LOCAL_BIBLES = {
   fr: { file: "lsg1910_fr_CORRIGE.json", label: "Louis Segond 1910 (LSG)" },
   mg: { file: "malagasy_complete.json", label: "Baiboly Malagasy 1865" },
+  // 1.4.11 : pour l'assistant biblique (anglais, espagnol), domaine public.
+  en: { file: "kjv_en.json", label: "King James Version (1769)" },
+  es: { file: "rv1909_es.json", label: "Reina-Valera 1909" },
 };
 
 const FETCH_CACHE_KEY = "bible-local-json-v2"; // versionné : invalide tout au rechargement

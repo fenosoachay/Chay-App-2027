@@ -212,6 +212,22 @@ const SECTION_LIENS_ACCUEIL = {
 };
 
 export const SECTIONS = [
+  // 1.4.11 : réponses de l'assistant biblique (collection AssistantNote, pocketbase/scripts/migrer-1-4-11.mjs).
+  {
+    key: "AssistantNote",
+    label: "Assistant biblique",
+    icon: HelpCircle,
+    sort: "order",
+    listColumns: ["question", "langue"],
+    detailField: "reponse",
+    fields: [
+      { name: "question", label: "Question", type: "text", required: true },
+      { name: "variantes", label: "Autres façons de la poser (facultatif)", type: "textarea", help: "Une par ligne, ex. « roi de Salem », « Melchizedek »." },
+      { name: "langue", label: "Langue", type: "select", required: true, options: [{ value: "fr", label: "Français" }, { value: "en", label: "Anglais" }, { value: "es", label: "Espagnol" }] },
+      { name: "reponse", label: "Réponse", type: "textarea", required: true },
+      { name: "versets", label: "Versets liés (facultatif)", type: "text", help: "Séparés par « ; », ex. Genèse 14:18-20; Hébreux 7:1-3" },
+    ],
+  },
   {
     key: "Devotional",
     label: "Verset du jour",
