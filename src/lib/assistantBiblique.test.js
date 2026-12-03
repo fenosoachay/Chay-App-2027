@@ -80,3 +80,27 @@ test("autre orthographe d'un nom propre : clés sonores", async () => {
   for (const x of ["Melchisédek", "Melchisédec", "Melchizedek", "Melquisedec", "Melchîsedec"]) assert.equal(cleSonore(x), "melkisedek", x);
   assert.ok(chercherVersets(ES, ["melquisedec"]).total > 0);
 });
+
+test("rédaction : phrases, citations et sources numérotées, dans la langue choisie", async () => {
+  const { rediger } = await import("./assistantBiblique.js");
+  const notes = [{ question: "Qui est Melchisédek ?", langue: "fr", reponse: "Le roi de Salem.", versets: "Genèse 14:18-20" }];
+  const r = repondre({ question: "Qui est Melchisédek ?", langue: "fr", index: FR, notes });
+  const w = rediger(r, { mot: "Melchisédec", contenu: "Roi de Salem. Prêtre du Dieu Très-Haut." });
+  const texte = w.paragraphes.flat().map((m) => (typeof m === "string" ? m : m.citation ? `«${m.citation}»` : `[${m.source}]`)).join("");
+  assert.match(texte, /Église Chay/);
+  assert.match(texte, /Genèse 14:18/);
+  assert.match(texte, /apparaît dans \d+ versets/);
+  assert.match(texte, /Westphal/);
+  assert.deepEqual(w.sources.map((s) => s.n), w.sources.map((_, i) => i + 1));
+  assert.ok(w.sources.some((s) => s.type === "eglise") && w.sources.some((s) => s.type === "dico") && w.sources.some((s) => s.verset));
+  const en = rediger(repondre({ question: "Who is Moses?", langue: "en", index: EN }));
+  assert.match(en.paragraphes.flat().filter((m) => typeof m === "string").join(""), /appears in \d+ verses/);
+  assert.match(en.sources[0].libelle, /Exodus 2:10 \(KJV\)/);
+  const rien = rediger(repondre({ question: "xyzzy blabla", langue: "es", index: ES }));
+  assert.match(rien.paragraphes[0][0], /No encontré/);
+});
+
+test("« amor » ne trouve pas « Amorrhéen » ; « Moses » ne trouve pas « most »", () => {
+  assert.ok(chercherVersets(ES, ["amor"]).versets.every((v) => !/Amorrheo/i.test(v.texte)));
+  assert.equal(chercherVersets(EN, ["moses"]).premiere.livre, "EXO");
+});

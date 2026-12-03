@@ -37,7 +37,8 @@ export function motsCles(question, langue = "fr") {
 /** Racine simple (pluriels et terminaisons courantes) pour rapprocher « apôtres » et « apôtre ». */
 export function racine(m) {
   if (m.length <= 4) return m;
-  return m.replace(/(ements|ement|ations|ation|ences|ence|ies|es|s|x)$/, "") || m;
+  const r = m.replace(/(ements|ement|ations|ation|ences|ence|ies|es|s|x)$/, "");
+  return r.length >= 4 ? r : m; // « moses » reste « moses » (sinon « mos » trouverait « most »)
 }
 
 // Noms de livres reconnus dans les trois langues (+ ceux du fichier biblique chargé).
@@ -135,7 +136,8 @@ export function versetsDeReference(index, ref) {
 export function chercherVersets(index, mots, max = 5, sonore = false) {
   const termes = mots.map(sonore ? cleSonore : racine).filter((r) => r.length >= 3);
   if (!termes.length) return { versets: [], total: 0 };
-  const motifs = termes.map((r) => new RegExp(`\\s${r.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`));
+  // Le mot entier, ou avec une terminaison courte (pardon, pardonne, pardonnés) : « amor » ne trouve pas « Amorrhéen ».
+  const motifs = termes.map((r) => new RegExp(`\\s${r.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[a-z]{0,3}\\s`));
   const textes = sonore ? textesSonores(index) : null;
   const freq = motifs.map(() => 0);
   const touches = [];
@@ -154,10 +156,19 @@ export function chercherVersets(index, mots, max = 5, sonore = false) {
   // Quand il y a plusieurs mots, on garde d'abord les versets qui les ont presque tous.
   const meilleurVus = Math.max(0, ...scores.map((s) => s.vus));
   const gardes = scores.filter((s) => s.vus >= Math.max(1, Math.min(meilleurVus, Math.ceil(termes.length * 0.6))));
+  // Avant le tri (ordre de la Bible) : première mention et répartition par livre, pour la rédaction.
+  const premiere = gardes[0]?.v || null;
+  const compte = new Map();
+  for (const g of gardes) {
+    const c = compte.get(g.v.livre) || { livre: g.v.livre, nomLivre: g.v.nomLivre, n: 0 };
+    c.n += 1;
+    compte.set(g.v.livre, c);
+  }
+  const parLivre = [...compte.values()].sort((a, b) => b.n - a.n);
   gardes.sort((a, b) => b.score - a.score || a.v.texte.length - b.v.texte.length);
   // Rien trouvé : on réessaie avec les clés sonores (autre orthographe d'un nom propre).
   if (!gardes.length && !sonore) return chercherVersets(index, mots, max, true);
-  return { versets: gardes.slice(0, max).map((s) => s.v), total: gardes.length };
+  return { versets: gardes.slice(0, max).map((s) => s.v), total: gardes.length, premiere, parLivre };
 }
 
 /** Réponse des responsables la plus proche de la question (même langue), ou null. */
@@ -244,7 +255,7 @@ export function repondre({ question, langue = "fr", index = [], notes = [] }) {
   const note = trouverNote(notes, question, langue);
   const versetsNote = note ? lireReferences(note.versets).flatMap((r) => versetsDeReference(index, r)).slice(0, 6) : [];
   const mots = motsCles(question, langue).filter((m) => !reference || !LISTE_NOMS.some(([n]) => n === m));
-  const { versets, total } = reference && passage.length ? { versets: [], total: 0 } : chercherVersets(index, mots);
+  const { versets, total, premiere = null, parLivre = [] } = reference && passage.length ? { versets: [], total: 0 } : chercherVersets(index, mots);
   const dejaVus = new Set(versetsNote.map((v) => `${v.livre}${v.chapitre}:${v.verset}`));
   const autres = versets.filter((v) => !dejaVus.has(`${v.livre}${v.chapitre}:${v.verset}`));
   const suggestions = [];
@@ -254,5 +265,168 @@ export function repondre({ question, langue = "fr", index = [], notes = [] }) {
   const ecrits = new Map(String(question || "").split(/[^\p{L}\p{N}]+/u).filter(Boolean).map((w) => [plier(w), w]));
   if (mots[0]) suggestions.push(t.motSens(ecrits.get(mots[0]) || mots[0]));
   if (mots[1]) suggestions.push(t.surTheme(ecrits.get(mots[1]) || mots[1]));
-  return { reference, passage, note, versetsNote, versets: autres, total: Math.max(0, total - (versets.length - autres.length)), mots, suggestions: suggestions.slice(0, 3) };
+  return { question, langue, reference, passage, note, versetsNote, versets: autres, total, premiere, parLivre, mots, ecrits, suggestions: suggestions.slice(0, 3) };
+}
+
+// ── Rédaction (1.4.11) ─────────────────────────────────────────────────────────────────────────────────
+// L'assistant écrit sa réponse avec ses propres phrases, à partir de ce qu'il a trouvé, et numérote ses
+// sources [1], [2]… (versets, dictionnaire, réponse de l'Église). Rien n'est inventé : chaque phrase repose
+// sur un verset cité, une définition ou une réponse des responsables.
+
+/** Citation raccourcie d'un verset (coupée à un mot, avec « … »). */
+export function citer(texte, max = 170) {
+  const t = String(texte || "").replace(/\s+/g, " ").trim().replace(/^[-–\s]+/, "");
+  if (t.length <= max) return t.replace(/[,;:]\s*$/, "");
+  const coupe = t.slice(0, max);
+  return `${coupe.slice(0, Math.max(coupe.lastIndexOf(" "), max - 25)).replace(/[,;:.\s]+$/, "")}…`;
+}
+
+/** Une ou deux premières phrases d'une définition du dictionnaire. */
+export function resumerDefinition(contenu, max = 220) {
+  // Le texte du dictionnaire a parfois des mots collés (« deSalem ») et des renvois coupés (« 20). ») : on les répare.
+  const t = String(contenu || "")
+    .replace(/\s+/g, " ")
+    .replace(/([a-zà-ÿ])([A-ZÀ-Ý])/g, "$1 $2")
+    .replace(/\.?\s*\b\d+\)\s*\./g, ".")
+    .replace(/\(\s*\)/g, "")
+    .trim();
+  if (t.length <= max) return t;
+  const phrases = t.match(/[^.!?]+[.!?]+(\s|$)/g) || [t];
+  let out = "";
+  for (const ph of phrases) {
+    if ((out + ph).length > max && out) break;
+    out += ph;
+  }
+  return out.length > max ? citer(out, max) : out.trim();
+}
+
+const choisir = (graine, liste) => liste[Math.abs([...String(graine)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7)) % liste.length];
+const refDe = (v) => `${v.nomLivre} ${v.chapitre}:${v.verset}`;
+
+const PHRASES = {
+  fr: {
+    eglise: (g) => choisir(g, ["Selon l'Église Chay, ", "Voici ce qu'enseigne l'Église Chay : ", "D'après les responsables de l'Église Chay, "]),
+    confirme: (g) => choisir(g, ["La Bible le dit en", "On le lit en", "C'est ce que rapporte"]),
+    passageUn: (r) => `Voici ce que dit ${r} :`,
+    passagePlus: (r, n) => `Voici ${r} (${n} versets). Il commence ainsi :`,
+    contexte: (livre, ch) => `Ce passage est tiré de ${livre}, chapitre ${ch}.`,
+    compte: (mot, n, livres) => `« ${mot} » apparaît dans ${n} verset${n > 1 ? "s" : ""} de la Bible${livres ? `, surtout dans ${livres}` : ""}.`,
+    theme: (mot, n, livres) => `La Bible parle de « ${mot} » dans ${n} verset${n > 1 ? "s" : ""}${livres ? `, en particulier dans ${livres}` : ""}.`,
+    premiere: (r) => `La première mention se trouve en ${r} :`,
+    exemple: (g, r) => choisir(g, [`Par exemple, en ${r} :`, `On lit ainsi en ${r} :`, `Ainsi, ${r} dit :`]),
+    ajoute: (r) => choisir(r, [`${r} ajoute :`, `Plus loin, ${r} précise :`, `Et en ${r} :`]),
+    dico: (mot) => `Le dictionnaire biblique de Westphal ${choisir(mot, ["le présente ainsi", "en donne cette définition", "l'explique ainsi"])} :`,
+    et: " et ",
+    rien: "Je n'ai rien trouvé dans la Bible sur cette question. Essayez avec un autre mot, un nom ou une référence (par exemple Jean 3:16).",
+    srcDico: (mot) => `Dictionnaire biblique Westphal, « ${mot} »`,
+    srcEglise: "Réponse de l'Église Chay",
+    version: "LSG",
+  },
+  en: {
+    eglise: (g) => choisir(g, ["According to Chay Church, ", "Chay Church teaches that ", "Chay Church's leaders explain: "]),
+    confirme: (g) => choisir(g, ["The Bible says so in", "We read it in", "This is what is recorded in"]),
+    passageUn: (r) => `Here is what ${r} says:`,
+    passagePlus: (r, n) => `Here is ${r} (${n} verses). It begins:`,
+    contexte: (livre, ch) => `This passage is taken from ${livre}, chapter ${ch}.`,
+    compte: (mot, n, livres) => `“${mot}” appears in ${n} verse${n > 1 ? "s" : ""} of the Bible${livres ? `, mostly in ${livres}` : ""}.`,
+    theme: (mot, n, livres) => `The Bible speaks about “${mot}” in ${n} verse${n > 1 ? "s" : ""}${livres ? `, especially in ${livres}` : ""}.`,
+    premiere: (r) => `It is first mentioned in ${r}:`,
+    exemple: (g, r) => `${choisir(g, ["For example,", "For instance,", "Notably,"])} ${r} says:`,
+    ajoute: (r) => choisir(r, [`${r} adds:`, `Later, ${r} says:`, `And in ${r}:`]),
+    dico: () => "A Bible dictionary explains:",
+    et: " and ",
+    rien: "I found nothing in the Bible for this question. Try another word, a name or a reference (e.g. John 3:16).",
+    srcDico: (mot) => `Westphal Bible dictionary, “${mot}”`,
+    srcEglise: "Answer from Chay Church",
+    version: "KJV",
+  },
+  es: {
+    eglise: (g) => choisir(g, ["Según la Iglesia Chay, ", "La Iglesia Chay enseña que ", "Los responsables de la Iglesia Chay explican: "]),
+    confirme: (g) => choisir(g, ["La Biblia lo dice en", "Lo leemos en", "Así lo relata"]),
+    passageUn: (r) => `Esto es lo que dice ${r}:`,
+    passagePlus: (r, n) => `Aquí está ${r} (${n} versículos). Comienza así:`,
+    contexte: (livre, ch) => `Este pasaje está tomado de ${livre}, capítulo ${ch}.`,
+    compte: (mot, n, livres) => `«${mot}» aparece en ${n} versículo${n > 1 ? "s" : ""} de la Biblia${livres ? `, sobre todo en ${livres}` : ""}.`,
+    theme: (mot, n, livres) => `La Biblia habla de «${mot}» en ${n} versículo${n > 1 ? "s" : ""}${livres ? `, en particular en ${livres}` : ""}.`,
+    premiere: (r) => `La primera mención está en ${r}:`,
+    exemple: (g, r) => `${choisir(g, ["Por ejemplo,", "Así,", "Entre otros,"])} ${r} dice:`,
+    ajoute: (r) => choisir(r, [`${r} añade:`, `Más adelante, ${r} dice:`, `Y en ${r}:`]),
+    dico: () => "Un diccionario bíblico explica:",
+    et: " y ",
+    rien: "No encontré nada en la Biblia para esta pregunta. Prueba con otra palabra, un nombre o una referencia (ej. Juan 3:16).",
+    srcDico: (mot) => `Diccionario bíblico Westphal, «${mot}»`,
+    srcEglise: "Respuesta de la Iglesia Chay",
+    version: "RV1909",
+  },
+};
+
+/** Liste lisible : « Hébreux, Genèse et Psaumes ». */
+function enumerer(noms, et) {
+  if (noms.length <= 1) return noms.join("");
+  return `${noms.slice(0, -1).join(", ")}${et}${noms[noms.length - 1]}`;
+}
+
+/**
+ * Rédige la réponse. `r` = résultat de repondre(), `definition` = { mot, titre, contenu } ou null.
+ * Renvoie { paragraphes: [[morceau]], sources: [{ n, type: "verset"|"dico"|"eglise", libelle, verset? }] }
+ * où un morceau est un texte, une citation { citation } ou un renvoi { source: n }.
+ */
+export function rediger(r, definition = null) {
+  const L = PHRASES[r.langue] || PHRASES.fr;
+  const g = r.question || "";
+  const sources = [];
+  const source = (type, libelle, verset) => {
+    const deja = sources.find((x) => x.libelle === libelle);
+    if (deja) return deja.n;
+    sources.push({ n: sources.length + 1, type, libelle, verset });
+    return sources.length;
+  };
+  const srcVerset = (v) => source("verset", `${refDe(v)} (${L.version})`, v);
+  const paragraphes = [];
+
+  // 1. Réponse des responsables, appuyée par ses versets.
+  if (r.note) {
+    const n = source("eglise", L.srcEglise);
+    const p = [L.eglise(g) + String(r.note.reponse || "").trim(), { source: n }];
+    const v = r.versetsNote[0];
+    if (v) p.push(` ${L.confirme(g)} ${refDe(v)}${r.langue === "fr" ? " :" : ":"} `, { citation: citer(v.texte) }, { source: srcVerset(v) });
+    paragraphes.push(p);
+  }
+
+  // 2. Une référence : le passage, avec son contexte.
+  if (r.passage.length) {
+    const v0 = r.passage[0];
+    const ref = r.passage.length === 1 ? refDe(v0) : `${v0.nomLivre} ${v0.chapitre}:${v0.verset}-${r.passage[r.passage.length - 1].verset}`;
+    paragraphes.push([
+      r.passage.length === 1 ? L.passageUn(ref) : L.passagePlus(ref, r.passage.length), " ",
+      { citation: citer(r.passage.map((v) => v.texte).join(" "), 420) }, { source: srcVerset(v0) },
+    ]);
+    paragraphes.push([L.contexte(v0.nomLivre, v0.chapitre)]);
+  }
+
+  // 3. Un mot, un nom ou un thème : ce que dit la Bible, puis le dictionnaire.
+  if (!r.passage.length && r.total > 0 && r.mots.length) {
+    const mot = r.ecrits?.get?.(r.mots[0]) || r.mots[0];
+    const livres = enumerer(r.parLivre.slice(0, 3).map((b) => b.nomLivre), L.et);
+    const nomPropre = /^\p{Lu}/u.test(mot) || r.parLivre.length <= 4;
+    const p = [nomPropre ? L.compte(mot, r.total, livres) : L.theme(mot, r.total, livres)];
+    const deja = new Set(r.versetsNote.map((v) => refDe(v)));
+    const choisis = [];
+    if (nomPropre && r.premiere && !deja.has(refDe(r.premiere))) choisis.push(["premiere", r.premiere]);
+    for (const v of r.versets) {
+      if (choisis.length >= 2) break;
+      if (!choisis.some(([, x]) => refDe(x) === refDe(v)) && !deja.has(refDe(v))) choisis.push(["autre", v]);
+    }
+    choisis.forEach(([genre, v], i) => {
+      const intro = genre === "premiere" ? L.premiere(refDe(v)) : i === 0 ? L.exemple(g, refDe(v)) : L.ajoute(refDe(v));
+      p.push(" ", intro, " ", { citation: citer(v.texte) }, { source: srcVerset(v) });
+    });
+    paragraphes.push(p);
+  }
+  if (definition && !r.passage.length) {
+    paragraphes.push([L.dico(definition.mot), " ", resumerDefinition(definition.contenu), { source: source("dico", L.srcDico(definition.mot)) }]);
+  }
+
+  if (!paragraphes.length) paragraphes.push([L.rien]);
+  return { paragraphes, sources };
 }

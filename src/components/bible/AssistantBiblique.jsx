@@ -3,7 +3,7 @@ import { ArrowUp, BookMarked, BookOpen, ChevronRight, Loader2, Sparkles, Star } 
 import { base44 } from "@/api/base44Client";
 import { loadLocalBibleRaw } from "@/lib/localBible";
 import { openDictionary, searchWords, getDefinitions, fold } from "@/lib/dictionaryDb";
-import { indexerBible, repondre, devinerLangue, LANGUES_ASSISTANT, TEXTES, racine, cleSonore } from "@/lib/assistantBiblique";
+import { indexerBible, repondre, rediger, devinerLangue, LANGUES_ASSISTANT, TEXTES, racine, cleSonore } from "@/lib/assistantBiblique";
 import { BarreNuit, CadreNuit, LISERE, OR, OR_PALE, TitreNuit } from "@/components/bible/NuitDoree";
 
 // 1.4.11 : assistant biblique hors connexion, gratuit, sans compte (Bible › Assistant biblique).
@@ -58,16 +58,9 @@ async function definitionPour(mots) {
   return null;
 }
 
-function Carte({ icone: Icone, titre, children }) {
-  return (
-    <section className="rounded-[18px] border bg-[#16110a]/90 p-3.5" style={{ borderColor: LISERE }}>
-      <h3 className="mb-2 flex items-center gap-1.5 text-[10.5px] font-black uppercase tracking-[0.14em]" style={{ color: OR }}>
-        <Icone className="h-3.5 w-3.5" aria-hidden="true" /> {titre}
-      </h3>
-      {children}
-    </section>
-  );
-}
+const GUILLEMETS = { fr: ["« ", " »"], en: ["“", "”"], es: ["«", "»"] };
+const VOIR_VERSETS = { fr: (n) => `Voir les versets trouvés (${n})`, en: (n) => `See the verses found (${n})`, es: (n) => `Ver los versículos encontrados (${n})` };
+const SOURCES = { fr: "Sources", en: "Sources", es: "Fuentes" };
 
 function Verset({ v }) {
   return (
@@ -80,65 +73,93 @@ function Verset({ v }) {
   );
 }
 
+// 1.4.11 : la réponse est rédigée (rediger) : des phrases, des citations en italique et des renvois [1] vers
+// les sources listées dessous (versets : touchez pour ouvrir la Bible).
 function Reponse({ r, t, onOuvrir, onDemander }) {
   const [tous, setTous] = useState(false);
-  const [defOuverte, setDefOuverte] = useState(false);
-  const rien = !r.note && !r.passage.length && !r.versets.length && !r.definition;
-  const visibles = tous ? r.versets : r.versets.slice(0, 2);
-  const premier = r.passage[0] || r.versetsNote[0] || r.versets[0];
+  const { paragraphes, sources } = useMemo(() => rediger(r, r.definition), [r]);
+  const [o, f] = GUILLEMETS[r.langue] || GUILLEMETS.fr;
+  const ouvrirSource = (n) => {
+    const src = sources.find((x) => x.n === n);
+    if (src?.verset) onOuvrir(src.verset);
+    else document.getElementById(`src-${r.question}-${n}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+  };
   return (
     <div className="space-y-2.5">
-      {rien && <p className="rounded-[18px] border bg-[#16110a]/90 p-3.5 text-sm text-[#f2e6cf]" style={{ borderColor: LISERE }}>{t.rien}</p>}
-      {r.note && (
-        <Carte icone={Star} titre={t.eglise}>
-          <p className="whitespace-pre-line text-[14px] leading-relaxed text-[#f2e6cf]">{r.note.reponse}</p>
-          {r.versetsNote.length > 0 && <div className="mt-2">{r.versetsNote.map((v) => <Verset key={`n${v.livre}${v.chapitre}:${v.verset}`} v={v} />)}</div>}
-        </Carte>
-      )}
-      {r.passage.length > 0 && (
-        <Carte icone={BookOpen} titre={t.passage}>
-          {r.passage.map((v) => <Verset key={`p${v.verset}`} v={v} />)}
-        </Carte>
-      )}
-      {r.versets.length > 0 && (
-        <Carte icone={BookOpen} titre={t.versets}>
-          {visibles.map((v) => <Verset key={`${v.livre}${v.chapitre}:${v.verset}`} v={v} />)}
-          <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-extrabold" style={{ color: OR }}>
-            {!tous && r.versets.length > 2 && (
-              <button type="button" onClick={() => setTous(true)} className="hover:underline">{t.autres(r.versets.length - 2)}</button>
-            )}
-            {tous && r.total > r.versets.length && <span className="text-white/55">{t.autres(r.total - r.versets.length)}</span>}
-          </div>
-        </Carte>
-      )}
-      {r.definition && (
-        <Carte icone={BookMarked} titre={t.dictionnaire}>
-          <p className={`text-[14px] leading-relaxed text-[#f2e6cf] ${defOuverte ? "" : "line-clamp-4"}`}>
-            <strong className="font-extrabold">{r.definition.titre} : </strong>
-            {r.definition.contenu}
-          </p>
-          <button type="button" onClick={() => setDefOuverte((x) => !x)} className="mt-1 text-xs font-extrabold hover:underline" style={{ color: OR }}>
-            {defOuverte ? t.moins : t.suite}
+      <div className="flex gap-2.5">
+        <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#e9c37a] to-[#c8923a] text-[#2a1a05]">
+          <Sparkles className="h-4 w-4" aria-hidden="true" />
+        </span>
+        <div className="min-w-0 flex-1 space-y-2.5 rounded-[18px] rounded-tl-[4px] border bg-[#16110a]/95 p-3.5 text-[14.5px] leading-relaxed text-[#f2e6cf]" style={{ borderColor: LISERE }}>
+          {paragraphes.map((p, i) => (
+            <p key={i}>
+              {p.map((m, j) =>
+                typeof m === "string" ? (
+                  <React.Fragment key={j}>{m}</React.Fragment>
+                ) : m.citation ? (
+                  <q key={j} className="font-serif italic text-[#fff3d6] [quotes:none]">{o}{m.citation}{f}</q>
+                ) : (
+                  <button
+                    key={j}
+                    type="button"
+                    onClick={() => ouvrirSource(m.source)}
+                    aria-label={`Source ${m.source}`}
+                    className="relative -top-1.5 mx-0.5 rounded px-0.5 text-[10.5px] font-black"
+                    style={{ color: OR }}
+                  >
+                    [{m.source}]
+                  </button>
+                ),
+              )}
+            </p>
+          ))}
+          {sources.length > 0 && (
+            <div className="border-t pt-2.5" style={{ borderColor: LISERE }}>
+              <p className="mb-1.5 text-[10.5px] font-black uppercase tracking-[0.14em]" style={{ color: OR }}>{SOURCES[r.langue] || SOURCES.fr}</p>
+              <ol className="space-y-1">
+                {sources.map((src) => (
+                  <li key={src.n} id={`src-${r.question}-${src.n}`} className="flex items-start gap-2 text-[12.5px]">
+                    <span className="shrink-0 font-black" style={{ color: OR }}>[{src.n}]</span>
+                    {src.verset ? (
+                      <button type="button" onClick={() => onOuvrir(src.verset)} className="flex items-center gap-1 text-left font-bold text-[#f5e9d2] underline decoration-[#d6aa5a]/60 underline-offset-2">
+                        <BookOpen className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> {src.libelle}
+                      </button>
+                    ) : (
+                      <span className="flex items-center gap-1 font-bold text-[#f5e9d2]">
+                        {src.type === "dico" ? <BookMarked className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : <Star className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+                        {src.libelle}
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {r.versets.length > 2 && (
+        <div className="pl-10">
+          <button type="button" onClick={() => setTous((x) => !x)} className="flex items-center gap-1 text-xs font-extrabold text-[#8a5d0e] dark:text-[#FFD66E]">
+            <ChevronRight className={`h-3.5 w-3.5 transition ${tous ? "rotate-90" : ""}`} aria-hidden="true" />
+            {(VOIR_VERSETS[r.langue] || VOIR_VERSETS.fr)(r.total)}
           </button>
-        </Carte>
+          {tous && (
+            <div className="mt-2 rounded-[18px] border bg-[#16110a]/90 p-3.5" style={{ borderColor: LISERE }}>
+              {r.versets.map((v) => <Verset key={`${v.livre}${v.chapitre}:${v.verset}`} v={v} />)}
+              {r.total > r.versets.length && <p className="mt-2 text-xs font-extrabold" style={{ color: OR }}>{t.autres(r.total - r.versets.length)}</p>}
+            </div>
+          )}
+        </div>
       )}
-      {premier && (
-        <button
-          type="button"
-          onClick={() => onOuvrir(premier)}
-          className="flex w-full items-center justify-between rounded-full border border-[#d6aa5a]/60 bg-card px-4 py-2.5 text-sm font-extrabold text-[#8a5d0e] dark:bg-transparent dark:text-[#FFD66E]"
-        >
-          {t.ouvrir} · {premier.nomLivre} {premier.chapitre}:{premier.verset}
-          <ChevronRight className="h-4 w-4" aria-hidden="true" />
-        </button>
-      )}
+
       {r.suggestions.length > 0 && (
-        <div>
-          <p className="mb-1.5 mt-1 text-center text-[11.5px] text-foreground/60 dark:text-[#f5e9d2]/60">{t.aussi}</p>
-          <div className="flex flex-wrap justify-center gap-1.5">
-            {r.suggestions.map((s) => (
-              <button key={s} type="button" onClick={() => onDemander(s)} className="rounded-full border border-[#d6aa5a]/50 bg-card px-3 py-1.5 text-xs font-bold text-foreground dark:bg-white/5 dark:text-[#f5e9d2]">
-                {s}
+        <div className="pl-10">
+          <p className="mb-1.5 mt-1 text-[11.5px] text-foreground/60 dark:text-[#f5e9d2]/60">{t.aussi}</p>
+          <div className="flex flex-wrap gap-1.5">
+            {r.suggestions.map((x) => (
+              <button key={x} type="button" onClick={() => onDemander(x)} className="rounded-full border border-[#d6aa5a]/50 bg-card px-3 py-1.5 text-xs font-bold text-foreground dark:bg-white/5 dark:text-[#f5e9d2]">
+                {x}
               </button>
             ))}
           </div>
@@ -188,7 +209,7 @@ export default function AssistantBiblique({ onBack, onOpenVerse }) {
     try {
       const index = await indexDe(l);
       const r = repondre({ question, langue: l, index, notes });
-      if (l === "fr" && !r.passage.length) r.definition = await definitionPour(r.mots).catch(() => null);
+      r.definition = l === "fr" && !r.passage.length ? await definitionPour(r.mots).catch(() => null) : null;
       setFil((f) => f.map((x) => (x.id === id ? { ...x, r } : x)));
     } catch {
       setFil((f) => f.map((x) => (x.id === id ? { ...x, erreur: true } : x)));
