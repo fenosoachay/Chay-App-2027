@@ -33,6 +33,7 @@ import DessinsIntegres from "@/components/admin/DessinsIntegres";
 import VersetDuJourSection from "@/components/home/VersetDuJourSection";
 import ProchaineReunionSection from "@/components/home/ProchaineReunionSection";
 import { SECTIONS } from "@/components/admin/adminSections";
+import AdminAssistant from "@/components/admin/AdminAssistant";
 import { findNav } from "@/components/admin/nav/adminNavConfig";
 
 // Contenu principal : choisit le panneau selon la page active.
@@ -95,6 +96,19 @@ export default function AdminContent({ active, onNavigate, onDonationsChange }) 
   }
 
   const section = SECTIONS.find((s) => s.key === active);
+  // 1.4.11 : assistant biblique (fiches, questions sans réponse, avis, réglages).
+  if (active === "AssistantNote" && section) {
+    const Icone = section.icon;
+    return (
+      <section className="rounded-[2rem] border border-border bg-background/40 p-5 md:p-6">
+        <div className="flex items-center gap-2 mb-4">
+          <Icone className="h-5 w-5 text-primary" />
+          <h2 className="font-display font-extrabold text-xl">{section.label}</h2>
+        </div>
+        <AdminAssistant section={section} />
+      </section>
+    );
+  }
   if (!section) {
     // « Inviter un admin » ouvre la fenêtre d'invitation (géré par la page) ;
     // toute autre page sans contenu affiche un placeholder.

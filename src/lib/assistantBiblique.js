@@ -22,6 +22,13 @@ const MOTS_VIDES = {
   en: "a about after an and are as at be been but by can could did do does for from had has have he her his how i in is it its me my no not of on or our she so tell that the their them there they this to was we were what when where which who whom why will with would you your bible biblical mean means meaning say says said explain define definition",
   es: "a al como con cual cuando de del dice dijo donde el ella en es esta este fue ha hay la las le lo los me mi no nos o para pero por porque que quien quienes se ser si sin sobre su sus te tu un una y biblia biblico significa significado explica explicar definicion habla hablar cuantos cuanto cual cuales",
 };
+// Mots de consigne (« compare », « explique », « différence entre »…) : ce ne sont pas des sujets à chercher.
+const CONSIGNES = {
+  fr: "compare comparer comparaison comparez difference differences entre rapport lien liens relation explique expliquez expliquer explication resume resumer parle parlez dis donne donnez liste montre montrez cite citez verset versets passage passages trouve trouver cherche chercher enseigne enseignement enseignements",
+  en: "compare comparison contrast difference differences between relation relationship link explain summarize summary tell show give list cite verse verses passage passages find search teach teaches teaching",
+  es: "compara comparar comparacion diferencia diferencias entre relacion explica explicar explicacion resume resumir dime muestra muestrame da dame lista cita versiculo versiculos pasaje pasajes encuentra busca ensena ensenanza",
+};
+for (const l of Object.keys(MOTS_VIDES)) MOTS_VIDES[l] += ` ${CONSIGNES[l]}`;
 const VIDES = Object.fromEntries(Object.entries(MOTS_VIDES).map(([l, m]) => [l, new Set(m.split(" "))]));
 
 /** Mots importants d'une question (pliés, sans mots vides ni chiffres seuls). */
@@ -133,11 +140,14 @@ export function versetsDeReference(index, ref) {
  * Versets qui répondent le mieux aux mots-clés : chaque mot compte selon sa rareté (un mot rare pèse plus
  * qu'un mot courant) ; à score égal, le verset le plus court d'abord. Renvoie { versets, total }.
  */
+// Expressions où le mot n'a pas son sens habituel : « actions de grâces » (offrande de remerciement) ≠ la grâce.
+const EXPRESSIONS_A_ECARTER = { grace: /actions? de graces?/, graces: /actions? de graces?/ };
+
 export function chercherVersets(index, mots, max = 5, sonore = false) {
   const termes = mots.map(sonore ? cleSonore : racine).filter((r) => r.length >= 3);
   if (!termes.length) return { versets: [], total: 0 };
   // Le mot entier, ou avec une terminaison courte (pardon, pardonne, pardonnés) : « amor » ne trouve pas « Amorrhéen ».
-  const motifs = termes.map((r) => new RegExp(`\\s${r.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[a-z]{0,3}\\s`));
+  const motifs = termes.map((r) => motif(r));
   const textes = sonore ? textesSonores(index) : null;
   const freq = motifs.map(() => 0);
   const touches = [];
@@ -149,6 +159,7 @@ export function chercherVersets(index, mots, max = 5, sonore = false) {
       if (ok) { freq[i] += 1; vus += 1; }
       return ok;
     });
+    if (vus && termes.some((tm) => EXPRESSIONS_A_ECARTER[tm]?.test(v.plie)) && vus === 1) continue;
     if (vus) touches.push({ v, hits, vus });
   }
   const poids = freq.map((f) => Math.log(1 + index.length / (1 + f)));
@@ -169,6 +180,46 @@ export function chercherVersets(index, mots, max = 5, sonore = false) {
   // Rien trouvé : on réessaie avec les clés sonores (autre orthographe d'un nom propre).
   if (!gardes.length && !sonore) return chercherVersets(index, mots, max, true);
   return { versets: gardes.slice(0, max).map((s) => s.v), total: gardes.length, premiere, parLivre };
+}
+
+/**
+ * Motif d'un mot dans un texte plié : le mot, avec une terminaison courte (pardon → pardonnés). Mot court :
+ * seulement le pluriel ou le féminin (« loi » → « lois », pas « loin »).
+ */
+export function motif(r) {
+  const e = r.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`\\s${e}${r.length <= 4 ? "[sxe]{0,2}" : "[a-z]{0,3}"}\\s`);
+}
+
+const LIVRES_NT = new Set(["MAT", "MRK", "LUK", "JHN", "ACT", "ROM", "1CO", "2CO", "GAL", "EPH", "PHP", "COL", "1TH", "2TH", "1TI", "2TI", "TIT", "PHM", "HEB", "JAS", "1PE", "2PE", "1JN", "2JN", "3JN", "JUD", "REV"]);
+
+/**
+ * Verset le plus parlant pour un mot (comparaisons) : dans le livre qui en parle le plus — le Nouveau Testament
+ * d'abord s'il en parle assez (grâce, foi, loi : Romains…) —, un verset ni trop court ni trop long.
+ */
+export function exempleRepresentatif(index, mot) {
+  const r = racine(mot);
+  const re = motif(r);
+  const ecart = EXPRESSIONS_A_ECARTER[r];
+  const trouves = index.filter((v) => re.test(v.plie) && !(ecart && ecart.test(v.plie)));
+  if (!trouves.length) return null;
+  const parLivre = new Map();
+  for (const v of trouves) parLivre.set(v.livre, (parLivre.get(v.livre) || 0) + 1);
+  const nt = trouves.filter((v) => LIVRES_NT.has(v.livre)).length;
+  const candidats = [...parLivre.entries()].filter(([l]) => nt >= trouves.length * 0.2 ? LIVRES_NT.has(l) : true).sort((a, b) => b[1] - a[1]);
+  const livre = candidats[0][0];
+  const dansLivre = trouves.filter((v) => v.livre === livre);
+  const bons = dansLivre.filter((v) => v.texte.length >= 50 && v.texte.length <= 180);
+  return (bons.length ? bons : dansLivre).sort((a, b) => a.texte.length - b.texte.length)[0];
+}
+
+/** Versets qui contiennent TOUS les mots (comparaison) : { versets, total }, les plus courts d'abord. */
+export function chercherVersetsTous(index, mots, max = 3) {
+  const motifs = mots.map(racine).map((r) => motif(r));
+  const racines = mots.map(racine);
+  const tous = index.filter((v) => motifs.every((re) => re.test(v.plie)) && !racines.some((r) => EXPRESSIONS_A_ECARTER[r]?.test(v.plie)));
+  tous.sort((a, b) => a.texte.length - b.texte.length);
+  return { versets: tous.slice(0, max), total: tous.length };
 }
 
 /** Réponse des responsables la plus proche de la question (même langue), ou null. */
@@ -256,6 +307,18 @@ export function repondre({ question, langue = "fr", index = [], notes = [] }) {
   const versetsNote = note ? lireReferences(note.versets).flatMap((r) => versetsDeReference(index, r)).slice(0, 6) : [];
   const mots = motsCles(question, langue).filter((m) => !reference || !LISTE_NOMS.some(([n]) => n === m));
   const { versets, total, premiere = null, parLivre = [] } = reference && passage.length ? { versets: [], total: 0 } : chercherVersets(index, mots);
+  // « Compare la grâce et la foi », « différence entre loi et grâce », « faith vs works » : un portrait de chaque
+  // mot, puis les versets qui les réunissent.
+  const pq = plier(question);
+  let comparaison = null;
+  if (!reference && mots.length >= 2 && /\b(compar|differen|contrast|versus|vs|entre|between|diferencia)/.test(pq)) {
+    comparaison = mots.slice(0, 3).map((m) => {
+      const c = chercherVersets(index, [m], 3);
+      return { mot: m, total: c.total, parLivre: c.parLivre || [], exemple: exempleRepresentatif(index, m) || c.versets[0] || null };
+    }).filter((c) => c.total > 0);
+    const ensemble = chercherVersetsTous(index, mots.slice(0, 3));
+    comparaison = comparaison.length >= 2 ? { termes: comparaison, ensemble } : null;
+  }
   const dejaVus = new Set(versetsNote.map((v) => `${v.livre}${v.chapitre}:${v.verset}`));
   const autres = versets.filter((v) => !dejaVus.has(`${v.livre}${v.chapitre}:${v.verset}`));
   const suggestions = [];
@@ -265,7 +328,7 @@ export function repondre({ question, langue = "fr", index = [], notes = [] }) {
   const ecrits = new Map(String(question || "").split(/[^\p{L}\p{N}]+/u).filter(Boolean).map((w) => [plier(w), w]));
   if (mots[0]) suggestions.push(t.motSens(ecrits.get(mots[0]) || mots[0]));
   if (mots[1]) suggestions.push(t.surTheme(ecrits.get(mots[1]) || mots[1]));
-  return { question, langue, reference, passage, note, versetsNote, versets: autres, total, premiere, parLivre, mots, ecrits, suggestions: suggestions.slice(0, 3) };
+  return { question, langue, reference, passage, note, versetsNote, versets: autres, total, premiere, parLivre, mots, ecrits, comparaison, suggestions: suggestions.slice(0, 3) };
 }
 
 // ── Rédaction (1.4.11) ─────────────────────────────────────────────────────────────────────────────────
@@ -288,6 +351,7 @@ export function resumerDefinition(contenu, max = 220) {
     .replace(/\s+/g, " ")
     .replace(/([a-zà-ÿ])([A-ZÀ-Ý])/g, "$1 $2")
     .replace(/\.?\s*\b\d+\)\s*\./g, ".")
+    .replace(/\s*\b\d+\)\s*(?=[,;:])/g, "")
     .replace(/\(\s*\)/g, "")
     .trim();
   if (t.length <= max) return t;
@@ -316,6 +380,11 @@ const PHRASES = {
     exemple: (g, r) => choisir(g, [`Par exemple, en ${r} :`, `On lit ainsi en ${r} :`, `Ainsi, ${r} dit :`]),
     ajoute: (r) => choisir(r, [`${r} ajoute :`, `Plus loin, ${r} précise :`, `Et en ${r} :`]),
     dico: (mot) => `Le dictionnaire biblique de Westphal ${choisir(mot, ["le présente ainsi", "en donne cette définition", "l'explique ainsi"])} :`,
+    compIntro: (a) => `Voici ce que la Bible dit de ${a}.`,
+    compTerme: (mot, n, livres, r) => `« ${mot} » apparaît dans ${n} verset${n > 1 ? "s" : ""}${livres ? `, surtout dans ${livres}` : ""}${r ? `. Par exemple, en ${r} :` : "."}`,
+    compEnsemble: (n, r) => `Les deux sont réunis dans ${n} verset${n > 1 ? "s" : ""}${r ? `, comme en ${r} :` : "."}`,
+    compAucun: "La Bible ne les réunit dans aucun verset.",
+    de: (m) => `« ${m} »`,
     et: " et ",
     rien: "Je n'ai rien trouvé dans la Bible sur cette question. Essayez avec un autre mot, un nom ou une référence (par exemple Jean 3:16).",
     srcDico: (mot) => `Dictionnaire biblique Westphal, « ${mot} »`,
@@ -334,6 +403,11 @@ const PHRASES = {
     exemple: (g, r) => `${choisir(g, ["For example,", "For instance,", "Notably,"])} ${r} says:`,
     ajoute: (r) => choisir(r, [`${r} adds:`, `Later, ${r} says:`, `And in ${r}:`]),
     dico: () => "A Bible dictionary explains:",
+    compIntro: (a) => `Here is what the Bible says about ${a}.`,
+    compTerme: (mot, n, livres, r) => `“${mot}” appears in ${n} verse${n > 1 ? "s" : ""}${livres ? `, mostly in ${livres}` : ""}${r ? `. For example, ${r}:` : "."}`,
+    compEnsemble: (n, r) => `Both appear together in ${n} verse${n > 1 ? "s" : ""}${r ? `, such as ${r}:` : "."}`,
+    compAucun: "The Bible never mentions them in the same verse.",
+    de: (m) => `“${m}”`,
     et: " and ",
     rien: "I found nothing in the Bible for this question. Try another word, a name or a reference (e.g. John 3:16).",
     srcDico: (mot) => `Westphal Bible dictionary, “${mot}”`,
@@ -352,6 +426,11 @@ const PHRASES = {
     exemple: (g, r) => `${choisir(g, ["Por ejemplo,", "Así,", "Entre otros,"])} ${r} dice:`,
     ajoute: (r) => choisir(r, [`${r} añade:`, `Más adelante, ${r} dice:`, `Y en ${r}:`]),
     dico: () => "Un diccionario bíblico explica:",
+    compIntro: (a) => `Esto es lo que dice la Biblia sobre ${a}.`,
+    compTerme: (mot, n, livres, r) => `«${mot}» aparece en ${n} versículo${n > 1 ? "s" : ""}${livres ? `, sobre todo en ${livres}` : ""}${r ? `. Por ejemplo, en ${r}:` : "."}`,
+    compEnsemble: (n, r) => `Ambos aparecen juntos en ${n} versículo${n > 1 ? "s" : ""}${r ? `, como en ${r}:` : "."}`,
+    compAucun: "La Biblia no los menciona en el mismo versículo.",
+    de: (m) => `«${m}»`,
     et: " y ",
     rien: "No encontré nada en la Biblia para esta pregunta. Prueba con otra palabra, un nombre o una referencia (ej. Juan 3:16).",
     srcDico: (mot) => `Diccionario bíblico Westphal, «${mot}»`,
@@ -404,8 +483,28 @@ export function rediger(r, definition = null) {
     paragraphes.push([L.contexte(v0.nomLivre, v0.chapitre)]);
   }
 
+  // 3a. Comparaison : un portrait de chaque mot, puis les versets qui les réunissent.
+  if (r.comparaison) {
+    // Le mot avec ses accents tel que la Bible l'écrit (« grace » tapé sans accent → « grâce »).
+    const nom = (m) => {
+      const ex = r.comparaison.termes.find((c) => c.mot === m)?.exemple;
+      const dansBible = ex && ex.texte.split(/[^\p{L}]+/u).find((w) => plier(w) === m);
+      return dansBible ? dansBible.toLowerCase() : r.ecrits?.get?.(m) || m;
+    };
+    paragraphes.push([L.compIntro(enumerer(r.comparaison.termes.map((c) => L.de(nom(c.mot))), L.et))]);
+    for (const c of r.comparaison.termes) {
+      const livres = enumerer(c.parLivre.slice(0, 2).map((b) => b.nomLivre), L.et);
+      const p = [L.compTerme(nom(c.mot), c.total, livres, c.exemple && refDe(c.exemple))];
+      if (c.exemple) p.push(" ", { citation: citer(c.exemple.texte) }, { source: srcVerset(c.exemple) });
+      paragraphes.push(p);
+    }
+    const e = r.comparaison.ensemble;
+    const v = e.versets[0];
+    paragraphes.push(e.total ? [L.compEnsemble(e.total, v && refDe(v)), ...(v ? [" ", { citation: citer(v.texte) }, { source: srcVerset(v) }] : [])] : [L.compAucun]);
+  }
+
   // 3. Un mot, un nom ou un thème : ce que dit la Bible, puis le dictionnaire.
-  if (!r.passage.length && r.total > 0 && r.mots.length) {
+  if (!r.comparaison && !r.passage.length && r.total > 0 && r.mots.length) {
     const mot = r.ecrits?.get?.(r.mots[0]) || r.mots[0];
     const livres = enumerer(r.parLivre.slice(0, 3).map((b) => b.nomLivre), L.et);
     const nomPropre = /^\p{Lu}/u.test(mot) || r.parLivre.length <= 4;
@@ -423,10 +522,45 @@ export function rediger(r, definition = null) {
     });
     paragraphes.push(p);
   }
-  if (definition && !r.passage.length) {
+  if (definition && !r.passage.length && !r.comparaison) {
     paragraphes.push([L.dico(definition.mot), " ", resumerDefinition(definition.contenu), { source: source("dico", L.srcDico(definition.mot)) }]);
   }
 
   if (!paragraphes.length) paragraphes.push([L.rien]);
   return { paragraphes, sources };
 }
+
+// ── Contrôle par les admins (1.4.11) ───────────────────────────────────────────────────────────────────
+/** Sujet réservé trouvé dans la question (liste des admins, un sujet par ligne ou séparés par « , »), ou null. */
+export function sujetReserve(question, sujets) {
+  const q = ` ${plier(question).replace(/[:.,-]/g, " ")} `;
+  for (const s of String(sujets || "").split(/[\n,;]/)) {
+    const p = plier(s).replace(/[:.,-]/g, " ").trim();
+    if (p.length >= 3 && new RegExp(`\\s${p.replace(/\s+/g, "\\s+")}[sxe]{0,2}\\s`).test(q)) return s.trim();
+  }
+  return null;
+}
+
+export const CONTROLE = {
+  fr: {
+    strict: "Je n'ai pas encore de réponse validée par l'Église Chay pour cette question. Je l'ai transmise aux responsables. 🙏",
+    strictTitre: "En attente d'une réponse validée",
+    reserve: "Pour cette question, parlez-en à un responsable de l'Église Chay.",
+    reserveTitre: "Sujet réservé",
+    aide: "Cette réponse vous aide ?", merci: "Merci pour votre avis !", pourquoi: "Qu'est-ce qui n'allait pas ? (facultatif)", envoyer: "Envoyer",
+  },
+  en: {
+    strict: "I don't have an answer approved by Chay Church for this question yet. I've passed it on to the leaders. 🙏",
+    strictTitre: "Waiting for an approved answer",
+    reserve: "For this question, please talk to a leader of Chay Church.",
+    reserveTitre: "Reserved topic",
+    aide: "Was this answer helpful?", merci: "Thank you for your feedback!", pourquoi: "What was wrong? (optional)", envoyer: "Send",
+  },
+  es: {
+    strict: "Todavía no tengo una respuesta validada por la Iglesia Chay para esta pregunta. La he transmitido a los responsables. 🙏",
+    strictTitre: "En espera de una respuesta validada",
+    reserve: "Para esta pregunta, habla con un responsable de la Iglesia Chay.",
+    reserveTitre: "Tema reservado",
+    aide: "¿Te ayuda esta respuesta?", merci: "¡Gracias por tu opinión!", pourquoi: "¿Qué no estaba bien? (opcional)", envoyer: "Enviar",
+  },
+};

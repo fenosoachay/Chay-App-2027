@@ -84,6 +84,11 @@ export default function EntityCrud({
   showPlaylist = false,
   // Valeurs fixes (ex. { page: "foi" }) : seuls ces contenus sont listés, et chaque création les reçoit.
   fixe = null,
+  // 1.4.11 : { valeurs, cle } ouvre directement le formulaire de création pré-rempli (assistant biblique :
+  // « Répondre » à une question sans réponse). Changer `cle` le rouvre.
+  nouveau = null,
+  // 1.4.11 : texte de chaque ligne de la liste (sinon : les colonnes de listColumns jointes par « · »).
+  libelle = null,
 }) {
   const { toast } = useToast();
   const [items, setItems] = useState([]);
@@ -99,6 +104,14 @@ export default function EntityCrud({
   const [retryingPlaylistAttachment, setRetryingPlaylistAttachment] = useState(false);
   const [formKey, setFormKey] = useState("new");
   const pendingSelectRef = useRef(null);
+  const [prerempli, setPrerempli] = useState(null);
+  useEffect(() => {
+    if (!nouveau) return;
+    setEditing(null);
+    setPrerempli(nouveau.valeurs || {});
+    setFormKey(`nouveau-${nouveau.cle}`);
+    setOpen(true);
+  }, [nouveau?.cle]); // eslint-disable-line react-hooks/exhaustive-deps
   const selectedPlaylistRef = useRef(null);
   const pendingPlaylistAttachmentRef = useRef(null);
 
@@ -596,7 +609,7 @@ export default function EntityCrud({
 
   /* ─── Liste affichée : recherche + tri (désactivés pendant la réorganisation au cadenas) ─── */
   const reorganisation = isAdmin && !tracksLocked;
-  const titreDe = (item) => listColumns.map((c) => item[c]).filter(Boolean).join(" · ");
+  const titreDe = (item) => (libelle ? libelle(item) : listColumns.map((c) => item[c]).filter(Boolean).join(" · "));
   const itemsAffiches = useMemo(() => {
     if (reorganisation) return items;
     const mots = simplifier(recherche).split(/\s+/).filter(Boolean);
@@ -651,6 +664,7 @@ export default function EntityCrud({
             <button
               onClick={() => {
                 setEditing(null);
+                setPrerempli(null);
                 pendingSelectRef.current = null;
                 selectedPlaylistRef.current = null;
                 pendingPlaylistAttachmentRef.current = null;
@@ -828,7 +842,7 @@ export default function EntityCrud({
 
                 <div className="flex-1 min-w-0">
                   <div className="font-bold text-sm truncate">
-                    {listColumns.map((c) => item[c]).filter(Boolean).join(" · ") || "Sans titre"}
+                    {titreDe(item) || "Sans titre"}
                   </div>
                   {detailField && item[detailField] && (
                     <div className="text-xs text-muted-foreground mt-1 line-clamp-2">{item[detailField]}</div>
@@ -919,7 +933,7 @@ export default function EntityCrud({
           <EntityForm
             key={formKey}
             fields={allFields}
-            initial={{ ...(editing || {}), ...(pendingSelectRef.current ? { playlist_id: pendingSelectRef.current } : {}) }}
+            initial={{ ...(editing || prerempli || {}), ...(pendingSelectRef.current ? { playlist_id: pendingSelectRef.current } : {}) }}
             onSubmit={submit}
             onPlaylistChange={(playlistId) => {
               selectedPlaylistRef.current = playlistId;

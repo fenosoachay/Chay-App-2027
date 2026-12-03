@@ -104,3 +104,23 @@ test("« amor » ne trouve pas « Amorrhéen » ; « Moses » ne trouve pas « m
   assert.ok(chercherVersets(ES, ["amor"]).versets.every((v) => !/Amorrheo/i.test(v.texte)));
   assert.equal(chercherVersets(EN, ["moses"]).premiere.livre, "EXO");
 });
+
+test("comparaison : « Compare la grace et la foi » ne cherche pas « compare »", async () => {
+  const { rediger, motsCles: mc } = await import("./assistantBiblique.js");
+  assert.deepEqual(mc("Compare la grace et la foi", "fr"), ["grace", "foi"]);
+  const r = repondre({ question: "Compare la grace et la foi", langue: "fr", index: FR });
+  assert.equal(r.comparaison.termes.length, 2);
+  const texte = rediger(r).paragraphes.flat().filter((m) => typeof m === "string").join("");
+  assert.match(texte, /Voici ce que la Bible dit de « grâce » et « foi »/);
+  assert.match(texte, /Les deux sont réunis dans \d+ versets/);
+  assert.doesNotMatch(texte, /Compare/);
+  assert.ok(chercherVersets(FR, ["loi"]).versets.every((v) => !/\bLoin\b/.test(v.texte)));
+});
+
+test("sujets réservés des admins", async () => {
+  const { sujetReserve } = await import("./assistantBiblique.js");
+  assert.equal(sujetReserve("Que dit la Bible sur la dîme ?", "dîme\ndivorce\nfin du monde"), "dîme");
+  assert.equal(sujetReserve("Quand viendra la fin du monde ?", "dîme, fin du monde"), "fin du monde");
+  assert.equal(sujetReserve("Qui est Melchisédek ?", "dîme\ndivorce"), null);
+  assert.equal(sujetReserve("Les divorces dans la loi", "divorce"), "divorce");
+});

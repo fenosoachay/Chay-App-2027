@@ -1,9 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowUp, BookMarked, BookOpen, ChevronRight, Loader2, Sparkles, Star } from "lucide-react";
+import { ArrowUp, BookMarked, BookOpen, ChevronRight, Loader2, ShieldAlert, Sparkles, Star, ThumbsDown, ThumbsUp } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { loadLocalBibleRaw } from "@/lib/localBible";
 import { openDictionary, searchWords, getDefinitions, fold } from "@/lib/dictionaryDb";
-import { indexerBible, repondre, rediger, devinerLangue, LANGUES_ASSISTANT, TEXTES, racine, cleSonore } from "@/lib/assistantBiblique";
+import { indexerBible, repondre, rediger, devinerLangue, LANGUES_ASSISTANT, TEXTES, racine, cleSonore, sujetReserve, CONTROLE, trouverNote, trouverReference } from "@/lib/assistantBiblique";
 import { BarreNuit, CadreNuit, LISERE, OR, OR_PALE, TitreNuit } from "@/components/bible/NuitDoree";
 
 // 1.4.11 : assistant biblique hors connexion, gratuit, sans compte (Bible › Assistant biblique).
@@ -13,6 +13,36 @@ import { BarreNuit, CadreNuit, LISERE, OR, OR_PALE, TitreNuit } from "@/componen
 
 const CLE_NOTES = "chay_assistant_notes";
 const CLE_LANGUE = "chay_assistant_langue";
+const CLE_REGLAGES = "chay_assistant_reglages";
+const CLE_ENVOIS = "chay_assistant_envois"; // questions et avis en attente (hors connexion)
+
+// Questions sans fiche et avis 👍/👎 : envoyés au serveur (anonymes) ; sans connexion, gardés et renvoyés plus tard.
+function envoyer(fonction, corps) {
+  const file = [...lireLocal(CLE_ENVOIS, []), { fonction, corps }].slice(-50);
+  ecrireLocal(CLE_ENVOIS, file);
+  viderEnvois();
+}
+let envoiEnCours = false;
+async function viderEnvois() {
+  if (envoiEnCours || (typeof navigator !== "undefined" && navigator.onLine === false)) return;
+  envoiEnCours = true;
+  try {
+    let file = lireLocal(CLE_ENVOIS, []);
+    while (file.length) {
+      const [premier, ...reste] = file;
+      try {
+        await base44.functions.invoke(premier.fonction, premier.corps);
+      } catch (e) {
+        if (!e?.status || e.status >= 500 || e.status === 429) break; // réseau ou serveur : on réessaiera
+      }
+      file = reste;
+      ecrireLocal(CLE_ENVOIS, file);
+    }
+  } finally {
+    envoiEnCours = false;
+  }
+}
+if (typeof window !== "undefined") window.addEventListener("online", () => viderEnvois());
 const lireLocal = (cle, defaut) => {
   try {
     const v = localStorage.getItem(cle);
@@ -52,7 +82,14 @@ async function definitionPour(mots) {
       searchWords(db, m.slice(0, 4), 60).find((w) => cleSonore(w.mot) === cleSonore(m));
     if (trouve) {
       const defs = getDefinitions(db, trouve.mot);
-      if (defs.length) return { mot: trouve.mot, titre: defs[0].titre, contenu: String(defs[0].contenu || "").replace(/\s+/g, " ").trim() };
+      // Plusieurs sens (ex. Grâce : sens esthétique, sens religieux) : celui qui parle le plus de Dieu et des
+      // autres mots de la question, sinon le plus complet.
+      const note = (d) => {
+        const c = fold(d.contenu || "");
+        return (c.match(/\b(dieu|seigneur|christ|jesus|eternel)\b/g) || []).length * 3 + mots.filter((x) => c.includes(x)).length * 2 + Math.min(String(d.contenu || "").length / 400, 3);
+      };
+      const d = [...defs].sort((a, b) => note(b) - note(a))[0];
+      if (d) return { mot: trouve.mot, titre: d.titre, contenu: String(d.contenu || "").replace(/\s+/g, " ").trim() };
     }
   }
   return null;
@@ -75,9 +112,73 @@ function Verset({ v }) {
 
 // 1.4.11 : la réponse est rédigée (rediger) : des phrases, des citations en italique et des renvois [1] vers
 // les sources listées dessous (versets : touchez pour ouvrir la Bible).
+// 👍 / 👎 sous chaque réponse (anonyme) ; 👎 propose d'expliquer ce qui n'allait pas.
+function Avis({ r }) {
+  const c = CONTROLE[r.langue] || CONTROLE.fr;
+  const [choix, setChoix] = useState(null);
+  const [mot, setMot] = useState("");
+  const [fini, setFini] = useState(false);
+  const corps = (avis, commentaire = "") => ({
+    question: r.question, langue: r.langue, avis, commentaire,
+    fiche: r.note?.question || "",
+    resume: rediger(r, r.definition).paragraphes.flat().map((m) => (typeof m === "string" ? m : m.citation ? `« ${m.citation} »` : "")).join("").slice(0, 600),
+  });
+  if (fini) return <p className="pl-10 text-xs font-bold text-[#8a5d0e] dark:text-[#FFD66E]">{c.merci}</p>;
+  return (
+    <div className="space-y-2 pl-10">
+      <div className="flex items-center gap-2 text-xs text-foreground/60 dark:text-[#f5e9d2]/60">
+        {c.aide}
+        {[["haut", ThumbsUp], ["bas", ThumbsDown]].map(([v, Icone]) => (
+          <button
+            key={v}
+            type="button"
+            aria-pressed={choix === v}
+            aria-label={v === "haut" ? "👍" : "👎"}
+            onClick={() => {
+              setChoix(v);
+              if (v === "haut") { envoyer("assistantAvis", corps("haut")); setFini(true); }
+            }}
+            className={`grid h-8 w-10 place-items-center rounded-full border border-[#d6aa5a]/50 ${choix === v ? "bg-[#e9c37a] text-[#2a1a05]" : "bg-card text-foreground dark:bg-white/5 dark:text-[#f5e9d2]"}`}
+          >
+            <Icone className="h-4 w-4" aria-hidden="true" />
+          </button>
+        ))}
+      </div>
+      {choix === "bas" && (
+        <form
+          onSubmit={(e) => { e.preventDefault(); envoyer("assistantAvis", corps("bas", mot)); setFini(true); }}
+          className="flex gap-2"
+        >
+          <input value={mot} onChange={(e) => setMot(e.target.value)} maxLength={500} placeholder={c.pourquoi} aria-label={c.pourquoi}
+            className="min-w-0 flex-1 rounded-full border border-[#d6aa5a]/50 bg-card px-3 py-2 text-sm text-foreground outline-none dark:bg-[#1c140b] dark:text-[#f5e9d2]" />
+          <button type="submit" className="rounded-full bg-gradient-to-br from-[#e9c37a] to-[#c8923a] px-3 text-xs font-black text-[#2a1a05]">{c.envoyer}</button>
+        </form>
+      )}
+    </div>
+  );
+}
+
+// Mode strict (pas de fiche validée) ou sujet réservé : message fixe des responsables.
+function MessageControle({ r }) {
+  const c = CONTROLE[r.langue] || CONTROLE.fr;
+  const reserve = r.mode === "reserve";
+  return (
+    <div className="flex gap-2.5">
+      <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#e9c37a] to-[#c8923a] text-[#2a1a05]">
+        {reserve ? <ShieldAlert className="h-4 w-4" aria-hidden="true" /> : <Sparkles className="h-4 w-4" aria-hidden="true" />}
+      </span>
+      <div className="min-w-0 flex-1 rounded-[18px] rounded-tl-[4px] border bg-[#16110a]/95 p-3.5 text-[14.5px] leading-relaxed text-[#f2e6cf]" style={{ borderColor: LISERE }}>
+        <p className="mb-1.5 text-[10.5px] font-black uppercase tracking-[0.14em]" style={{ color: OR }}>{reserve ? c.reserveTitre : c.strictTitre}</p>
+        <p className="whitespace-pre-line">{reserve ? r.message || c.reserve : c.strict}</p>
+      </div>
+    </div>
+  );
+}
+
 function Reponse({ r, t, onOuvrir, onDemander }) {
   const [tous, setTous] = useState(false);
-  const { paragraphes, sources } = useMemo(() => rediger(r, r.definition), [r]);
+  const { paragraphes, sources } = useMemo(() => (r.mode ? { paragraphes: [], sources: [] } : rediger(r, r.definition)), [r]);
+  if (r.mode) return <MessageControle r={r} />;
   const [o, f] = GUILLEMETS[r.langue] || GUILLEMETS.fr;
   const ouvrirSource = (n) => {
     const src = sources.find((x) => x.n === n);
@@ -153,6 +254,8 @@ function Reponse({ r, t, onOuvrir, onDemander }) {
         </div>
       )}
 
+      <Avis r={r} />
+
       {r.suggestions.length > 0 && (
         <div className="pl-10">
           <p className="mb-1.5 mt-1 text-[11.5px] text-foreground/60 dark:text-[#f5e9d2]/60">{t.aussi}</p>
@@ -186,11 +289,31 @@ export default function AssistantBiblique({ onBack, onOpenVerse }) {
     base44.entities.AssistantNote?.list?.("order", 500)
       .then((rows) => {
         if (!actif || !Array.isArray(rows)) return;
-        const n = rows.map(({ question, variantes, langue: l, reponse, versets }) => ({ question, variantes, langue: l, reponse, versets }));
+        // Seules les fiches PUBLIÉES servent à répondre (un admin voit aussi les brouillons : on les écarte).
+        const n = rows
+          .filter((x) => x.statut === "publie")
+          .map(({ question, variantes, langue: l, reponse, versets }) => ({ question, variantes, langue: l, reponse, versets }));
         setNotes(n);
         ecrireLocal(CLE_NOTES, n);
       })
       .catch(() => {});
+    return () => { actif = false; };
+  }, []);
+
+  // Réglages des admins (mode strict, Bible, dictionnaire, sujets réservés), gardés pour le hors-connexion.
+  const [reglages, setReglages] = useState(() => lireLocal(CLE_REGLAGES, {}));
+  useEffect(() => {
+    let actif = true;
+    base44.entities.AssistantReglage?.list?.("-updated_date", 1)
+      .then((rows) => {
+        if (!actif || !Array.isArray(rows)) return;
+        const { strict, sans_bible, sans_dictionnaire, sujets, message_reserve } = rows[0] || {};
+        const r = { strict: !!strict, sans_bible: !!sans_bible, sans_dictionnaire: !!sans_dictionnaire, sujets: sujets || "", message_reserve: message_reserve || "" };
+        setReglages(r);
+        ecrireLocal(CLE_REGLAGES, r);
+      })
+      .catch(() => {});
+    viderEnvois();
     return () => { actif = false; };
   }, []);
 
@@ -207,10 +330,27 @@ export default function AssistantBiblique({ onBack, onOpenVerse }) {
     const l = langue;
     setFil((f) => [...f, { id, question, langue: l, r: null }]);
     try {
-      const index = await indexDe(l);
+      // 1. Contrôle des admins : sujet réservé, puis mode strict (seulement les fiches publiées).
+      const note = trouverNote(notes, question, l);
+      const reserve = sujetReserve(question, reglages.sujets);
+      if (reserve && !note) {
+        setFil((f) => f.map((x) => (x.id === id ? { ...x, r: { mode: "reserve", question, langue: l, message: reglages.message_reserve } } : x)));
+        envoyer("assistantQuestion", { question, langue: l });
+        return;
+      }
+      if (!note && (reglages.strict || (reglages.sans_bible && !trouverReference(question)))) {
+        setFil((f) => f.map((x) => (x.id === id ? { ...x, r: { mode: "strict", question, langue: l } } : x)));
+        envoyer("assistantQuestion", { question, langue: l });
+        return;
+      }
+      // 2. Réponse rédigée : fiche de l'Église, puis la Bible et le dictionnaire si les admins le permettent.
+      const index = reglages.sans_bible ? await indexDe(l).then((i) => (note ? i : [])) : await indexDe(l);
       const r = repondre({ question, langue: l, index, notes });
-      r.definition = l === "fr" && !r.passage.length ? await definitionPour(r.mots).catch(() => null) : null;
+      if (reglages.sans_bible) { r.versets = []; r.total = 0; r.comparaison = null; r.suggestions = []; }
+      r.definition = l === "fr" && !r.passage.length && !reglages.sans_dictionnaire ? await definitionPour(r.mots).catch(() => null) : null;
       setFil((f) => f.map((x) => (x.id === id ? { ...x, r } : x)));
+      // Pas de fiche (et pas une simple référence) : la question part aux admins pour qu'ils l'ajoutent.
+      if (!r.note && !r.reference) envoyer("assistantQuestion", { question, langue: l });
     } catch {
       setFil((f) => f.map((x) => (x.id === id ? { ...x, erreur: true } : x)));
     }

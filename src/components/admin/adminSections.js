@@ -218,9 +218,10 @@ export const SECTIONS = [
     label: "Assistant biblique",
     icon: HelpCircle,
     sort: "order",
-    listColumns: ["question", "langue"],
+    listColumns: ["question", "statut", "langue"],
     detailField: "reponse",
     fields: [
+      { name: "statut", label: "État", type: "select", required: true, options: [{ value: "brouillon", label: "Brouillon (pas encore utilisée)" }, { value: "publie", label: "Publié (utilisée par l'assistant)" }] },
       { name: "question", label: "Question", type: "text", required: true },
       { name: "variantes", label: "Autres façons de la poser (facultatif)", type: "textarea", help: "Une par ligne, ex. « roi de Salem », « Melchizedek »." },
       { name: "langue", label: "Langue", type: "select", required: true, options: [{ value: "fr", label: "Français" }, { value: "en", label: "Anglais" }, { value: "es", label: "Espagnol" }] },
