@@ -12,9 +12,16 @@ import { envoyerAudioBible } from "@/lib/upload";
 import { LIVRES_SAGESSE, audiosParChapitre, fileSagesse, livreSagesse } from "@/lib/sagesseAudio";
 import { BarreNuit, CadreNuit, LISERE, OR_PALE, TitreNuit } from "@/components/bible/NuitDoree";
 import { Etincelles, Reflet, TEINTES } from "@/components/jeux/BarreJeux";
+import useSombre from "@/hooks/useSombre";
 
 // 1.3.34 : style « Nuit dorée » de Chay Game ; une teinte par livre.
 const TEINTES_LIVRES = [TEINTES.classement, TEINTES.game, TEINTES.playmobile];
+// 1.4.9 : en mode clair, cartes pastel (lavande, ciel, rose) avec texte foncé ; accent = couleur du livre.
+const PASTELS_LIVRES = [
+  { fond: "linear-gradient(100deg, #ece6ff 0%, #e2d9ff 55%, #fde9c8 100%)", accent: "#6b55b8" },
+  { fond: "linear-gradient(100deg, #e3f1ff 0%, #d6ebfb 55%, #d4f3ee 100%)", accent: "#2f7ea8" },
+  { fond: "linear-gradient(100deg, #f6e8ff 0%, #f3dcf4 55%, #ffe0e6 100%)", accent: "#a3488f" },
+];
 
 /** Durée (secondes) d'un fichier audio choisi par l'admin, ou null si le navigateur ne la lit pas. */
 function lireDuree(file) {
@@ -50,6 +57,7 @@ function Egaliseur() {
 // Membres : écoute seulement. Admins : « Gérer les audios » puis toucher un carré pour ajouter ou remplacer
 // l'audio (envoyé sur R2, rangé par livre et chapitre).
 export default function SagesseAudio({ onBack }) {
+  const sombre = useSombre();
   const { user } = useAuth();
   const isAdmin = user?.role === "admin";
   const { toast } = useToast();
@@ -149,21 +157,39 @@ export default function SagesseAudio({ onBack }) {
                 animate={{ opacity: 1, x: 0, scale: 1 }}
                 transition={{ type: "spring", stiffness: 260, damping: 24, delay: 0.1 + i * 0.12 }}
                 whileTap={{ scale: 0.98 }}
-                className="relative flex items-center gap-4 overflow-hidden rounded-[1.4rem] border p-4 text-left shadow-[0_10px_30px_-12px_rgba(0,0,0,0.7)]"
-                style={{ borderColor: LISERE, background: TEINTES_LIVRES[i % TEINTES_LIVRES.length] }}
+                className={`relative flex items-center gap-4 overflow-hidden rounded-[1.4rem] border p-4 text-left ${sombre ? "shadow-[0_10px_30px_-12px_rgba(0,0,0,0.7)]" : "shadow-[0_8px_22px_rgba(120,100,180,0.14)]"}`}
+                style={sombre
+                  ? { borderColor: LISERE, background: TEINTES_LIVRES[i % TEINTES_LIVRES.length] }
+                  : { borderColor: "rgba(255,255,255,0.9)", background: PASTELS_LIVRES[i % PASTELS_LIVRES.length].fond }}
               >
-                <Reflet delai={i * 0.8} />
-                <Etincelles graine={i + 3} />
-                <span className="relative grid h-14 w-14 shrink-0 place-items-center rounded-full border bg-white/10 text-[#FFD66E] shadow-[0_0_16px_rgba(255,184,0,0.3)]" style={{ borderColor: LISERE }}>
+                {sombre && <Reflet delai={i * 0.8} />}
+                {sombre && <Etincelles graine={i + 3} />}
+                <span
+                  className={`relative grid h-14 w-14 shrink-0 place-items-center rounded-full border ${sombre ? "bg-white/10 text-[#FFD66E] shadow-[0_0_16px_rgba(255,184,0,0.3)]" : "bg-white/75"}`}
+                  style={sombre ? { borderColor: LISERE } : { borderColor: "rgba(255,255,255,0.9)", color: PASTELS_LIVRES[i % PASTELS_LIVRES.length].accent }}
+                >
                   <Headphones className="h-7 w-7" aria-hidden="true" />
                 </span>
                 <span className="relative min-w-0 flex-1">
-                  <span className="block font-display text-xl font-extrabold" style={{ color: OR_PALE }}>{l.nom}</span>
-                  <span className="block text-sm text-white/65">
-                    {n === null ? `${l.chapitres} chapitres` : `${n} / ${l.chapitres} chapitres en audio`}
+                  <span className="block font-display text-xl font-extrabold" style={{ color: sombre ? OR_PALE : "#2c2250" }}>{l.nom}</span>
+                  {/* 1.4.9 : le compte (31 / 31…) plus petit que le titre, dans une pastille. */}
+                  <span className={`mt-1 flex items-center gap-1.5 text-[11.5px] tracking-[0.01em] ${sombre ? "text-white/65" : "text-[#5f5680]"}`}>
+                    {n === null ? (
+                      `${l.chapitres} chapitres`
+                    ) : (
+                      <>
+                        <span
+                          className={`rounded-full px-2 py-0.5 font-extrabold tabular-nums ${sombre ? "bg-[#FFD66E]/15 text-[#FFD66E]" : "bg-white/80"}`}
+                          style={sombre ? undefined : { color: PASTELS_LIVRES[i % PASTELS_LIVRES.length].accent }}
+                        >
+                          {n} / {l.chapitres}
+                        </span>
+                        chapitres en audio
+                      </>
+                    )}
                   </span>
                 </span>
-                <ChevronRight className="relative h-5 w-5 shrink-0 text-[#F3E2B5]/70" aria-hidden="true" />
+                <ChevronRight className="relative h-5 w-5 shrink-0" style={{ color: sombre ? "rgba(243,226,181,0.7)" : PASTELS_LIVRES[i % PASTELS_LIVRES.length].accent }} aria-hidden="true" />
               </motion.button>
             );
           })}

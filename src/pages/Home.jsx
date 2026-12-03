@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { useAuth } from "@/lib/AuthContext";
 import PullToRefresh from "@/components/PullToRefresh";
 import NouveauteWidget from "@/components/home/NouveauteWidget";
@@ -15,6 +16,21 @@ import CibleNotificationAccueil from "@/components/home/CibleNotificationAccueil
 import DirectYoutubeBanniere from "@/components/home/DirectYoutubeBanniere";
 
 export default function Home() {
+  // 1.4.9 : « /#reunions » (bouton du message de bienvenue) descend jusqu'aux prochaines réunions,
+  // une fois la section chargée (quelques essais, sans bloquer).
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (hash !== "#reunions") return undefined;
+    let essais = 0;
+    const t = setInterval(() => {
+      const el = document.getElementById("reunions");
+      if (el || ++essais > 20) {
+        clearInterval(t);
+        el?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }, 250);
+    return () => clearInterval(t);
+  }, [hash]);
   const { user, isLocalMode, isAuthenticated } = useAuth();
   const [refreshKey, setRefreshKey] = useState(0);
   const loadHome = () => setRefreshKey((k) => k + 1);

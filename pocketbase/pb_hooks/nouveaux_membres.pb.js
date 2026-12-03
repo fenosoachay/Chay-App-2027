@@ -2,6 +2,7 @@
 //  - quand un compte termine son inscription (consentements acceptés, après le code e-mail), tous les admins
 //    reçoivent « 👋 Nouveau membre » (cloche + push) ; la notification ouvre Gérer les membres sur ce compte ;
 //  - quand le prénom / nom d'un compte change, son profil public resté « Membre » ou vide reprend le vrai nom.
+//  - 1.4.9 : le nouveau membre reçoit aussi un message de bienvenue de « Chay » (lib/bienvenue.js).
 // Après l'enregistrement seulement (e.next() d'abord) : un échec de notification n'annule jamais l'inscription.
 
 onRecordUpdateRequest((e) => {
@@ -35,6 +36,17 @@ onRecordUpdateRequest((e) => {
   }
 
   if (!nm.inscriptionTerminee(avant, apres)) return;
+
+  // 1.4.9 : message de bienvenue de « Chay » au nouveau membre (push comme un message ordinaire).
+  try {
+    const b = require(`${__hooks}/lib/bienvenue.js`);
+    const systeme = require(`${__hooks}/lib/signalements.js`).compteSysteme($app);
+    const message = b.envoyerBienvenue($app, require(`${__hooks}/lib/fn.js`), require(`${__hooks}/lib/conversations.js`), systeme, u);
+    if (message) require(`${__hooks}/lib/notifications.js`).messagePush(message);
+  } catch (_) {
+    $app.logger().error('[nouveauxMembres] message de bienvenue impossible', 'user', u.id);
+  }
+
   try {
     const notif = require(`${__hooks}/lib/notifications.js`);
     const n = nm.notificationNouveauMembre(u.id, nom);

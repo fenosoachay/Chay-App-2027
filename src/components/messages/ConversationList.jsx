@@ -63,8 +63,13 @@ export default function ConversationList({
       const p = profileOf(id);
       return { id, nom: p?.display_name || "Membre", photo: p?.avatar_url || "" };
     });
-    return { c, isGroup, title, avatar, online, unread, preview, time, pinned, muted, msgs, vus };
-  });
+    const echange = isGroup || !!last || !!c.last_message_text;
+    return { c, isGroup, title, avatar, online, unread, preview, time, pinned, muted, msgs, vus, echange, otherId };
+  // 1.4.9 : plus de « Démarrez la conversation » : seules les conversations où l'on a déjà échangé
+  // apparaissent (les groupes restent). Pour écrire à quelqu'un de nouveau : le bouton ✏️.
+  }).filter((it) => it.echange);
+  // Rangée « en ligne » : seulement les personnes avec qui on a déjà échangé.
+  const contacts = new Set(items.filter((it) => !it.isGroup).map((it) => it.otherId));
 
   const unreadConvCount = items.filter((it) => it.unread > 0).length;
 
@@ -139,7 +144,7 @@ export default function ConversationList({
         </div>
 
         {showPresence && (
-          <ActiveMembersRow user={user} profiles={profiles} onOpen={onOpen} />
+          <ActiveMembersRow user={user} profiles={profiles.filter((p) => contacts.has(p.created_by_id))} onOpen={onOpen} />
         )}
 
         {loading ? (

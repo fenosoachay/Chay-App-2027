@@ -351,15 +351,39 @@ export default function BibleReader({ onBack }) {
         </button>
       </div>
 
-      <header className="mb-4 flex items-center gap-2.5">
-        <div className="rounded-xl bg-primary/10 p-2">
-          <BookOpen className="h-5 w-5 text-primary" />
-        </div>
-        <div>
-          <h1 className="text-2xl font-bold text-foreground">La Bible</h1>
-          <p className="text-xs text-muted-foreground">
-            {VERSIONS[lang].find((v) => v.id === selectedVersion)?.label}
-          </p>
+      {/* 1.4.9 : bandeau « La Bible » : la Bible ouverte dans la lumière (photo fournie par l'église, sans croix),
+          fondue dans le fond de la page à gauche pour que le titre reste lisible, en clair comme en sombre. */}
+      <header className="relative -mx-3 mb-4 h-[150px] overflow-hidden border-y border-primary/25 md:mx-0 md:rounded-3xl md:border">
+        {/* Photo sombre en mode sombre ; version éclaircie (lumière sur fond crème) en mode clair. */}
+        <img
+          src="/assets/bible-banniere.jpg"
+          alt=""
+          aria-hidden="true"
+          decoding="async"
+          className="absolute right-0 top-0 hidden h-full w-[62%] object-cover object-right [mask-image:linear-gradient(90deg,transparent,#000_40%)] dark:block md:w-[45%]"
+        />
+        <img
+          src="/assets/bible-banniere-clair.jpg"
+          alt=""
+          aria-hidden="true"
+          decoding="async"
+          className="absolute right-0 top-0 h-full w-[62%] object-cover object-right [mask-image:linear-gradient(90deg,transparent,#000_40%)] dark:hidden md:w-[45%]"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0"
+          style={{ background: "linear-gradient(90deg, hsl(var(--background)) 38%, hsl(var(--background) / 0.7) 52%, hsl(var(--background) / 0) 72%)" }}
+        />
+        <div className="relative flex h-full items-center gap-3.5 px-4 md:px-6">
+          <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-[radial-gradient(circle,rgba(255,190,90,0.35),transparent_70%)]">
+            <BookOpen className="h-8 w-8 text-primary" strokeWidth={1.7} />
+          </span>
+          <div className="min-w-0">
+            <h1 className="font-display text-[2rem] font-black leading-none text-foreground">La Bible</h1>
+            <p className="mt-1.5 text-sm text-foreground/75">
+              {VERSIONS[lang].find((v) => v.id === selectedVersion)?.label}
+            </p>
+          </div>
         </div>
       </header>
 
@@ -495,13 +519,18 @@ export default function BibleReader({ onBack }) {
                   aria-label={`${b.titre} ${b.valeur}`}
                   disabled={b.inactif}
                   onClick={b.ouvrir}
-                  className="flex min-w-0 items-center gap-2 rounded-full border border-primary/30 bg-gradient-to-b from-primary/15 to-primary/5 px-4 py-2 text-left transition hover:bg-primary/15 disabled:opacity-50"
+                  // 1.4.9 : « Chapitre 5 » / « Verset 1 » sur une ligne ; sombre : cuir noir et liseré doré discret ;
+                  // clair : pastel bleu (chapitre) et lavande (verset).
+                  className={`flex min-w-0 items-center gap-2 rounded-full border px-4 py-2.5 text-left transition disabled:opacity-50 dark:border-[#d6aa5a]/50 dark:bg-gradient-to-b dark:from-[#1c140b] dark:to-[#0e0a06] dark:text-[#f6ead2] dark:shadow-[inset_0_1px_0_rgba(255,220,150,0.12),0_0_14px_rgba(214,170,90,0.12)] ${
+                    b.cle === "chapitre"
+                      ? "border-[#b9c9f5] bg-gradient-to-b from-[#eef3ff] to-[#e2eaff] text-[#1d2a66] shadow-[0_4px_14px_rgba(110,140,230,0.15)]"
+                      : "border-[#cfc0f5] bg-gradient-to-b from-[#f3eeff] to-[#e8e0ff] text-[#3a2370] shadow-[0_4px_14px_rgba(150,110,230,0.15)]"
+                  }`}
                 >
-                  <span className="min-w-0 flex-1 leading-tight">
-                    <span className="block text-[10px] font-bold uppercase tracking-[0.12em] text-primary">{b.titre}</span>
-                    <span className="block truncate text-[15px] font-bold tabular-nums text-foreground">{b.valeur}</span>
+                  <span className="min-w-0 flex-1 truncate text-[17px] font-extrabold tabular-nums">
+                    {b.titre} {b.valeur}
                   </span>
-                  <ChevronDown className="h-4 w-4 shrink-0 text-foreground/50" />
+                  <ChevronDown className="h-4 w-4 shrink-0 opacity-70 dark:text-[#e9c37a] dark:opacity-100" />
                 </button>
               ))}
             </div>

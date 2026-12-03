@@ -60,7 +60,8 @@ export default function DonationRequests({ onChange }) {
         <ul className="space-y-3">
           {items.map((r) => (
             <li key={r.id} className="rounded-2xl border border-border bg-card p-4">
-              <p className="font-semibold">
+              {/* 1.4.9 : le message du formulaire tient sur plusieurs lignes (don, montant, contact). */}
+              <p className="whitespace-pre-line font-semibold">
                 ❤️{" "}
                 <Link to={`/profile/${r.userId}`} className="text-primary underline">{r.username}</Link>
                 {" — "}{r.message}

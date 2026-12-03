@@ -1,4 +1,5 @@
-import React from "react";
+import React, { useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Accordion } from "@/components/ui/accordion";
 import { usePreferences } from "@/lib/PreferencesContext";
 import SettingsSection from "@/components/settings/SettingsSection";
@@ -27,6 +28,15 @@ import {
 
 export default function Settings() {
   const { saving } = usePreferences();
+  // 1.4.9 : /settings?section=help (ou account, notifications…) ouvre directement cette partie
+  // (boutons du message de bienvenue : FAQ, profil, notifications).
+  const [params] = useSearchParams();
+  const section = params.get("section") || "";
+  useEffect(() => {
+    if (!section) return undefined;
+    const t = setTimeout(() => document.getElementById(`reglages-${section}`)?.scrollIntoView({ behavior: "smooth", block: "start" }), 350);
+    return () => clearTimeout(t);
+  }, [section]);
 
   return (
     <div className="mx-auto max-w-3xl px-4 md:px-8 py-6 md:py-10">
@@ -44,7 +54,7 @@ export default function Settings() {
         </p>
       </header>
 
-      <Accordion type="single" collapsible defaultValue="" className="w-full">
+      <Accordion type="single" collapsible defaultValue={section} className="w-full">
         <SettingsSection
           value="account"
           icon={User}

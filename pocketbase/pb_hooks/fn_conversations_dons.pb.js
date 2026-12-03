@@ -122,7 +122,11 @@ routerAdd('POST', '/api/fn/createDonationRequest', (e) => {
   const fn = require(`${__hooks}/lib/fn.js`);
   return fn.run(e, 'createDonationRequest', 'Erreur interne', () => {
     const caller = fn.requireUser(e, 'Unauthorized');
-    const username = [caller.getString('first_name'), caller.getString('last_name')].filter(Boolean).join(' ')
+    // 1.4.9 : formulaire (prénom, nom, contact, type de don, devise…) ; corps vide = ancienne appli.
+    const intention = require(`${__hooks}/lib/intentionDon.js`).lireIntention(fn.readBody(e));
+    if (!intention.ok) throw new fn.HttpError(400, intention.erreur);
+    const username = intention.nom
+      || [caller.getString('first_name'), caller.getString('last_name')].filter(Boolean).join(' ')
       || caller.getString('name')
       || caller.getString('email')
       || 'Membre';
@@ -133,7 +137,7 @@ routerAdd('POST', '/api/fn/createDonationRequest', (e) => {
       const rec = fn.newRecord(txApp, 'DonationRequest', {
         userId: caller.id,
         username,
-        message: 'veut faire un don, contactez-le',
+        message: intention.message,
         status: 'pending',
         is_read: false,
       });

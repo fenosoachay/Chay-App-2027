@@ -14,8 +14,9 @@ export default function SettingsSection({
 }) {
   return (
     <AccordionItem
+      id={`reglages-${value}`}
       value={value}
-      className="rounded-2xl border border-border bg-card px-4 mb-3 overflow-hidden"
+      className="scroll-mt-24 rounded-2xl border border-border bg-card px-4 mb-3 overflow-hidden"
     >
       <AccordionTrigger className="hover:no-underline py-4 min-h-[64px]">
         <div className="flex items-center gap-3 flex-1 text-left">

@@ -5,25 +5,30 @@ import { useAuth } from "@/lib/AuthContext";
 import { useNetwork } from "@/lib/NetworkContext";
 import DonationSuccessModal from "@/components/donate/DonationSuccessModal";
 import DonationGuestPrompt from "@/components/donate/DonationGuestPrompt";
+import FormulaireDon from "@/components/donate/FormulaireDon";
 
 export default function Donate() {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
   const { isOnline } = useNetwork();
   const [sending, setSending] = useState(false);
   const [done, setDone] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+  const [formulaire, setFormulaire] = useState(false);
 
-  const notify = async () => {
-    setSending(true);
+  // 1.4.9 : le bouton ouvre d'abord le formulaire ; l'envoi part de là.
+  const notify = async (champs) => {
     setError("");
     setPending(false);
+    setSending(true);
     try {
-      const res = await base44.functions.invoke("createDonationRequest", {});
+      const res = await base44.functions.invoke("createDonationRequest", champs);
+      setFormulaire(false);
       if (res.data?.already_pending) setPending(true);
       else setDone(true);
-    } catch {
-      setError("Une erreur est survenue. Veuillez réessayer.");
+    } catch (err) {
+      const detail = err?.status === 400 && typeof err?.data?.error === "string" ? err.data.error : "";
+      throw new Error(detail || "Une erreur est survenue. Veuillez réessayer.");
     } finally {
       setSending(false);
     }
@@ -44,7 +49,7 @@ export default function Donate() {
           <DonationGuestPrompt />
         ) : (
           <button
-            onClick={notify}
+            onClick={() => setFormulaire(true)}
             disabled={sending || !isOnline}
             className="flex w-full items-center justify-center gap-2 rounded-full brand-gradient px-6 py-4 text-base font-bold text-white transition hover:scale-[1.01] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:scale-100"
           >
@@ -66,6 +71,7 @@ export default function Donate() {
         {error && <p role="alert" className="text-center text-sm text-destructive">{error}</p>}
       </div>
 
+      {formulaire && <FormulaireDon open={formulaire} onOpenChange={setFormulaire} user={user} onEnvoyer={notify} />}
       {done && <DonationSuccessModal />}
     </div>
   );

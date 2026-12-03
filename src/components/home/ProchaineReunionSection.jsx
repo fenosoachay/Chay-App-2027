@@ -288,7 +288,8 @@ export default function ProchaineReunionSection({ refreshKey = 0, adminOnly = fa
         : `Date affichée sur la carte : ${formatISODate(draft.event_date, { long: true })}.`;
 
   return (
-    <section className={adminOnly ? "mb-4" : "mt-6"}>
+    // 1.4.9 : id « reunions » : le message de bienvenue mène ici (« Voir les prochaines réunions »).
+    <section id={adminOnly ? undefined : "reunions"} className={adminOnly ? "mb-4" : "mt-6 scroll-mt-24"}>
       {/* Panneau admin : même fenêtre « Programmer la prochaine réunion » que
           sur l'accueil, ouverte par un bouton à la place de la carte. */}
       {adminOnly && (

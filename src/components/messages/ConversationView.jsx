@@ -1,4 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
+import CarteBienvenue from "@/components/messages/CarteBienvenue";
+import { estBienvenue } from "@/lib/bienvenue";
 import { createPortal } from "react-dom";
 import { App as CapacitorApp } from "@capacitor/app";
 import { createActiveConversationSync } from "@/lib/activeConversationSync";
@@ -649,6 +651,8 @@ image_url: uploadedUrl,
                       <TexteAvecLiens texte={m.text} clair={mine} />
                     </div>
                   ) : null}
+                  {/* 1.4.9 : message de bienvenue de « Chay » : boutons guide, FAQ, profil, notifications, réunions. */}
+                  {automatique && !mine && estBienvenue(m.text) && <CarteBienvenue userId={user?.id} />}
                 </div>
                 {/* 1.3.36 : pastille des réactions, accrochée au bas de la bulle (comme Messenger) */}
                 {(() => {
