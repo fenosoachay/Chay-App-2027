@@ -11,3 +11,9 @@ test("les longs textes sont lus par morceaux, coupés en fin de phrase", () => {
   assert.ok(m.every((x) => x.endsWith(".")));
   assert.equal(m.join(" ").replace(/\s+/g, " "), t.trim().replace(/\s+/g, " "));
 });
+
+test("un silence est expliqué (code du moteur, moteurs installés)", async () => {
+  const { expliquerSilence } = await import("./voix.js");
+  assert.match(expliquerSilence(-6, { moteur: "com.google.android.tts", moteurs: "Services vocaux Google" }), /internet.*Services vocaux Google/);
+  assert.match(expliquerSilence(0, { moteurs: "" }), /n'a rien lu\. Aucun moteur/);
+});

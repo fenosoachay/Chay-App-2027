@@ -1,6 +1,9 @@
 package io.chay.app;
 
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
 import android.media.AudioAttributes;
+import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
 import android.speech.tts.TextToSpeech;
@@ -107,7 +110,48 @@ public class ChayVoixPlugin extends Plugin {
         JSObject r = new JSObject();
         r.put("numero", numero);
         r.put("moteur", tts.getDefaultEngine());
+        r.put("moteurs", moteurs());
         call.resolve(r);
+    }
+
+    /** Moteurs de synthèse vocale installés (noms affichés), pour expliquer un silence. */
+    private String moteurs() {
+        StringBuilder b = new StringBuilder();
+        try {
+            for (TextToSpeech.EngineInfo e : tts.getEngines()) {
+                if (b.length() > 0) b.append(", ");
+                b.append(e.label != null ? e.label : e.name);
+            }
+        } catch (Exception ignore) { }
+        return b.toString();
+    }
+
+    /**
+     * Ouvre les réglages de la voix du téléphone (« quoi » : « reglages » = Synthèse vocale ; « installer » =
+     * télécharger les voix ; « google » = Services vocaux Google dans le Play Store). Essaie l'un après l'autre.
+     */
+    @PluginMethod
+    public void reglages(PluginCall call) {
+        String quoi = call.getString("quoi", "reglages");
+        List<Intent> essais = new ArrayList<>();
+        if (!"google".equals(quoi)) {
+            if ("installer".equals(quoi)) essais.add(new Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA));
+            essais.add(new Intent("com.android.settings.TTS_SETTINGS"));
+            essais.add(new Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA));
+        }
+        essais.add(new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=com.google.android.tts")));
+        essais.add(new Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=com.google.android.tts")));
+        getActivity().runOnUiThread(() -> {
+            for (Intent i : essais) {
+                try {
+                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    getActivity().startActivity(i);
+                    call.resolve();
+                    return;
+                } catch (ActivityNotFoundException | SecurityException ignore) { }
+            }
+            call.reject("Réglages de la voix introuvables.");
+        });
     }
 
     /** Coupe un long texte en morceaux, à la fin d'une phrase si possible. */

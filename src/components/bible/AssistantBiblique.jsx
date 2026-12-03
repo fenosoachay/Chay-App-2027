@@ -10,7 +10,8 @@ import {
   versetsCites, texteSimple, texteAPartager, questionDuJour,
 } from "@/lib/assistantBiblique";
 import { chargerLivre, referencesDeVersets } from "@/lib/referencesCroisees";
-import { parler, arreter } from "@/lib/voix";
+import { parler, arreter, ouvrirReglagesVoix, moteursConnus } from "@/lib/voix";
+import { confirmFr } from "@/lib/confirmFr";
 import { partagerTexte } from "@/lib/partage";
 import { useToast } from "@/components/ui/use-toast";
 import { BarreNuit, CadreNuit, LISERE, OR, OR_PALE, TitreNuit } from "@/components/bible/NuitDoree";
@@ -477,15 +478,27 @@ export default function AssistantBiblique({ onBack, onOpenVerse, expliquer = "" 
   // Lecture à voix haute : une seule réponse à la fois.
   const [lectureId, setLectureId] = useState(null);
   const { toast } = useToast();
+  // La voix n'a pas fonctionné : on dit pourquoi et on propose d'ouvrir les réglages de la voix du téléphone
+  // (ou d'installer « Services vocaux Google » s'il n'y a aucun moteur).
+  const proposerReglages = useCallback(async (message) => {
+    if (/mettez l'application à jour/.test(message)) { toast({ title: message, duration: 8000 }); return; } // APK d'avant la 1.4.13
+    const aucun = !moteursConnus().moteurs;
+    const ok = await confirmFr({
+      title: "La voix ne fonctionne pas",
+      message: `${message}\n\n${aucun ? "Installez « Services vocaux Google », puis choisissez la voix française." : "Dans les réglages, choisissez « Services vocaux Google » et téléchargez la voix française."}`,
+      confirmLabel: aucun ? "Installer la voix" : "Ouvrir les réglages de la voix",
+    });
+    if (ok) ouvrirReglagesVoix(aucun ? "google" : "reglages");
+  }, [toast]);
   const lecture = useMemo(() => ({
     id: lectureId,
     lire: async (id, texte, l) => {
       setLectureId(id);
-      const ok = await parler(texte, l, () => setLectureId((x) => (x === id ? null : x)), (m) => { setLectureId(null); toast({ title: m, duration: 9000 }); });
-      if (ok !== true) { setLectureId(null); toast({ title: String(ok) }); }
+      const ok = await parler(texte, l, () => setLectureId((x) => (x === id ? null : x)), (m) => { setLectureId(null); proposerReglages(m); });
+      if (ok !== true) { setLectureId(null); proposerReglages(String(ok)); }
     },
     arreter: () => { arreter(); setLectureId(null); },
-  }), [lectureId, toast]);
+  }), [lectureId, proposerReglages]);
   useEffect(() => () => { arreter(); }, []);
   const [saisie, setSaisie] = useState("");
   const finRef = useRef(null);
