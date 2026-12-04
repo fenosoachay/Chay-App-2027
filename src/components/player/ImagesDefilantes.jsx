@@ -58,8 +58,20 @@ const CSS_IMAGES = `
 .chay-img-anim { will-change: transform; backface-visibility: hidden; }
 `;
 
+// Décembre 2026 : taille fixe, sans plafond (maxWidth/maxHeight « none ») : sinon la règle générale des images
+// (largeur max 100 % du conteneur) rétrécissait les photos du défilement vertical, dont le conteneur ne fait que
+// la moitié de la case : un paysage ou un carré devenait vertical.
 function Photo({ src, w, h }) {
-  return <img src={src} alt="" draggable={false} decoding="async" className="block shrink-0 select-none object-cover" style={{ width: w, height: h }} />;
+  return (
+    <img
+      src={src}
+      alt=""
+      draggable={false}
+      decoding="async"
+      className="block shrink-0 select-none object-cover"
+      style={{ width: w, height: h, minWidth: w, minHeight: h, maxWidth: "none", maxHeight: "none" }}
+    />
+  );
 }
 
 /** Les photos glissent à la suite (horizontal : de droite à gauche ; vertical : de bas en haut), sans fin. */
@@ -67,15 +79,22 @@ function Bande({ g, cote, vertical }) {
   const { w, h } = tailleDansCase(g.ratio, cote);
   const pas = vertical ? h : w;
   const ecart = Math.round(cote * 0.04);
-  const longueur = g.images.length * (pas + ecart);
-  const suite = [...g.images, ...g.images];
+  // Décembre 2026 : peu de photos (une seule, ou des photos plus petites que la case) : la série est répétée pour
+  // couvrir toute la case, sans trou pendant le défilement ; la vitesse par photo ne change pas.
+  const fois = Math.max(1, Math.ceil(cote / Math.max(1, g.images.length * (pas + ecart))));
+  const serie = Array.from({ length: fois }, () => g.images).flat();
+  const longueur = serie.length * (pas + ecart);
+  const suite = [...serie, ...serie];
   return (
     <div
       className={`chay-img-anim absolute flex ${vertical ? "left-1/2 top-0 flex-col" : "left-0 top-1/2 flex-row"}`}
       style={{
         gap: ecart,
+        // Taille du conteneur = la bande elle-même (et non la moitié de la case) : centrage exact.
+        width: vertical ? w : longueur * 2,
+        height: vertical ? longueur * 2 : h,
         "--chay-d": `${-longueur}px`,
-        animation: `${vertical ? "chay-img-y" : "chay-img-x"} ${dureeGroupe(g)}s linear infinite`,
+        animation: `${vertical ? "chay-img-y" : "chay-img-x"} ${dureeGroupe(g) * fois}s linear infinite`,
       }}
     >
       {suite.map((src, i) => <Photo key={i} src={src} w={w} h={h} />)}
