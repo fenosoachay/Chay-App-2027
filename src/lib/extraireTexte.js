@@ -24,8 +24,9 @@ export const decoderEntites = (s) => String(s || "")
   .replace(/&[a-z]+[0-9]*;/gi, (e) => autreEntite(e));
 // Entités nommées (&agrave;, &eacute;…) : décodées par le navigateur ; hors navigateur, laissées telles quelles.
 function autreEntite(e) {
-  if (typeof document === "undefined") return e;
-  const t = document.createElement("textarea");
+  const doc = globalThis.document;
+  if (!doc) return e;
+  const t = doc.createElement("textarea");
   t.innerHTML = e;
   return t.value;
 }
@@ -86,7 +87,7 @@ export function texteRtf(rtf) {
     .replace(/\\par[d]?\b ?/g, "\n")
     .replace(/\\line\b ?/g, "\n")
     .replace(/\\tab\b ?/g, "\t")
-    .replace(/\\'([0-9a-f]{2})/gi, (_, h) => new TextDecoder("windows-1252").decode(new Uint8Array([parseInt(h, 16)])))
+    .replace(/\\'([0-9a-f]{2})/gi, (_, h) => new globalThis.TextDecoder("windows-1252").decode(new Uint8Array([parseInt(h, 16)])))
     .replace(/\\u(-?\d+)\??/g, (_, n) => String.fromCharCode((Number(n) + 65536) % 65536))
     .replace(/\\[a-z]+-?\d* ?/gi, "")
     .replace(/[{}]/g, "");
@@ -142,7 +143,7 @@ export async function extraireTexte(fichier) {
   if (format === "pdf") brut = await textePdf(octets);
   else if (format === "docx" || format === "odt" || format === "pptx") brut = texteZip(format, octets);
   else {
-    const t = new TextDecoder("utf-8").decode(octets);
+    const t = new globalThis.TextDecoder("utf-8").decode(octets);
     brut = format === "html" || format === "htm" ? texteHtml(t) : format === "rtf" ? texteRtf(t) : t;
   }
   const texte = nettoyer(brut);
