@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, ArrowUp, BookMarked, BookOpen, ChevronRight, Copy, Gamepad2, Gift, HandHeart, Hash, Headphones, LifeBuoy, MessageCircle, Music, Search, Share2, ShieldAlert, Sparkles, Square, Star, StickyNote, ThumbsDown, ThumbsUp, Users, Volume2 } from "lucide-react";
+import { AlertTriangle, ArrowUp, BookMarked, BookOpen, ChevronRight, Copy, Film, Gamepad2, Gift, HandHeart, Hash, Headphones, LifeBuoy, Megaphone, MessageCircle, Music, Newspaper, Search, Share2, ShieldAlert, Sparkles, Square, Star, StickyNote, ThumbsDown, ThumbsUp, Users, Volume2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { loadLocalBibleRaw } from "@/lib/localBible";
@@ -11,6 +11,8 @@ import {
   versetsCites, texteSimple, texteAPartager, questionDuJour, comprendre, recommandations, MESSAGE_DETRESSE,
 } from "@/lib/assistantBiblique";
 import { chargerLivre, referencesDeVersets } from "@/lib/referencesCroisees";
+import { aRelire, chargerContenus, cleContenus } from "@/lib/assistantContenus";
+import { useAuth } from "@/lib/AuthContext";
 import { parler, arreter, ouvrirReglagesVoix, moteursConnus, MESSAGE_TELECHARGER } from "@/lib/voix";
 import { confirmFr } from "@/lib/confirmFr";
 import { partagerTexte } from "@/lib/partage";
@@ -21,6 +23,8 @@ import { BarreNuit, CadreNuit, LISERE, OR, OR_PALE, TitreNuit } from "@/componen
 // Il cherche dans la Bible (FR : Louis Segond, EN : King James, ES : Reina-Valera 1909), le dictionnaire
 // Westphal (français) et les réponses écrites par les responsables (collection AssistantNote, gardées sur
 // le téléphone pour fonctionner sans connexion). Il cite ses sources et n'invente rien.
+// 1.4.13 : il cherche aussi dans les contenus de l'application (articles, paroles des chants, prédications,
+// musiques, films, versets, pages de l'Église, FAQ…), gardés sur le téléphone, un jeu par compte.
 
 const CLE_NOTES = "chay_assistant_notes";
 const CLE_LANGUE = "chay_assistant_langue";
@@ -126,6 +130,45 @@ const AVERTISSEMENT = {
   en: { titre: "This is only a robot", texte: "This assistant is a simple automatic program: it has no intelligence, no spirit and no discernment. It is only a shortcut to Bible references. Please do not confide your personal problems to it: talk to a leader of the Church." },
   es: { titre: "Esto es solo un robot", texte: "Este asistente es un simple programa automático: no tiene inteligencia, ni espíritu, ni discernimiento. Solo es un atajo hacia referencias bíblicas. Por favor, no le confíes tus problemas personales: habla con un responsable de la Iglesia." },
 };
+// « Ceci n'est qu'un robot » clignote en rouge pendant 10 s à chaque ouverture de l'assistant (et au retour dans
+// l'application). Animation en JS (WAAPI) : elle tourne aussi quand le téléphone réduit les animations.
+const CLIGNOTEMENT_MS = 10000;
+function Avertissement({ langue }) {
+  const cadre = useRef(null);
+  const icone = useRef(null);
+  useEffect(() => {
+    let anims = [];
+    const clignoter = () => {
+      anims.forEach((a) => a.cancel());
+      const el = cadre.current;
+      if (!el?.animate) return;
+      const cs = getComputedStyle(el);
+      const normal = { backgroundColor: cs.backgroundColor, borderColor: cs.borderTopColor, color: cs.color };
+      const rouge = { backgroundColor: "#d71920", borderColor: "#ff4040", color: "#ffffff" };
+      // Rouge une demi-seconde, normal une demi-seconde, 10 fois (changement net, sans fondu).
+      const images = (r, n) => [{ ...r, offset: 0, easing: "steps(1, end)" }, { ...n, offset: 0.5, easing: "steps(1, end)" }, { ...r, offset: 1 }];
+      const opts = { duration: 1000, iterations: CLIGNOTEMENT_MS / 1000 };
+      anims = [el.animate(images(rouge, normal), opts)];
+      const ic = icone.current;
+      if (ic) anims.push(ic.animate(images({ color: "#ffffff" }, { color: getComputedStyle(ic).color }), opts));
+    };
+    clignoter();
+    const retour = () => { if (document.visibilityState === "visible") clignoter(); };
+    document.addEventListener("visibilitychange", retour);
+    return () => { document.removeEventListener("visibilitychange", retour); anims.forEach((a) => a.cancel()); };
+  }, []);
+  const a = AVERTISSEMENT[langue] || AVERTISSEMENT.fr;
+  return (
+    <div ref={cadre} role="note" className="flex gap-2.5 rounded-[16px] border-2 border-[#f0a030] bg-[#fff4dc] p-3 text-[#5a3a00] dark:border-[#f0a030]/80 dark:bg-[#2b1c06] dark:text-[#ffe2a8]">
+      <AlertTriangle ref={icone} className="mt-0.5 h-5 w-5 shrink-0 text-[#d98200] dark:text-[#ffb547]" aria-hidden="true" />
+      <p className="text-[12.5px] leading-snug">
+        <span className="block text-[13px] font-black uppercase tracking-wide">{a.titre}</span>
+        {a.texte}
+      </p>
+    </div>
+  );
+}
+
 const CLE_HISTORIQUE = "chay_assistant_historique";
 const CLE_VDJ = "chay_assistant_verset_du_jour";
 
@@ -284,7 +327,7 @@ function MessageControle({ r, onAvance }) {
 // 1.4.13 : « À lire et à faire » : chapitres à lire et actions dans l'application, sous la réponse.
 const ACTION_MESSAGES = { libelle: "Écrire à un responsable", route: "/messages", icone: "message" };
 const ACTION_PRIERE = { libelle: "Confier une requête de prière", route: "/requests", icone: "priere" };
-const ICONES_ACTION = { priere: HandHeart, ecoute: Headphones, musique: Music, note: StickyNote, recherche: Search, livre: BookMarked, eglise: Users, message: MessageCircle, jeu: Gamepad2, don: Gift };
+const ICONES_ACTION = { priere: HandHeart, ecoute: Headphones, musique: Music, note: StickyNote, recherche: Search, livre: BookMarked, eglise: Users, message: MessageCircle, jeu: Gamepad2, don: Gift, article: Newspaper, film: Film, aide: LifeBuoy, annonce: Megaphone };
 function Recommandations({ liste, titre = "À lire et à faire", onOuvrir }) {
   const navigate = useNavigate();
   if (!liste?.length) return null;
@@ -355,6 +398,7 @@ function Actions({ r, redaction, lecture }) {
 
 function ReponseRedigee({ r, t, onOuvrir, onDemander, onAvance, lecture }) {
   const [tous, setTous] = useState(false);
+  const navigate = useNavigate();
   const redaction = useMemo(() => rediger(r, r.definition), [r]);
   const { paragraphes, sources } = redaction;
   const suites = useMemo(() => suitesPossibles(r), [r]);
@@ -422,7 +466,11 @@ function ReponseRedigee({ r, t, onOuvrir, onDemander, onAvance, lecture }) {
                 {sources.map((src) => (
                   <li key={src.n} id={`src-${r.question}-${src.n}`} className="flex items-start gap-2 text-[12.5px]">
                     <span className="shrink-0 font-black" style={{ color: OR }}>[{src.n}]</span>
-                    {src.verset ? (
+                    {src.route ? (
+                      <button type="button" onClick={() => navigate(src.route)} className="flex items-center gap-1 text-left font-bold text-[#f5e9d2] underline decoration-[#d6aa5a]/60 underline-offset-2">
+                        <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> {src.libelle}
+                      </button>
+                    ) : src.verset ? (
                       <button type="button" onClick={() => onOuvrir(src.verset)} className="flex items-center gap-1 text-left font-bold text-[#f5e9d2] underline decoration-[#d6aa5a]/60 underline-offset-2">
                         <BookOpen className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> {src.libelle}
                       </button>
@@ -586,6 +634,27 @@ export default function AssistantBiblique({ onBack, onOpenVerse, expliquer = "" 
     return () => { actif = false; };
   }, []);
 
+  // 1.4.13 : contenus de l'application (articles, paroles, prédications…) : relus quand il y a du réseau (au plus
+  // toutes les 6 h), gardés sur le téléphone pour le hors-connexion. Un jeu par compte : le serveur n'envoie à
+  // chacun que ce qu'il a le droit de voir.
+  const { user, isLocalMode } = useAuth();
+  const cleStock = cleContenus(user?.id);
+  const [stockContenus, setStockContenus] = useState(() => lireLocal(cleStock, null));
+  useEffect(() => {
+    let actif = true;
+    const stock = lireLocal(cleStock, null);
+    setStockContenus(stock);
+    if (isLocalMode || !aRelire(stock) || (typeof navigator !== "undefined" && navigator.onLine === false)) return undefined;
+    chargerContenus(base44.entities)
+      .then((n) => {
+        if (!actif || !n) return;
+        setStockContenus(n);
+        ecrireLocal(cleStock, n);
+      })
+      .catch(() => {});
+    return () => { actif = false; };
+  }, [cleStock, isLocalMode]);
+
   // Réglages des admins (mode strict, Bible, dictionnaire, sujets réservés), gardés pour le hors-connexion.
   const [reglages, setReglages] = useState(() => lireLocal(CLE_REGLAGES, {}));
   useEffect(() => {
@@ -696,7 +765,7 @@ export default function AssistantBiblique({ onBack, onOpenVerse, expliquer = "" 
       }
 
       // 3. Réponse rédigée : fiche de l'Église, puis la Bible et le dictionnaire si les admins le permettent.
-      r = repondre({ question, langue: l, index, notes });
+      r = repondre({ question, langue: l, index, notes, contenus: reglages.strict ? [] : stockContenus?.docs || [] });
       if (reglages.sans_bible) { r.versets = []; r.total = 0; r.comparaison = null; r.suggestions = []; }
       // « Que dit la Nouvelle Alliance sur la grâce ? » : la même chose, limitée à ce testament.
       if (suite?.sujet && (suite.type === "nt" || suite.type === "at") && !r.passage.length && !r.note && r.mots.length) {
@@ -779,13 +848,7 @@ export default function AssistantBiblique({ onBack, onOpenVerse, expliquer = "" 
       </BarreNuit>
 
       <div className="flex-1 space-y-4 px-3 pb-28 pt-4">
-        <div role="note" className="flex gap-2.5 rounded-[16px] border-2 border-[#f0a030] bg-[#fff4dc] p-3 text-[#5a3a00] dark:border-[#f0a030]/80 dark:bg-[#2b1c06] dark:text-[#ffe2a8]">
-          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[#d98200] dark:text-[#ffb547]" aria-hidden="true" />
-          <p className="text-[12.5px] leading-snug">
-            <span className="block text-[13px] font-black uppercase tracking-wide">{(AVERTISSEMENT[langue] || AVERTISSEMENT.fr).titre}</span>
-            {(AVERTISSEMENT[langue] || AVERTISSEMENT.fr).texte}
-          </p>
-        </div>
+        <Avertissement langue={langue} />
         {fil.length === 0 && (
           <div className="space-y-4">
             {/* 1.4.13 : question du jour (liée au verset du jour quand il est connu). */}

@@ -1,5 +1,6 @@
 import { THEMES, ACTIONS_APPLI, DETRESSE, MESSAGE_DETRESSE } from "./assistantThemes.js";
 import { PERSONNAGES } from "./assistantPersonnages.js";
+import { chercherContenus, libelleDe } from "./assistantContenus.js";
 // 1.4.11 : assistant biblique hors connexion. Ce n'est pas une IA qui écrit : il cherche dans des sources
 // sûres (réponses des responsables, Bible, dictionnaire Westphal) et les cite, sans rien inventer.
 // Fonctions pures (testées par node --test) ; le chargement des données est dans AssistantBiblique.jsx.
@@ -273,7 +274,7 @@ export const TEXTES = {
     accueil: "Posez votre question : un nom, un mot, un thème ou une référence. Je cherche dans la Bible, le dictionnaire et les réponses de l'Église Chay.",
     exemples: ["Qui est Melchisédek ?", "Que dit la Bible sur le pardon ?", "Jean 3:16", "Qu'est-ce que la grâce ?"],
     surTheme: (x) => `Que dit la Bible sur « ${x} » ?`, motSens: (x) => `Que veut dire « ${x} » ?`, chargement: "Je cherche…",
-    note: "Réponses tirées de la Bible Louis Segond 1910, du dictionnaire Westphal et des réponses de l'Église Chay.",
+    note: "Réponses tirées de la Bible Louis Segond 1910, du dictionnaire Westphal, des contenus de l'application et des réponses de l'Église Chay.",
   },
   en: {
     titre: "Bible assistant", sousTitre: "Works offline", placeholder: "Ask a question about the Bible…",
@@ -283,7 +284,7 @@ export const TEXTES = {
     accueil: "Ask your question: a name, a word, a topic or a reference. I search the Bible and Chay Church's answers.",
     exemples: ["Who is Melchizedek?", "What does the Bible say about forgiveness?", "John 3:16", "What is grace?"],
     surTheme: (x) => `What does the Bible say about “${x}”?`, motSens: (x) => `What does “${x}” mean?`, chargement: "Searching…",
-    note: "Answers taken from the King James Version (1769) and Chay Church's answers.",
+    note: "Answers taken from the King James Version (1769), the app's content and Chay Church's answers.",
   },
   es: {
     titre: "Asistente bíblico", sousTitre: "Funciona sin conexión", placeholder: "Haz una pregunta sobre la Biblia…",
@@ -293,7 +294,7 @@ export const TEXTES = {
     accueil: "Haz tu pregunta: un nombre, una palabra, un tema o una referencia. Busco en la Biblia y en las respuestas de la Iglesia Chay.",
     exemples: ["¿Quién es Melquisedec?", "¿Qué dice la Biblia sobre el perdón?", "Juan 3:16", "¿Qué es la gracia?"],
     surTheme: (x) => `¿Qué dice la Biblia sobre «${x}»?`, motSens: (x) => `¿Qué significa «${x}»?`, chargement: "Buscando…",
-    note: "Respuestas tomadas de la Reina-Valera 1909 y de las respuestas de la Iglesia Chay.",
+    note: "Respuestas tomadas de la Reina-Valera 1909, de los contenidos de la aplicación y de las respuestas de la Iglesia Chay.",
   },
 };
 
@@ -310,7 +311,7 @@ export function devinerLangue(question) {
  * Réponse complète (sans le dictionnaire, ajouté par l'écran) :
  * { reference, passage, note, versetsNote, versets, total, mots, suggestions }.
  */
-export function repondre({ question, langue = "fr", index = [], notes = [] }) {
+export function repondre({ question, langue = "fr", index = [], notes = [], contenus = [] }) {
   const t = TEXTES[langue] || TEXTES.fr;
   const comprise = comprendre(question, langue);
   const reference = trouverReference(question);
@@ -352,7 +353,11 @@ export function repondre({ question, langue = "fr", index = [], notes = [] }) {
   if (mots[0]) suggestions.push(t.motSens(ecrits.get(mots[0]) || mots[0]));
   if (mots[1]) suggestions.push(t.surTheme(ecrits.get(mots[1]) || mots[1]));
   const versetsTheme = theme && !note && !comparaison ? (theme.versets || []).map((c) => passageDeCode(index, c)).filter(Boolean) : [];
+  // 1.4.13 : les contenus de l'application (articles, paroles, prédications…) qui parlent du sujet.
+  const motsContenus = theme && !/\s/.test(theme.mot) ? [plier(theme.mot), ...mots.filter((m) => m !== plier(theme.mot))] : mots;
+  const trouves = reference ? [] : chercherContenus(contenus, motsContenus, { plier, motif, racine, max: 3 });
   return {
+    contenus: trouves,
     question, langue, reference, passage, note, versetsNote, versets: autres, total, premiere, parLivre, mots, ecrits, comparaison, suggestions: suggestions.slice(0, 3),
     intention: comprise.intention, theme: versetsTheme.length ? theme : null, versetsTheme, meilleurChapitre,
     // Sujet du guide : les suites (« Explique plus », « Dans la Nouvelle Alliance ») et « À lire et à faire »
@@ -424,7 +429,24 @@ export function passageDeCode(index, code) {
  * Recommandations sous une réponse : chapitres à lire et actions dans l'application.
  * [{ type: "lire", livre, chapitre, libelle } | { type: "appli", route, libelle, icone }]
  */
+const BOUTONS_CONTENUS = {
+  article: ["Lire l'article", "article"], paroles: ["Paroles", "musique"], predication: ["Écouter", "ecoute"],
+  musique: ["Écouter", "musique"], playlist: ["Écouter", "musique"], film: ["Regarder", "film"],
+  verset: ["Verset", "livre"], eglise: ["Lire", "eglise"], faq: ["Aide", "aide"], annonce: ["Annonce", "annonce"],
+};
+const court = (t, n = 38) => (t.length > n ? `${t.slice(0, n - 1).trimEnd()}…` : t);
 export function recommandations(r, index = []) {
+  const base = recommandationsBase(r, index);
+  if (!base.length && (!r || r.mode || r.suite)) return base;
+  // 1.4.13 : les contenus de l'application cités dans la réponse (2 au plus), après les chapitres à lire.
+  const contenus = (r.contenus || [])
+    .filter((x) => BOUTONS_CONTENUS[x.doc.g])
+    .slice(0, 2)
+    .map((x) => ({ type: "appli", route: x.doc.r, libelle: `${BOUTONS_CONTENUS[x.doc.g][0]} : ${court(x.doc.t)}`, icone: BOUTONS_CONTENUS[x.doc.g][1] }));
+  const lire = base.filter((x) => x.type === "lire");
+  return [...lire, ...contenus, ...base.filter((x) => x.type !== "lire")].slice(0, lire.length + contenus.length + 4).slice(0, 7);
+}
+function recommandationsBase(r, index = []) {
   if (!r || r.mode || r.suite) return [];
   const out = [];
   const nomDe = (livre) => index.find((v) => v.livre === livre)?.nomLivre || livre;
@@ -539,6 +561,10 @@ const PHRASES = {
     enTout: (mot, n, livres) => `En tout, « ${mot} » revient dans ${n} verset${n > 1 ? "s" : ""}${livres ? `, surtout dans ${livres}` : ""}.`,
     lireChapitre: (c) => `Pour aller plus loin, lisez ${c}, le chapitre qui en parle le plus.`,
     srcGuide: (mot) => `Guide thématique de l'assistant, « ${mot} »`,
+    titreContenu: (t) => `« ${t} »`,
+    appli: (lib, titre, extrait) => `Dans l'application, ${lib} « ${titre} » en parle${extrait ? " :" : "."}`,
+    appliAussi: (liste) => `Voir aussi ${liste}.`,
+    srcAppli: (lib, titre) => `Application Chay, ${lib} « ${titre} »`,
     lire: "À lire et à faire",
     version: "LSG",
   },
@@ -585,6 +611,10 @@ const PHRASES = {
     enTout: (mot, n, livres) => `In all, “${mot}” appears in ${n} verse${n > 1 ? "s" : ""}${livres ? `, mostly in ${livres}` : ""}.`,
     lireChapitre: (c) => `To go further, read ${c}, the chapter that speaks about it most.`,
     srcGuide: (mot) => `Assistant's topic guide, “${mot}”`,
+    titreContenu: (t) => `“${t}”`,
+    appli: (lib, titre, extrait) => `In the app, ${lib} “${titre}” talks about it${extrait ? ":" : "."}`,
+    appliAussi: (liste) => `See also ${liste}.`,
+    srcAppli: (lib, titre) => `Chay app, ${lib} “${titre}”`,
     lire: "Read and do",
     version: "KJV",
   },
@@ -631,6 +661,10 @@ const PHRASES = {
     enTout: (mot, n, livres) => `En total, «${mot}» aparece en ${n} versículo${n > 1 ? "s" : ""}${livres ? `, sobre todo en ${livres}` : ""}.`,
     lireChapitre: (c) => `Para ir más lejos, lee ${c}, el capítulo que más habla de ello.`,
     srcGuide: (mot) => `Guía temática del asistente, «${mot}»`,
+    titreContenu: (t) => `«${t}»`,
+    appli: (lib, titre, extrait) => `En la aplicación, ${lib} «${titre}» habla de ello${extrait ? ":" : "."}`,
+    appliAussi: (liste) => `Vea también ${liste}.`,
+    srcAppli: (lib, titre) => `Aplicación Chay, ${lib} «${titre}»`,
     lire: "Leer y hacer",
     version: "RV1909",
   },
@@ -707,10 +741,10 @@ export function rediger(r, definition = null) {
   const L = PHRASES[r.langue] || PHRASES.fr;
   const g = r.question || "";
   const sources = [];
-  const source = (type, libelle, verset) => {
+  const source = (type, libelle, verset, route) => {
     const deja = sources.find((x) => x.libelle === libelle);
     if (deja) return deja.n;
-    sources.push({ n: sources.length + 1, type, libelle, verset });
+    sources.push({ n: sources.length + 1, type, libelle, verset, ...(route ? { route } : {}) });
     return sources.length;
   };
   const srcVerset = (v) => source("verset", `${refDe(v)} (${L.version})`, v);
@@ -862,6 +896,19 @@ export function rediger(r, definition = null) {
   if (definition && !r.comparaison && !(r.theme && !r.passage.length && !r.note)) {
     const intro = r.passage.length ? L.dicoPassage(definition.mot) : L.dico(definition.mot);
     paragraphes.push([intro, " ", resumerDefinition(definition.contenu), { source: source("dico", L.srcDico(definition.mot)) }]);
+  }
+
+  // 1.4.13 : ce que disent les contenus de l'application (articles, paroles des chants, prédications…).
+  if (r.contenus?.length) {
+    const lib = (x) => libelleDe(x.doc, r.langue);
+    const srcC = (x) => source("appli", L.srcAppli(lib(x), x.doc.t), undefined, x.doc.r);
+    const [a, ...b] = r.contenus;
+    const extrait = a.extrait && plier(a.extrait) !== plier(a.doc.t) ? a.extrait : "";
+    const p = [L.appli(lib(a), a.doc.t, !!extrait)];
+    if (extrait) p.push(" ", { citation: citer(extrait, 220) });
+    p.push({ source: srcC(a) });
+    if (b.length) p.push(" ", L.appliAussi(enumerer(b.map((x) => `${lib(x)} ${L.titreContenu(x.doc.t)}`), L.et)), ...b.map((x) => ({ source: srcC(x) })));
+    paragraphes.push(p);
   }
 
   if (!paragraphes.length) paragraphes.push([L.rien]);
