@@ -1,109 +1,79 @@
 import React, { useEffect, useState } from "react";
-import { User, UserPlus, Loader2 } from "lucide-react";
-import { base44 } from "@/api/base44Client";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { useBackHandler } from "@/hooks/useBackHandler";
 import { useNavigate } from "react-router-dom";
+import { base44 } from "@/api/base44Client";
+import { useAuth } from "@/lib/AuthContext";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { useBackHandler } from "@/hooks/useBackHandler";
+import { initiales } from "@/lib/menuEglise";
+import { etatFiche, profilOuvrable } from "@/lib/enService";
+import PageEglise, { AttenteEglise, VideEglise } from "@/components/eglise/PageEglise";
 
 // Nom affiché : champ `name` (StaffMember) ; prenom/nom gardés en secours.
 const nomDe = (s) => s?.name || [s?.prenom, s?.nom].filter(Boolean).join(" ");
 
-// Page Personnel : grille 2 colonnes, fiches cliquables vers /profile/{user_id}
+// Menu ☰ > « En service » (StaffMember, géré dans Admin › Personnel). 1.4.13 : dessinée comme le site chay.fr.
+// Une personne associée à un compte et « disponible » (son choix, dans le message de Chay) : son profil s'ouvre et
+// on peut lui écrire. Sinon son profil n'apparaît pas (le serveur ne donne même pas son compte).
 export default function StaffView() {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const admin = user?.role === "admin";
   const [items, setItems] = useState(null);
-  const [detail, setDetail] = useState(null);
+  const [fermee, setFermee] = useState(null); // fiche d'une personne qu'on ne peut pas contacter ici
 
   useEffect(() => {
-    // Liste gérée dans l'admin : Engagement › Personnel (entité StaffMember : name, role, photo_url, order).
     base44.entities.StaffMember.list("order", 100)
       .then((rows) => setItems(Array.isArray(rows) ? rows : []))
       .catch(() => setItems([]));
   }, []);
+  useBackHandler(fermee !== null, () => setFermee(null));
 
-  useBackHandler(detail !== null, () => setDetail(null));
-
-  if (items === null) return <Loader2 className="h-6 w-6 animate-spin text-primary" />;
+  const ouvrir = (s) => (profilOuvrable(s) ? navigate(`/profile/${s.user_id}`) : setFermee(s));
+  // Admin : ce que la personne a répondu (les membres voient seulement « Disponible » ou « Non joignable ici »).
+  const etatAdmin = (s) => (!s.user_id ? "Aucun compte associé" : s.disponibilite === "disponible" ? "Disponible" : s.disponibilite === "indisponible" ? "Pas disponible" : "Pas encore répondu");
 
   return (
-    <div className="mx-auto max-w-6xl px-4 md:px-8 py-6 md:py-10">
-      <header className="mb-6 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <span className="h-11 w-11 shrink-0 rounded-2xl brand-gradient grid place-items-center text-white">
-            <User className="h-5 w-5" aria-hidden="true" />
-          </span>
-          <h1 className="font-display font-extrabold text-3xl brand-gradient-text">En service</h1>
-        </div>
-        {/* Admin : bouton pour créer/modifier (optionnel, via admin) */}
-      </header>
-
-      {!items.length ? (
-        <p className="text-foreground/60 text-center py-12">Aucun membre du personnel pour le moment.</p>
-      ) : (
-        <div className="grid grid-cols-2 gap-3 md:gap-4">
-          {items.map((staff) => (
-            <StaffCard key={staff.id} staff={staff} onOpen={() => setDetail(staff)} />
-          ))}
+    <PageEglise surtitre="À votre service" titre="En service" intro="Les personnes qui servent l'Église Chay.">
+      <p className="eglise-explication">
+        <b>Qui sont-ils ?</b> Pasteurs, responsables et bénévoles de l'Église. Touchez une personne <b>disponible</b> pour voir son profil et lui écrire. Les autres ont choisi de ne pas être contactées depuis cette section.
+      </p>
+      {items === null ? <AttenteEglise /> : !items.length ? <VideEglise>Aucune personne pour le moment.</VideEglise> : (
+        <div className="eglise-grille">
+          {items.map((s) => {
+            const etat = etatFiche(s);
+            return (
+              <button key={s.id} type="button" onClick={() => ouvrir(s)} className={`eglise-personne ${etat === "disponible" ? "" : "est-indisponible"}`}>
+                <span className="eglise-avatar">
+                  {s.photo_url ? <img src={s.photo_url} alt="" className="h-full w-full object-cover" /> : initiales(nomDe(s))}
+                </span>
+                <span className="eglise-nom">{nomDe(s)}</span>
+                {s.role && <span className="eglise-role">{s.role}</span>}
+                <span className={`eglise-etat ${etat === "disponible" ? "ok" : "non"}`}>
+                  {admin ? etatAdmin(s) : etat === "disponible" ? "Disponible" : "Non joignable ici"}
+                </span>
+              </button>
+            );
+          })}
         </div>
       )}
 
-      {/* Modal détail : ouvre le profil utilisateur lié */}
-      <Dialog open={detail !== null} onOpenChange={(v) => !v && setDetail(null)}>
-        <DialogContent className="max-w-md">
+      <Dialog open={fermee !== null} onOpenChange={(v) => !v && setFermee(null)}>
+        <DialogContent className="max-w-sm">
           <DialogHeader>
-            <DialogTitle className="font-display font-bold text-2xl">
-              {nomDe(detail)}
-            </DialogTitle>
+            <DialogTitle className="text-xl font-bold">{nomDe(fermee)}</DialogTitle>
+            <DialogDescription>
+              {fermee?.role ? `${fermee.role}. ` : ""}Cette personne ne peut pas être contactée depuis cette section. Pour joindre l'Église, écrivez-nous depuis la page Contact.
+            </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4 pt-4">
-            {detail?.photo_url && (
-              <img src={detail.photo_url} alt="" className="mx-auto h-32 w-32 rounded-full object-cover border-4 border-primary/20" />
-            )}
-            <div className="text-center">
-              <p className="font-bold text-lg">{nomDe(detail)}</p>
-              {detail?.role && <p className="text-foreground/60">{detail.role}</p>}
-            </div>
-            {detail?.user_id && (
-              <div className="pt-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setDetail(null);
-                    navigate(`/profile/${detail.user_id}`);
-                  }}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-primary px-5 py-3 font-bold text-primary-foreground hover:opacity-90"
-                >
-                  <UserPlus className="h-4 w-4" /> Voir le profil complet
-                </button>
-              </div>
-            )}
-            <p className="text-xs text-foreground/50 text-center">Fermez pour revenir à la liste.</p>
-          </div>
+          <button
+            type="button"
+            onClick={() => { setFermee(null); navigate("/contact"); }}
+            className="mt-2 w-full rounded-full bg-primary px-5 py-3 font-bold text-primary-foreground"
+          >
+            Nous contacter
+          </button>
         </DialogContent>
       </Dialog>
-    </div>
-  );
-}
-
-function StaffCard({ staff, onOpen }) {
-  return (
-    <button
-      type="button"
-      onClick={onOpen}
-      className="flex flex-col items-center gap-2 text-center md:flex-row md:items-start md:gap-4 md:text-left rounded-2xl border border-border bg-card p-3 md:p-4 transition-colors hover:bg-muted/40 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-    >
-      {staff.photo_url ? (
-        <img src={staff.photo_url} alt="" className="h-16 w-16 md:h-20 md:w-20 shrink-0 rounded-full object-cover" />
-      ) : (
-        <div className="h-16 w-16 md:h-20 md:w-20 shrink-0 rounded-full bg-primary/10 grid place-items-center text-primary">
-          <User className="h-8 w-8" />
-        </div>
-      )}
-      <div className="flex-1 min-w-0 w-full">
-        <h3 className="font-display font-bold text-base md:text-lg truncate">{nomDe(staff)}</h3>
-        {staff.role && <p className="mt-1 text-xs md:text-sm text-foreground/60">{staff.role}</p>}
-      </div>
-      <span className="hidden md:inline text-foreground/40">›</span>
-    </button>
+    </PageEglise>
   );
 }

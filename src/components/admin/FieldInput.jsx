@@ -4,6 +4,7 @@ import { base44 } from "@/api/base44Client";
 import { uploadToBase44, formatBytes } from "@/lib/upload";
 import { creerApercu } from "@/lib/fondsEcran";
 import RichTextEditor from "@/components/media/RichTextEditor";
+import ChoixCompte from "@/components/admin/ChoixCompte";
 import ImageCrop from "@/components/media/ImageCrop";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { FORMATS, ratioDe } from "@/lib/imagesDefilantes";
@@ -576,6 +577,8 @@ export default function FieldInput({ field, value, onChange, onUploadingChange, 
           ))}
         </select>
       );
+    case "compte":
+      return <ChoixCompte value={value} onChange={onChange} onChangeChamp={onChangeChamp} donnees={donnees} cls={cls} />;
     case "musique":
       return <MusiqueSelect value={value} onChange={onChange} cls={cls} />;
     case "playlist_lecteur":

@@ -1,8 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
 import { estSoi } from "@/lib/conversations";
 import CarteBienvenue from "@/components/messages/CarteBienvenue";
+import CarteService from "@/components/messages/CarteService";
 import ApercuLien from "@/components/messages/ApercuLien";
 import { estBienvenue } from "@/lib/bienvenue";
+import { estDemandeService } from "@/lib/enService";
 import { createPortal } from "react-dom";
 import { App as CapacitorApp } from "@capacitor/app";
 import { createActiveConversationSync } from "@/lib/activeConversationSync";
@@ -663,6 +665,8 @@ image_url: uploadedUrl,
                   ) : null}
                   {/* 1.4.9 : message de bienvenue de « Chay » : boutons guide, FAQ, profil, notifications, réunions. */}
                   {automatique && !mine && estBienvenue(m.text) && <CarteBienvenue userId={user?.id} />}
+                  {/* 1.4.13 : « En service » : la personne choisit si les membres peuvent la contacter. */}
+                  {automatique && !mine && estDemandeService(m.text) && <CarteService />}
                 </div>
                 {/* 1.3.36 : pastille des réactions, accrochée au bas de la bulle (comme Messenger) */}
                 {(() => {

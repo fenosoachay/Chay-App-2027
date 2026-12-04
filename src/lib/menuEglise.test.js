@@ -30,7 +30,9 @@ test("personnel dans l'ordre de l'admin ; photos de l'histoire (http seulement) 
   assert.deepEqual(photosHistoire({ photos: ["https://x/1.jpg", "javascript:alert(1)", 3] }), ["https://x/1.jpg"]);
   assert.deepEqual(photosHistoire(null), []);
   assert.equal(initiales("Jean Rakoto"), "JR");
-  assert.match(lire("src/pages/HistoireEglise.jsx"), /DOMPurify\.sanitize\(fiche\.body \|\| ""\)/);
+  // 1.4.13 : le texte de l'histoire (et de Vision, But) est nettoyé dans le cadre commun des pages de l'Église.
+  assert.match(lire("src/pages/HistoireEglise.jsx"), /<TexteEglise html=\{fiche\.body \|\| ""\} \/>/);
+  assert.match(lire("src/components/eglise/PageEglise.jsx"), /DOMPurify\.sanitize\(lignesVides\(html\)\)/);
 });
 
 test("admin : sections Histoire (texte riche + photos) et Personnel (ordre glissé) ; schéma des deux collections", () => {

@@ -26,6 +26,8 @@ export const NOUVEAUTES = [
     items: [
       n("bible", "Un assistant qui comprend votre question", "Il explique d'abord avec ses mots, cite les versets clés et vous conseille quoi lire et quoi faire dans l'application."),
       n("bible", "L'assistant explique les versets", "Dans la Bible, touchez un verset puis « Assistant » : contexte, références croisées et dictionnaire."),
+      n("application", "Des pages de l'Église comme sur le site", "Confession de foi, Histoire, Vision, But et En service, en mode nuit comme en mode clair."),
+      n("application", "En service : contacter les responsables", "Touchez une personne disponible pour voir son profil et lui écrire. Chacun choisit s'il peut être contacté."),
       n("bible", "L'assistant connaît aussi l'application", "Articles, paroles des chants, prédications, films, pages de l'Église, questions fréquentes : il les cite et vous propose de les ouvrir, même hors connexion."),
       n("bible", "Des questions de suite", "« Explique plus », « Dans la Nouvelle Alliance », « Un autre verset » : il se souvient de la question d'avant."),
       n("bible", "Écouter, partager, copier une réponse", "La réponse est lue avec la voix du téléphone, ou envoyée avec ses sources."),

@@ -508,6 +508,8 @@ export const SECTIONS = [
     fields: [
       { name: "name", label: "Nom", type: "text", required: true },
       { name: "role", label: "Rôle", type: "text", required: true },
+      // 1.4.13 : compte de la personne : Chay lui demande si les membres peuvent la contacter depuis « En service ».
+      { name: "user_id", label: "Compte de la personne (facultatif)", type: "compte", help: "En enregistrant, Chay lui envoie un message pour lui demander si les membres peuvent la contacter. Elle seule choisit « Disponible » ou « Pas disponible »." },
       { name: "photo_url", label: "Photo", type: "file", accept: "image/*" },
     ],
   },

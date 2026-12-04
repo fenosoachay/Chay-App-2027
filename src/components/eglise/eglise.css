@@ -1,0 +1,67 @@
+/* 1.4.13 : pages de l'Église (Histoire, Vision, But, Confession de foi, En service), dessinées comme le site chay.fr.
+   Clair par défaut, nuit quand l'application est en mode sombre (.dark). */
+.eglise {
+  --eg-txt: #17130c; --eg-doux: rgba(23, 19, 12, 0.62); --eg-or: #e0a400; --eg-or2: #b8860b;
+  --eg-carte: linear-gradient(160deg, rgba(255, 255, 255, 0.86), rgba(255, 255, 255, 0.6));
+  --eg-bord: rgba(224, 170, 40, 0.35); --eg-ref: rgba(255, 184, 0, 0.07); --eg-trait: rgba(224, 164, 0, 0.5);
+  --eg-pastille: #fbf8f1; --eg-ok: #14876c; --eg-ok-fond: rgba(47, 191, 159, 0.14);
+  --eg-fond: radial-gradient(90% 45% at 12% 0%, #e7dcff 0%, rgba(251, 248, 241, 0) 70%), radial-gradient(70% 40% at 100% 60%, #e3e8ff 0%, rgba(251, 248, 241, 0) 70%), #fbf8f1;
+  position: relative; isolation: isolate; color: var(--eg-txt); font-family: Gilroy, var(--font-body), sans-serif;
+  min-height: 100dvh; padding-bottom: 7rem; overflow-x: clip;
+}
+.dark .eglise {
+  --eg-txt: #f7f1e3; --eg-doux: rgba(247, 241, 227, 0.64); --eg-or: #ffb800; --eg-or2: #f5d27a;
+  --eg-carte: linear-gradient(160deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02));
+  --eg-bord: rgba(245, 210, 122, 0.22); --eg-ref: rgba(255, 184, 0, 0.06); --eg-trait: rgba(255, 184, 0, 0.38);
+  --eg-pastille: #0d0a14; --eg-ok: #3fd4ae; --eg-ok-fond: rgba(47, 191, 159, 0.14);
+  --eg-fond: radial-gradient(120% 55% at 20% 0%, #2a1d4f 0%, rgba(11, 8, 18, 0) 70%), radial-gradient(80% 40% at 100% 70%, #1c2350 0%, rgba(11, 8, 18, 0) 70%), #0b0812;
+}
+.eglise-fond { position: fixed; inset: 0; z-index: -1; background: var(--eg-fond); pointer-events: none; }
+.eglise-etoile { position: absolute; width: 5px; height: 5px; border-radius: 50%; background: #f5d27a; box-shadow: 0 0 10px #f5d27a; }
+.eglise-col { position: relative; margin: 0 auto; max-width: 46rem; padding: 0 1.1rem; }
+.eglise-surtitre { display: flex; align-items: center; justify-content: center; gap: 0.75rem; margin-top: 1.1rem; font-size: 0.7rem; letter-spacing: 0.32em; text-transform: uppercase; color: var(--eg-doux); text-align: center; }
+.eglise-surtitre::before, .eglise-surtitre::after { content: ""; width: 2.1rem; height: 1px; background: var(--eg-or); flex: none; }
+.eglise-titre { margin: 0.85rem 0 0; font: 700 clamp(2.15rem, 9.5vw, 3.6rem) / 1.06 Poppins, var(--font-display), sans-serif; text-align: center; letter-spacing: 0.01em; overflow-wrap: anywhere; }
+.eglise-degrade { background: linear-gradient(90deg, #ff52b4, #8a56e2, #4a6cfe); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.eglise-intro { margin: 1rem auto 0; max-width: 32rem; font: italic 1.2rem / 1.38 "Instrument Serif", ui-serif, Georgia, serif; color: var(--eg-doux); text-align: center; }
+/* Déclaration de foi : frise d'articles */
+.eglise-frise { position: relative; margin-top: 2rem; padding-left: 3.6rem; }
+.eglise-frise::before { content: ""; position: absolute; left: 1.32rem; top: 0.4rem; bottom: 0; width: 1px; background: linear-gradient(var(--eg-trait), transparent); }
+.eglise-article { position: relative; margin-bottom: 1.7rem; }
+.eglise-num { position: absolute; left: -3.6rem; top: -0.25rem; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 50%; border: 1.5px solid var(--eg-or); background: var(--eg-pastille); box-shadow: 0 0 0 5px var(--eg-pastille); color: var(--eg-or2); font: italic 1.2rem "Instrument Serif", ui-serif, Georgia, serif; }
+.eglise-petit { display: block; font-size: 0.66rem; font-weight: 700; letter-spacing: 0.3em; text-transform: uppercase; color: var(--eg-or); }
+.eglise-h2 { margin: 0.25rem 0 0.75rem; font: 700 1.4rem / 1.15 Poppins, var(--font-display), sans-serif; }
+.eglise-carte { border: 1px solid var(--eg-bord); background: var(--eg-carte); border-radius: 1.25rem; padding: 1rem 1.1rem; font-size: 0.92rem; line-height: 1.68; backdrop-filter: blur(6px); }
+.eglise-refs { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 0.8rem; }
+.eglise-ref { border: 1px solid var(--eg-bord); background: var(--eg-ref); color: var(--eg-or2); border-radius: 999px; padding: 0.38rem 0.78rem; font-size: 0.8rem; }
+.eglise-citation { margin: 2.2rem auto 0; max-width: 34rem; text-align: center; font: italic 1.4rem / 1.3 "Instrument Serif", ui-serif, Georgia, serif; }
+.eglise-citation cite { display: block; margin-top: 0.6rem; font: 700 0.7rem Gilroy, sans-serif; letter-spacing: 0.3em; text-transform: uppercase; color: var(--eg-or); font-style: normal; }
+/* Histoire, Vision, But : texte riche mis en page comme « À propos » du site */
+.eglise-texte { margin-top: 1.6rem; font-size: 0.95rem; line-height: 1.78; counter-reset: chapitre; overflow-wrap: anywhere; }
+.eglise-texte p { margin: 0 0 0.95rem; }
+.eglise-texte h1, .eglise-texte h2, .eglise-texte h3 { counter-increment: chapitre; display: flex; gap: 0.7rem; align-items: baseline; margin: 1.7rem 0 0.75rem; font: 700 1.35rem / 1.2 Poppins, var(--font-display), sans-serif; }
+.eglise-texte h1::before, .eglise-texte h2::before, .eglise-texte h3::before { content: counter(chapitre, upper-roman); flex: none; font: italic 2.1rem / 1 "Instrument Serif", ui-serif, Georgia, serif; color: var(--eg-or); }
+.eglise-texte > p:first-of-type::first-letter { float: left; margin: 0.35rem 0.6rem 0 0; font: 700 3.9rem / 0.8 Poppins, sans-serif; color: var(--eg-or); }
+.eglise-texte blockquote { margin: 1.5rem 0.4rem; border: 0; padding: 0; text-align: center; font: italic 1.32rem / 1.32 "Instrument Serif", ui-serif, Georgia, serif; }
+.eglise-texte a { color: var(--eg-or2); text-decoration: underline; }
+.eglise-texte ul, .eglise-texte ol { margin: 0 0 1rem 1.2rem; }
+.eglise-texte ul { list-style: disc; } .eglise-texte ol { list-style: decimal; }
+.eglise-texte strong, .eglise-texte b { color: var(--eg-txt); }
+.eglise-photos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; margin-top: 1.6rem; }
+@media (min-width: 768px) { .eglise-photos { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.eglise-photo { display: block; aspect-ratio: 1; overflow: hidden; border-radius: 1rem; border: 1px solid var(--eg-bord); }
+/* En service */
+.eglise-explication { margin-top: 1.3rem; border: 1px solid var(--eg-bord); background: var(--eg-carte); border-radius: 1.1rem; padding: 0.85rem 1rem; font-size: 0.84rem; line-height: 1.55; color: var(--eg-doux); }
+.eglise-explication b { color: var(--eg-txt); }
+.eglise-grille { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; margin-top: 1.2rem; }
+@media (min-width: 768px) { .eglise-grille { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.eglise-personne { display: flex; flex-direction: column; align-items: center; min-width: 0; border: 1px solid var(--eg-bord); background: var(--eg-carte); border-radius: 1.25rem; padding: 1rem 0.6rem 0.85rem; text-align: center; color: var(--eg-txt); }
+.eglise-personne.est-indisponible { opacity: 0.8; }
+.eglise-avatar { display: grid; place-items: center; width: 4.9rem; height: 4.9rem; border-radius: 50%; overflow: hidden; border: 2px solid var(--eg-or); box-shadow: 0 0 0 4px rgba(255, 184, 0, 0.12); color: var(--eg-or2); background: var(--eg-ref); font: 700 1.4rem Poppins, sans-serif; }
+.est-indisponible .eglise-avatar img { filter: grayscale(0.6); }
+.eglise-nom { margin-top: 0.6rem; max-width: 100%; font: 700 0.95rem / 1.2 Poppins, sans-serif; overflow-wrap: anywhere; }
+.eglise-role { margin-top: 0.1rem; font: italic 1rem / 1.2 "Instrument Serif", ui-serif, Georgia, serif; color: var(--eg-doux); overflow-wrap: anywhere; }
+.eglise-etat { display: inline-flex; align-items: center; gap: 0.3rem; margin-top: 0.55rem; border-radius: 999px; padding: 0.3rem 0.55rem; font-size: 0.68rem; font-weight: 700; }
+.eglise-etat::before { content: ""; width: 0.38rem; height: 0.38rem; border-radius: 50%; background: currentColor; }
+.eglise-etat.ok { background: var(--eg-ok-fond); color: var(--eg-ok); }
+.eglise-etat.non { background: rgba(127, 127, 127, 0.12); color: var(--eg-doux); }
