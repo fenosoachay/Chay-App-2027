@@ -1,11 +1,12 @@
 import { Link } from 'react-router-dom';
-import { BookOpen, Search, BookMarked, Star } from 'lucide-react';
+import { BookOpen, Search, BookMarked, Sparkles } from 'lucide-react';
 
 const MODULES = [
   { to: '/bible?view=reader', label: 'Bible', icon: BookOpen, circle: 'bg-gradient-to-b from-[#2E7BFF] to-[#0A4BE0] shadow-[0_0_18px_rgba(74,108,254,0.5)]' },
-  { to: '/bible?view=concordance', label: 'Concordance', icon: Search, circle: 'bg-gradient-to-b from-[#A66BF0] to-[#7A3FD6] shadow-[0_0_18px_rgba(138,86,226,0.5)]' },
   { to: '/bible?view=dictionary', label: 'Dictionnaire', icon: BookMarked, circle: 'bg-gradient-to-b from-[#FF6BBE] to-[#E0338F] shadow-[0_0_18px_rgba(255,87,178,0.5)]' },
-  { to: '/bible?view=dictionary&favorites=1', label: 'Favoris', icon: Star, circle: 'bg-gradient-to-b from-[#FFB020] to-[#F57C00] shadow-[0_0_18px_rgba(245,158,11,0.5)]' },
+  { to: '/bible?view=concordance', label: 'Concordance', icon: Search, circle: 'bg-gradient-to-b from-[#A66BF0] to-[#7A3FD6] shadow-[0_0_18px_rgba(138,86,226,0.5)]' },
+  // 1.4.13 : l'assistant biblique à la place des favoris (visiteurs sans compte).
+  { to: '/bible?view=assistant', label: 'Assistant', icon: Sparkles, circle: 'bg-gradient-to-b from-[#FFB020] to-[#F57C00] shadow-[0_0_18px_rgba(245,158,11,0.5)]' },
 ];
 
 // Les 4 modules d'accès à la Bible : icône ronde lumineuse + libellé, sans cadre.

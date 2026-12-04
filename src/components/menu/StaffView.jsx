@@ -33,9 +33,9 @@ export default function StaffView() {
   const etatAdmin = (s) => (!s.user_id ? "Aucun compte associé" : s.disponibilite === "disponible" ? "Disponible" : s.disponibilite === "indisponible" ? "Pas disponible" : "Pas encore répondu");
 
   return (
-    <PageEglise surtitre="À votre service" titre="En service" intro="Les personnes qui servent l'Église Chay.">
+    <PageEglise surtitre="À votre service" titre="En service" intro="Les responsables qui servent l'Église Chay.">
       <p className="eglise-explication">
-        <b>Qui sont-ils ?</b> Pasteurs, responsables et bénévoles de l'Église. Touchez une personne <b>disponible</b> pour voir son profil et lui écrire. Les autres ont choisi de ne pas être contactées depuis cette section.
+        <b>Qui sont-ils ?</b> Les responsables de l'Église Chay. Avant de les contacter, nous vous prions de bien vouloir vérifier leur disponibilité : seules les personnes indiquées <b>disponibles</b> peuvent être jointes depuis cette section, en touchant leur nom.
       </p>
       {items === null ? <AttenteEglise /> : !items.length ? <VideEglise>Aucune personne pour le moment.</VideEglise> : (
         <div className="eglise-grille">

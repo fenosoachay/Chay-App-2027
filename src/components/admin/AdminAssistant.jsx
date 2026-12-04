@@ -3,6 +3,7 @@ import { Download, Loader2, Save, ThumbsDown, ThumbsUp } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useToast } from "@/components/ui/use-toast";
 import EntityCrud from "@/components/admin/EntityCrud";
+import AdminDocumentsAssistant from "@/components/admin/AdminDocumentsAssistant";
 import { construireExport, nomExport } from "@/lib/exportAssistant";
 import { confirmFr } from "@/lib/confirmFr";
 import { estNatif } from "@/lib/chayConversation";
@@ -13,6 +14,7 @@ import { partagerTexte } from "@/lib/partage";
 //  Sans réponse : questions posées sans fiche (anonymes), les plus demandées en haut ; « Répondre » ouvre une
 //                 fiche pré-remplie (c'est l'entraînement de l'assistant) ;
 //  Avis 👎      : réponses jugées mauvaises, pour écrire une fiche ;
+//  Documents    : 1.4.13 : documents (Word, PDF, texte…) sur lesquels l'assistant s'appuie pour formuler ses réponses ;
 //  Réglages     : mode strict, Bible, dictionnaire, sujets réservés et leur message.
 
 const LANGUE = { fr: "FR", en: "EN", es: "ES" };
@@ -26,10 +28,11 @@ function Onglets({ actif, onChange, compte }) {
     ["fiches", "Fiches"],
     ["questions", `Sans réponse${compte.questions ? ` · ${compte.questions}` : ""}`],
     ["avis", `Avis 👎${compte.avis ? ` · ${compte.avis}` : ""}`],
+    ["documents", "Documents"],
     ["reglages", "Réglages"],
   ];
   return (
-    <div role="tablist" className="mb-4 grid grid-cols-2 gap-1.5 rounded-[20px] border border-border bg-card/80 p-1.5 sm:grid-cols-4">
+    <div role="tablist" className="mb-4 grid grid-cols-2 gap-1.5 rounded-[20px] border border-border bg-card/80 p-1.5 sm:grid-cols-5">
       {liste.map(([cle, label]) => (
         <button
           key={cle}
@@ -309,6 +312,7 @@ export default function AdminAssistant({ section }) {
       )}
       {onglet === "questions" && <Questions key={version} onChange={compter} onRepondre={(q) => ouvrirFiche(q.texte, q.langue)} />}
       {onglet === "avis" && <Avis key={version} onChange={compter} onEcrire={(a) => ouvrirFiche(a.question, a.langue)} />}
+      {onglet === "documents" && <AdminDocumentsAssistant />}
       {onglet === "reglages" && <Reglages />}
     </div>
   );

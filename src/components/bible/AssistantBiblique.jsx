@@ -8,7 +8,7 @@ import { loadConcordance } from "@/lib/bibleConcordance";
 import {
   indexerBible, repondre, rediger, devinerLangue, LANGUES_ASSISTANT, TEXTES, racine, cleSonore, sujetReserve, CONTROLE, trouverNote, trouverReference,
   concordancePour, compterConcordance, contextePassage, versetsCroises, rangDe, motsDuPassage, detecterSuite, repondreSuite, suitesPossibles,
-  versetsCites, texteSimple, texteAPartager, questionDuJour, comprendre, recommandations, MESSAGE_DETRESSE,
+  versetsCites, texteSimple, texteAPartager, questionDuJour, comprendre, recommandations, MESSAGE_DETRESSE, plier,
 } from "@/lib/assistantBiblique";
 import { chargerLivre, referencesDeVersets } from "@/lib/referencesCroisees";
 import { aRelire, chargerContenus, cleContenus } from "@/lib/assistantContenus";
@@ -73,6 +73,23 @@ const ecrireLocal = (cle, v) => {
     /* stockage indisponible : sans effet */
   }
 };
+
+// 1.4.13 : phrases des documents de l'Église qui répondent à la question (serveur ; 4 s au plus, sinon rien).
+async function enseignementPour(question, r) {
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return [];
+  const principal = r.theme && !/\s/.test(r.theme.mot) ? plier(r.theme.mot) : null;
+  const mots = [...new Set([principal, ...(r.mots || [])].filter(Boolean))].slice(0, 6);
+  if (!mots.length) return [];
+  try {
+    const rep = await Promise.race([
+      base44.functions.invoke("assistantDocuments", { question, mots }),
+      new Promise((_, non) => setTimeout(() => non(new Error("délai")), 4000)),
+    ]);
+    return (rep?.data?.phrases || []).filter((p) => typeof p === "string" && p.trim()).slice(0, 2);
+  } catch {
+    return [];
+  }
+}
 
 const indexes = {}; // langue → Promise<index>
 function indexDe(langue) {
@@ -786,6 +803,9 @@ export default function AssistantBiblique({ onBack, onOpenVerse, expliquer = "" 
       if (conc && !r.passage.length && (r.total > 0 || r.comparaison)) {
         r.concordance = concordancePour(conc, r.comparaison ? r.comparaison.termes.map((c) => c.mot) : r.mots, r.suite?.type === "nt" || r.suite?.type === "at" ? r.suite.type : null);
       }
+      // 1.4.13 : documents de l'Église (Admin › Assistant › Documents) : les phrases qui répondent à la question,
+      // reprises dans la réponse (avec internet seulement ; les documents eux-mêmes restent chez les admins).
+      if (!reglages.strict && !r.passage.length) r.enseignement = await enseignementPour(question, r);
       r.cites = versetsCites(rediger(r, r.definition));
       r.index = index; // noms des livres pour « À lire et à faire »
       poser(r);

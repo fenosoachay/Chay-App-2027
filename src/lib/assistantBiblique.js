@@ -898,6 +898,11 @@ export function rediger(r, definition = null) {
     paragraphes.push([intro, " ", resumerDefinition(definition.contenu), { source: source("dico", L.srcDico(definition.mot)) }]);
   }
 
+  // 1.4.13 : documents de l'Église (Admin › Assistant › Documents) : leurs phrases complètent la réponse, juste
+  // après l'introduction, sans citer le document (`r.enseignement`, trouvé par le serveur).
+  const enseignement = (r.enseignement || []).map((x) => String(x).trim()).filter(Boolean);
+  if (enseignement.length && !r.suite) paragraphes.splice(Math.min(1, paragraphes.length), 0, [enseignement.join(" ")]);
+
   // 1.4.13 : ce que disent les contenus de l'application (articles, paroles des chants, prédications…).
   if (r.contenus?.length) {
     const lib = (x) => libelleDe(x.doc, r.langue);

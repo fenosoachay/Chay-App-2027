@@ -21,6 +21,15 @@ const n = (cat, titre, texte = "") => ({ cat, titre, texte });
 /** Historique, la version la plus récente en premier. */
 export const NOUVEAUTES = [
   {
+    version: "1.4.14",
+    date: "déc. 2026",
+    items: [
+      n("bible", "L'assistant s'appuie sur l'enseignement de l'Église", "Ses réponses reprennent aussi les enseignements préparés par les responsables."),
+      n("accueil", "L'assistant biblique dès l'accueil", "Sans compte : Bible, Dictionnaire, Concordance et Assistant, en un toucher."),
+      n("application", "En service : les responsables de l'Église", "Une page plus claire, avec un fond animé, comme toutes les pages de l'Église."),
+    ],
+  },
+  {
     version: "1.4.13",
     date: "déc. 2026",
     items: [
