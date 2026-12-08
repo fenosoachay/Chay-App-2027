@@ -363,7 +363,8 @@ function Partie({ n, photos, onFin, onQuitter }) {
     let image = 0;
     let avant = performance.now();
     let dernierSon = 0;
-    let finie = false;
+    let gagnee = false;
+    let perdue = false;
     const boucle = (t) => {
       const dt = Math.min(0.033, (t - avant) / 1000);
       avant = t;
@@ -378,11 +379,13 @@ function Partie({ n, photos, onFin, onQuitter }) {
           if (!m.cibles.length || (m.reste > 0 && pretATirer(m, tir.current.depuis))) tir.current = null;
         }
         // Fin de partie : gagné dès la dernière cible ; perdu quand plus de pierre et que tout s'est calmé.
-        if (!finie && !m.cibles.length) {
-          finie = true;
-          setTimeout(() => onFin(m.reste, setEtat), 700);
-        } else if (!finie && m.reste <= 0 && tir.current && ((auRepos(m) && tir.current.depuis > 1.2) || tir.current.depuis > 6)) {
-          finie = true;
+        // 1.4.15 : une cible qui tombe encore compte : on attend plus longtemps avant « Plus de pierres », et si la
+        // dernière cible disparaît après coup, la partie est quand même gagnée (niveau suivant débloqué).
+        if (!gagnee && !m.cibles.length) {
+          gagnee = true;
+          setTimeout(() => { if (monde.current === m) onFin(m.reste, setEtat); }, 700);
+        } else if (!perdue && !gagnee && m.reste <= 0 && tir.current && ((auRepos(m) && tir.current.depuis > 2) || tir.current.depuis > 12)) {
+          perdue = true;
           tir.current = null;
           jouerSon("fin");
           setEtat((e) => ({ ...e, statut: "perdu" }));

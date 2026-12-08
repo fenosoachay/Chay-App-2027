@@ -10,11 +10,11 @@ import {
   X,
   Highlighter,
 } from "lucide-react";
-import { HIGHLIGHT_COLORS, highlightHex } from "@/lib/bibleConstants";
+import { HIGHLIGHT_COLORS, couleurSurlignage, highlightHex } from "@/lib/bibleConstants";
 import { loadLocalBibleRaw } from "@/lib/localBible";
 import { useTheme } from "@/hooks/useTheme";
 
-const colorOf = (id) => HIGHLIGHT_COLORS.find((c) => c.id === id) || null;
+const colorOf = (id) => couleurSurlignage(id); // 1.4.15 : couleurs libres aussi
 
 // Index de la couleur dans HIGHLIGHT_COLORS (pour le tri "Couleur").
 const colorIndex = (id) => {

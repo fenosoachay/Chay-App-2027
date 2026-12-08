@@ -644,6 +644,8 @@ const playVideo = (source) => {
             <p className="text-xs text-white/60">
               {isRadio ? "Radio · En direct" : control.subtitle || "Lecture"}
             </p>
+            {/* 1.4.15 : description de la vidéo (Admin › Vidéo › Description). */}
+            {control.description && <p className="mt-1 line-clamp-2 whitespace-pre-line text-xs text-white/85">{control.description}</p>}
           </div>
           <div className="flex shrink-0 items-center gap-1">
             {/* Diffusion sur TV (app Android) : vidéo et radio par le relais du téléphone ; YouTube par l'app YouTube. */}

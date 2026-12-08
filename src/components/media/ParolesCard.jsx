@@ -8,7 +8,12 @@ import {
 } from "@/components/ui/dialog";
 import { useLectureMinimale } from "@/hooks/useCompteurVues";
 import CompteurVues from "@/components/media/CompteurVues";
-import { ChevronRight, Music } from "lucide-react";
+import { ChevronRight, Music, Music2 } from "lucide-react";
+import AccordsParole from "./AccordsParole";
+
+// 1.4.15 : bouton 🎵 (notes pour les musiciens) retenu sur l'appareil.
+const CLE_NOTES = "chay_paroles_notes";
+const lireNotes = () => { try { return localStorage.getItem(CLE_NOTES) === "1"; } catch { return false; } };
 import TexteRiche from "./TexteRiche";
 import LecteurParole from "./LecteurParole";
 import BadgeNotification from "@/components/BadgeNotification";
@@ -28,6 +33,10 @@ export default function ParolesCard({ texte, variante = "carte" }) {
   const [open, setOpenLocal] = useState(() => searchParams.get("parole") === texte.id);
   const [depuisNotif] = useState(() => searchParams.get("parole") === texte.id);
   const [loading] = useState(false);
+  const [notes, setNotesLocal] = useState(lireNotes);
+  const aNotes = Boolean(String(texte.accords || "").trim());
+  const voirNotes = aNotes && notes;
+  const setNotes = (v) => { setNotesLocal(v); try { localStorage.setItem(CLE_NOTES, v ? "1" : "0"); } catch { /* rien */ } };
 
   const setOpen = (v) => {
     setOpenLocal(Boolean(v));
@@ -38,9 +47,9 @@ export default function ParolesCard({ texte, variante = "carte" }) {
     }
   };
 
-  // Compteur de vues : +1 après 10 secondes de lecture (paroles ouvertes)
+  // Compteur de vues : +1 à chaque ouverture (1.4.15)
   const vue = { type: "parole", id: texte.id };
-  useLectureMinimale(vue, open, 10000);
+  useLectureMinimale(vue, open);
 
   return (
     <>
@@ -71,14 +80,26 @@ export default function ParolesCard({ texte, variante = "carte" }) {
               <DialogTitle className="min-w-0 flex-1 font-display text-2xl md:text-3xl font-extrabold leading-[1.15] tracking-normal text-foreground">
                 {texte.title}
               </DialogTitle>
+              {aNotes && (
+                <button
+                  type="button"
+                  onClick={() => setNotes(!notes)}
+                  aria-pressed={voirNotes}
+                  aria-label={voirNotes ? "Masquer les notes des musiciens" : "Afficher les notes des musiciens"}
+                  title="Notes pour les musiciens"
+                  className={`grid h-10 w-10 shrink-0 place-items-center rounded-full transition active:scale-95 ${voirNotes ? "bg-[#f5b93a] text-[#1a1206] shadow-[0_4px_14px_rgba(245,180,40,0.45)]" : "bg-muted text-foreground/45"}`}
+                >
+                  <Music2 className="h-5 w-5" />
+                </button>
+              )}
               {texte.musique_id && <LecteurParole musiqueId={texte.musique_id} titreParole={texte.title} />}
             </DialogHeader>
 
             <div className="my-5 h-px bg-border" />
 
-            <Body body={texte.body} />
+            {voirNotes ? <AccordsParole texte={texte} /> : <Body body={texte.body} />}
 
-            {!texte.body && (
+            {!texte.body && !voirNotes && (
               <p className="text-sm text-foreground/50 italic">Ce texte ne contient pas encore de contenu.</p>
             )}
           </div>

@@ -11,16 +11,12 @@ import {
   RefreshCw,
   Search,
   StickyNote,
-  Highlighter,
-  Copy,
-  Link2,
   Undo2,
-  X,
 } from "lucide-react";
-import { Sparkles } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
-import { HIGHLIGHT_COLORS, LANGUAGES, VERSIONS, highlightHex } from "@/lib/bibleConstants";
+import { LANGUAGES, VERSIONS, couleurSurlignage, highlightHex } from "@/lib/bibleConstants";
 import { useTheme } from "@/hooks/useTheme";
+import BarreVersets from "@/components/bible/BarreVersets";
 import VerseActionsSheet from "@/components/bible/VerseActionsSheet";
 import ReferencesSheet from "@/components/bible/ReferencesSheet";
 import ReaderSearchBox from "@/components/bible/ReaderSearchBox";
@@ -680,7 +676,7 @@ export default function BibleReader({ onBack, onDemanderAssistant }) {
               <div className="selectable space-y-3 text-[1.25rem] leading-[1.6] text-foreground/80">
                 {verses.map((verse) => {
                   const ann = annotations[verse.number];
-                  const hl = ann?.highlight_color ? HIGHLIGHT_COLORS.find((c) => c.id === ann.highlight_color) : null;
+                  const hl = couleurSurlignage(ann?.highlight_color); // 1.4.15 : couleurs libres (cercle chromatique)
                   const isSelected = selected.includes(verse.number);
                   const isHighlighted = highlightVerse === verse.number;
                   return (
@@ -753,42 +749,20 @@ export default function BibleReader({ onBack, onDemanderAssistant }) {
       />
 
       {selected.length > 0 && (
-        <div className="fixed left-0 right-0 z-30 px-4 bottom-[88px] md:bottom-6">
-          {/* 1.4.13 : l'assistant biblique explique les versets choisis (contexte, références, dictionnaire). */}
-          {onDemanderAssistant && (
-            <div className="mb-2 flex justify-center">
-              <button
-                onClick={() => {
-                  const n = selectedVerses.map((v) => v.number);
-                  const debut = Math.min(...n);
-                  const fin = Math.min(Math.max(...n), debut + 4);
-                  setSelected([]);
-                  onDemanderAssistant(`${selectedBookId}.${selectedChapter}.${debut}${fin > debut ? `-${fin}` : ""}`);
-                }}
-                className="inline-flex items-center gap-2 rounded-full border border-[#d6aa5a]/70 bg-[#fff6e0] px-4 py-2 text-sm font-extrabold text-[#8a5d0e] shadow-lg dark:bg-[#2a1f12] dark:text-[#FFD66E]"
-              >
-                <Sparkles className="h-4 w-4" /> Demander à l'assistant
-              </button>
-            </div>
-          )}
-          <div className="mx-auto max-w-md flex items-center justify-center gap-1.5 rounded-[1.5rem] border border-border bg-background/95 backdrop-blur-xl shadow-lg px-2 py-2.5">
-            <button disabled={isLocalMode} title={isLocalMode ? 'Connexion requise' : undefined} onClick={() => setSheetOpen(true)} className="disabled:opacity-40 disabled:cursor-not-allowed flex flex-col items-center gap-1 px-3 py-2 rounded-2xl brand-gradient text-white shadow-sm hover:scale-105 transition">
-              <Highlighter className="h-5 w-5" /><span className="text-[0.75rem] font-bold">{isLocalMode ? 'Connexion requise' : 'Surligner'}</span>
-            </button>
-            <button onClick={() => setRefsOuvert(true)} className="flex flex-col items-center gap-1 px-3 py-2 rounded-2xl border border-border hover:bg-muted transition">
-              <Link2 className="h-5 w-5 text-primary" /><span className="text-[0.75rem] font-bold">Références</span>
-            </button>
-            <button onClick={copySelected} className="flex flex-col items-center gap-1 px-3 py-2 rounded-2xl border border-border hover:bg-muted transition">
-              <Copy className="h-5 w-5 text-primary" /><span className="text-[0.75rem] font-bold">Copier</span>
-            </button>
-            <button disabled={isLocalMode} title={isLocalMode ? 'Connexion requise' : undefined} onClick={() => setSheetOpen(true)} className="disabled:opacity-40 disabled:cursor-not-allowed flex flex-col items-center gap-1 px-3 py-2 rounded-2xl border border-border hover:bg-muted transition">
-              <StickyNote className="h-5 w-5 text-primary" /><span className="text-[0.75rem] font-bold">{isLocalMode ? 'Connexion requise' : 'Notes'}</span>
-            </button>
-            <button onClick={() => setSelected([])} className="flex flex-col items-center gap-1 px-3 py-2 rounded-2xl border border-border hover:bg-muted transition">
-              <X className="h-5 w-5 text-foreground/60" /><span className="text-[0.75rem] font-bold">Annuler</span>
-            </button>
-          </div>
-        </div>
+        <BarreVersets
+          isLocalMode={isLocalMode}
+          onSurligner={() => setSheetOpen(true)}
+          onReferences={() => setRefsOuvert(true)}
+          onCopier={copySelected}
+          onAnnuler={() => setSelected([])}
+          onAssistant={onDemanderAssistant ? () => {
+            const n = selectedVerses.map((v) => v.number);
+            const debut = Math.min(...n);
+            const fin = Math.min(Math.max(...n), debut + 4);
+            setSelected([]);
+            onDemanderAssistant(`${selectedBookId}.${selectedChapter}.${debut}${fin > debut ? `-${fin}` : ""}`);
+          } : null}
+        />
       )}
     </main>
   );

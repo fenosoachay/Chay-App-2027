@@ -59,6 +59,14 @@ test('titre oEmbed et détection du direct', () => {
   assert.deepEqual(etat('<link rel="canonical" href="https://www.youtube.com/watch?v=abcdefghijk"><meta itemprop="isLiveBroadcast" content="True">'), { en_direct: true, video_id: 'abcdefghijk' });
   assert.deepEqual(etat('<link rel="canonical" href="https://www.youtube.com/watch?v=abcdefghijk"><meta itemprop="isLiveBroadcast" content="True"><meta itemprop="endDate" content="x">'), { en_direct: false, video_id: '' });
   assert.equal(site.lireDirect('<form action="https://consent.youtube.com/save">').raison, 'consentement');
+  // 1.4.15 : un direct seulement programmé n'est pas « en direct » ; la page « En direct » de la chaîne le trouve.
+  const canon = '<link rel="canonical" href="https://www.youtube.com/watch?v=abcdefghijk">';
+  assert.deepEqual(etat(`${canon}<meta itemprop="isLiveBroadcast" content="True"><script>{"upcomingEventData":{"startTime":"1"},"isUpcoming":true}</script>`), { en_direct: false, video_id: '' });
+  assert.equal(site.lireDirect(`${canon}<meta itemprop="isLiveBroadcast" content="True"><script>{"isUpcoming":true}</script>`).raison, 'a_venir');
+  assert.deepEqual(etat(`${canon}<script>{"isLive":true,"isLiveContent":true,"isLiveNow":false}</script>`), { en_direct: false, video_id: '' });
+  const streams = '{"videoRenderer":{"videoId":"upcoming001","upcomingEventData":{},"thumbnailOverlays":[{"style":"UPCOMING"}]}},{"videoRenderer":{"videoId":"enDirect123","badges":[{"metadataBadgeRenderer":{"style":"BADGE_STYLE_TYPE_LIVE_NOW"}}]}}';
+  assert.deepEqual(site.lireDirectStreams(streams), { en_direct: true, video_id: 'enDirect123', raison: '' });
+  assert.equal(site.lireDirectStreams('{"videoRenderer":{"videoId":"ancienne123"}}').en_direct, false);
 });
 
 test('schéma : lecture publique, écriture admins ; SiteEtat écrit par le serveur seulement', () => {

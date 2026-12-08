@@ -454,6 +454,8 @@ export const SECTIONS = [
       { name: "audience", label: "C'est pour", type: "select", required: true, options: AUDIENCES },
       { name: "title", label: "Titre", type: "text", required: true },
       { name: "image_url", label: "Image", type: "file", required: true, accept: "image/*" },
+      // 1.4.15 : affichée en haut de la photo (ex. : « Moment fort de l'Église »).
+      { name: "description", label: "Description", type: "textarea" },
     ],
     showPlaylist: true,
     playlistField: "image_url",
@@ -538,6 +540,13 @@ export const SECTIONS = [
       { name: "body", label: "Texte", type: "rich-text", required: true },
       // Facultatif : petit bouton lecture/pause en haut à droite de la parole (1.3.25).
       { name: "musique_id", label: "Musique liée (facultatif)", type: "musique" },
+      // 1.4.15 : notes pour les musiciens (bouton 🎵 à côté de Lecture). Accords entre crochets, juste avant la
+      // syllabe : « [Do]Ta grâce me [Sol]suffit » (ou [C], [Am], [Sol7], [Ré/Fa#]). {c: Refrain} = titre de partie.
+      { name: "accords", label: "Paroles avec accords (musiciens)", type: "textarea", rows: 12, placeholder: "{c: Couplet 1}\n[Do]Ta grâce me [Sol]suffit\n[Lam]Tu es mon [Fa]Roi" },
+      { name: "tonalite", label: "Tonalité (ex. Do, Sol, Lam)", type: "text" },
+      { name: "tempo", label: "Tempo (BPM)", type: "number" },
+      { name: "capo", label: "Capo (case, 0 = sans)", type: "number" },
+      { name: "partition_url", label: "Partition (PDF ou image, facultatif)", type: "file", accept: "application/pdf,image/*" },
     ],
   },
   {

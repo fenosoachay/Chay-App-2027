@@ -18,6 +18,10 @@ export const ENTITES_ATTENTION = {
   Paroles: { kind: "paroles", quoi: "ces paroles" },
   Verset: { kind: "verset", quoi: "ce verset" },
   Announcement: { kind: "annonce", quoi: "cette annonce" },
+  // 1.4.15
+  Wallpaper: { kind: "wallpaper", quoi: "ce fond d'écran" },
+  Coloriage: { kind: "coloriage", quoi: "ce coloriage" },
+  MotCroise: { kind: "mot_croise", quoi: "cette grille de mots croisés" },
 };
 
 // 1.3.36 : même règle pour « Pédagogie en image(s) » (Galerie).

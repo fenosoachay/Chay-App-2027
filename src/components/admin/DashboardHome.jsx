@@ -24,15 +24,23 @@ export default function DashboardHome({ onNavigate }) {
   const [erreur, setErreur] = useState("");
   const [chargement, setChargement] = useState(true);
 
-  const charger = () => {
-    setChargement(true);
-    setErreur("");
+  // 1.4.15 : actualisé tout seul (toutes les 15 s quand la page est visible, et au retour sur la page), sans
+  // clignoter : l'indicateur ne tourne que pour une actualisation demandée.
+  const charger = (discret = false) => {
+    if (!discret) { setChargement(true); setErreur(""); }
     appelChay("/api/chay/admin/stats")
-      .then(setStats)
-      .catch((e) => setErreur(e.message || "Statistiques indisponibles"))
-      .finally(() => setChargement(false));
+      .then((s) => { setStats(s); setErreur(""); })
+      .catch((e) => { if (!discret) setErreur(e.message || "Statistiques indisponibles"); })
+      .finally(() => { if (!discret) setChargement(false); });
   };
-  useEffect(() => { charger(); }, []);
+  useEffect(() => {
+    charger();
+    const visible = () => typeof document === "undefined" || document.visibilityState === "visible";
+    const t = setInterval(() => { if (visible()) charger(true); }, 15000);
+    const retour = () => { if (visible()) charger(true); };
+    document.addEventListener("visibilitychange", retour);
+    return () => { clearInterval(t); document.removeEventListener("visibilitychange", retour); };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const maxSection = Math.max(1, ...(stats?.sections || []).map((s) => s.visites));
 
@@ -45,7 +53,7 @@ export default function DashboardHome({ onNavigate }) {
           <span className="text-xs font-bold uppercase tracking-wide bg-white/15 px-3 py-1 rounded-full">Tableau de bord</span>
           <button
             type="button"
-            onClick={charger}
+            onClick={() => charger()}
             aria-label="Actualiser"
             className="ml-auto grid h-9 w-9 place-items-center rounded-full bg-white/15 hover:bg-white/25 transition"
           >

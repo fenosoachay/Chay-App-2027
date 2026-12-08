@@ -18,19 +18,21 @@ import DirectYoutubeBanniere from "@/components/home/DirectYoutubeBanniere";
 export default function Home() {
   // 1.4.9 : « /#reunions » (bouton du message de bienvenue) descend jusqu'aux prochaines réunions,
   // une fois la section chargée (quelques essais, sans bloquer).
-  const { hash } = useLocation();
+  // 1.4.15 : « /?question=1 » (notification de la question logique du jour) descend jusqu'à la question.
+  const { hash, search } = useLocation();
+  const cibleId = hash === "#reunions" ? "reunions" : /[?&]question=/.test(search) ? "question-logique" : null;
   useEffect(() => {
-    if (hash !== "#reunions") return undefined;
+    if (!cibleId) return undefined;
     let essais = 0;
     const t = setInterval(() => {
-      const el = document.getElementById("reunions");
+      const el = document.getElementById(cibleId);
       if (el || ++essais > 20) {
         clearInterval(t);
         el?.scrollIntoView({ behavior: "smooth", block: "start" });
       }
     }, 250);
     return () => clearInterval(t);
-  }, [hash]);
+  }, [cibleId]);
   const { user, isLocalMode, isAuthenticated } = useAuth();
   const [refreshKey, setRefreshKey] = useState(0);
   const loadHome = () => setRefreshKey((k) => k + 1);

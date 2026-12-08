@@ -183,8 +183,8 @@ export default function DefilementVertical({ items, depart = 0, titre, onClose }
                 const v = e.currentTarget;
                 if (!Number.isFinite(v.duration) || v.duration <= 0) return;
                 setProgression(v.currentTime / v.duration);
-                // Une vue à la moitié de la vidéo, une fois par passage sur cette vidéo.
-                if (!vueComptee.current && v.currentTime / v.duration >= 0.5 && r.track_id) {
+                // 1.4.15 : une vue dès que la vidéo démarre, à chaque passage sur cette vidéo.
+                if (!vueComptee.current && r.track_id) {
                   vueComptee.current = true;
                   compterVue({ type: "piste", id: r.track_id });
                 }

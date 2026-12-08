@@ -100,6 +100,19 @@ cronAdd('site_direct', '*/2 * * * *', () => {
     });
     if (res.statusCode !== 200) { $app.logger().warn('[siteDirect] YouTube a répondu', 'statut', res.statusCode); return; }
     etat = site.lireDirect(toString(res.body || []));
+    // 1.4.15 : /live montre parfois le direct programmé au lieu du direct en cours : on regarde aussi « En direct ».
+    if (!etat.en_direct) {
+      try {
+        const r2 = $http.send({ url: 'https://www.youtube.com/@EgliseChay.fr-tv/streams', method: 'GET', timeout: 15, headers: {
+          'Accept-Language': 'fr-FR,fr;q=0.9', Cookie: 'SOCS=CAI; CONSENT=YES+1',
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+        } });
+        if (r2.statusCode === 200) {
+          const e2 = site.lireDirectStreams(toString(r2.body || []));
+          if (e2.en_direct) etat = e2;
+        }
+      } catch (_) { /* on garde l'état de /live */ }
+    }
     $app.logger().info('[siteDirect]', 'en_direct', etat.en_direct, 'video', etat.video_id, 'raison', etat.raison || '');
   } catch (_) {
     $app.logger().warn('[siteDirect] YouTube injoignable');

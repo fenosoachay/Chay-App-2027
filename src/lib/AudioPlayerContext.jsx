@@ -74,6 +74,8 @@ export function AudioPlayerProvider({ children }) {
   const [order, setOrder] = useState([]);
   const [orderIndex, setOrderIndex] = useState(0);
   const [currentTrack, setCurrentTrack] = useState(null);
+  // 1.4.15 : chaque lancement (clic sur un titre, suivant, précédent, même titre relancé) = une ouverture : +1 vue.
+  const [demarrage, setDemarrage] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
@@ -331,6 +333,7 @@ export function AudioPlayerProvider({ children }) {
     const wrapped = ((newIndex % order.length) + order.length) % order.length;
     setOrderIndex(wrapped);
     setCurrentTrack(queue[order[wrapped]]);
+    setDemarrage((n) => n + 1);
   }, []);
 
   const playQueue = useCallback((tracks, startIndex = 0) => {
@@ -349,10 +352,12 @@ export function AudioPlayerProvider({ children }) {
     setOrder(ord);
     setOrderIndex(start);
     setCurrentTrack(list[ord[start]]);
+    setDemarrage((n) => n + 1);
   }, []);
 
   const play = useCallback((track) => {
     if (!track?.audio_url) return;
+    setDemarrage((n) => n + 1);
     if (currentTrack?.id === track.id) {
       if (isNativeAndroidPlayer) {
         resumeAndroidExoPlayer().catch((error) => console.error("[AudioPlayer] Unable to resume ExoPlayer.", error));
@@ -604,6 +609,7 @@ export function AudioPlayerProvider({ children }) {
         // l'ordre aléatoire et la boucle ; null en fin de liste. Affiché sous le titre dans le lecteur.
         titreSuivant: titreSuivantDe({ currentTrack, queue, order, orderIndex, loop, nonStop: fonduFavoris }),
         currentTrack,
+        demarrage,
         isPlaying,
         currentTime,
         duration,

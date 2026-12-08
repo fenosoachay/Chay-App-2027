@@ -62,6 +62,7 @@ export default function GalleryViewer({ items = [], index, onClose, onItemUpdate
   const [deletingItem, setDeletingItem] = useState(false);
   const [editTitle, setEditTitle] = useState("");
   const [editCategory, setEditCategory] = useState("");
+  const [editDescription, setEditDescription] = useState(""); // 1.4.15 : description affichée en haut de la photo
   const [replacementFile, setReplacementFile] = useState(null);
   const [editingCommentId, setEditingCommentId] = useState(null);
   const [editCommentText, setEditCommentText] = useState("");
@@ -253,6 +254,7 @@ export default function GalleryViewer({ items = [], index, onClose, onItemUpdate
   const beginEditItem = () => {
     setEditTitle(current?.title || "");
     setEditCategory(current?.category || "");
+    setEditDescription(current?.description || "");
     setReplacementFile(null);
     setEditingItem(true);
   };
@@ -266,6 +268,7 @@ export default function GalleryViewer({ items = [], index, onClose, onItemUpdate
       const patch = {
         title: editTitle.trim(),
         category: editCategory.trim() || null,
+        description: editDescription.trim().slice(0, 1000),
         image_url,
       };
       const updated = await base44.entities.GalleryImage.update(current.id, patch);
@@ -371,6 +374,13 @@ export default function GalleryViewer({ items = [], index, onClose, onItemUpdate
               <X className="h-5 w-5" />
             </button>
           </div>
+
+          {/* 1.4.15 : description de la photo, en haut (modifiable par les admins : crayon). */}
+          {current?.description && !showComments && (
+            <div className="pointer-events-none absolute left-4 right-[9.5rem] top-[calc(var(--sa-top)+1rem)] z-20 max-h-[22vh] overflow-hidden rounded-2xl bg-black/55 px-3.5 py-2.5 text-sm leading-snug text-white backdrop-blur-sm">
+              <p className="line-clamp-4 whitespace-pre-line">{current.description}</p>
+            </div>
+          )}
 
           {/* Flèches + compteur */}
           {items.length > 1 && (
@@ -594,6 +604,10 @@ export default function GalleryViewer({ items = [], index, onClose, onItemUpdate
             <label className="block text-sm font-medium">
               Titre
               <input value={editTitle} onChange={(event) => setEditTitle(event.target.value)} className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2" />
+            </label>
+            <label className="block text-sm font-medium">
+              Description (en haut de la photo)
+              <textarea value={editDescription} onChange={(event) => setEditDescription(event.target.value)} rows={3} maxLength={1000} placeholder="Ex. : Moment fort de l'Église" className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2" />
             </label>
             <label className="block text-sm font-medium">
               Section

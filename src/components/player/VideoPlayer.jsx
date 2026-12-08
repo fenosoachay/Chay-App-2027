@@ -21,6 +21,7 @@ export function lancerFilm({ src, poster, title = "Film", queue = [], currentInd
         engine: "video",
         title: itemTitle,
         subtitle: "Film",
+        description: String(item?.description || "").slice(0, 600), // 1.4.15 : en haut du lecteur
         artwork,
         source,
         isPlaying: true,

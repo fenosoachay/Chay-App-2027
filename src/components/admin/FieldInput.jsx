@@ -523,9 +523,9 @@ export default function FieldInput({ field, value, onChange, onUploadingChange, 
         <textarea
           value={value || ""}
           onChange={(e) => onChange(e.target.value)}
-          rows={4}
-          className={`${cls} resize-none`}
-          placeholder={field.label}
+          rows={field.rows || 4}
+          className={`${cls} ${field.rows ? "resize-y font-mono text-sm" : "resize-none"}`}
+          placeholder={field.placeholder || field.label}
         />
       );
     case "number":

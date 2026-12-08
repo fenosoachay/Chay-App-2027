@@ -7,8 +7,13 @@ import {
   DrawerDescription,
 } from "@/components/ui/drawer";
 import { Copy, Trash2, StickyNote } from "lucide-react";
+import CercleChromatique from "@/components/bible/CercleChromatique";
 import { useToast } from "@/components/ui/use-toast";
-import { HIGHLIGHT_COLORS, highlightHex } from "@/lib/bibleConstants";
+import { HIGHLIGHT_COLORS, couleurSurlignage, estCouleurLibre, highlightHex } from "@/lib/bibleConstants";
+
+// 1.4.15 : dernières couleurs libres choisies (cercle chromatique), gardées sur le téléphone.
+const CLE_RECENTES = "chay_surlignage_recentes";
+const lireRecentes = () => { try { const l = JSON.parse(localStorage.getItem(CLE_RECENTES) || "[]"); return Array.isArray(l) ? l.filter(estCouleurLibre).slice(0, 6) : []; } catch { return []; } };
 import { useTheme } from "@/hooks/useTheme";
 
 export default function VerseActionsSheet({
@@ -24,6 +29,15 @@ export default function VerseActionsSheet({
   const { resolved } = useTheme();
   const isDark = resolved === "dark";
   const [note, setNote] = useState("");
+  const [cercle, setCercle] = useState(false);
+  const [recentes, setRecentes] = useState(lireRecentes);
+  const choisirLibre = (hex) => {
+    const l = [hex, ...recentes.filter((x) => x !== hex)].slice(0, 6);
+    setRecentes(l);
+    try { localStorage.setItem(CLE_RECENTES, JSON.stringify(l)); } catch { /* rien */ }
+    setCercle(false);
+    onHighlight(hex);
+  };
   const count = verses.length;
   const colors = verses.map((v) => annotations[v.number]?.highlight_color);
   const commonColor =
@@ -64,8 +78,8 @@ export default function VerseActionsSheet({
         <div className="flex-1 overflow-y-auto px-4 space-y-5">
           <div>
             <div className="text-sm font-bold mb-2">Surligner</div>
-            <div className="flex gap-3">
-              {HIGHLIGHT_COLORS.map((c) => (
+            <div className="flex flex-wrap gap-3">
+              {[...HIGHLIGHT_COLORS, ...recentes.map(couleurSurlignage)].map((c) => (
                 <button
                   key={c.id}
                   onClick={() => onHighlight(c.id)}
@@ -75,10 +89,19 @@ export default function VerseActionsSheet({
                       ? "ring-2 ring-foreground ring-offset-2 ring-offset-background scale-110"
                       : "hover:scale-110"
                   }`}
-                  aria-label={c.id}
+                  aria-label={c.libre ? `Couleur ${c.id}` : c.id}
                 />
               ))}
+              <button
+                type="button"
+                onClick={() => setCercle((v) => !v)}
+                aria-label="Choisir une autre couleur (cercle chromatique)"
+                aria-expanded={cercle}
+                className={`h-10 w-10 rounded-full transition hover:scale-110 ${cercle ? "ring-2 ring-foreground ring-offset-2 ring-offset-background" : ""}`}
+                style={{ background: "conic-gradient(#f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00)" }}
+              />
             </div>
+            {cercle && <div className="mt-4"><CercleChromatique onChoisir={choisirLibre} /></div>}
             {commonColor && (
               <button
                 onClick={onRemove}

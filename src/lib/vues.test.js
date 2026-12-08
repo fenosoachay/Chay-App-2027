@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { compteurDe, creerSuiviMoitie, formatVues, noterCompteur, cleVue, LECTURE_MIN_MS } from "./vues.js";
+import { creerSuiviDebut, compteurDe, creerSuiviMoitie, formatVues, noterCompteur, cleVue, LECTURE_MIN_MS } from "./vues.js";
 import { filePlaylist } from "./fileLecture.js";
 import { buildFavoriteAudioQueue } from "./favoriteAudioQueue.js";
 
@@ -49,5 +49,16 @@ test("chaque lecteur porte son identifiant de vue ; articles et actualités : 2 
   assert.match(lire("src/components/media/PlaylistCategoryView.jsx"), /vue: \{ type: "piste", id: track\.track_id \}/);
   assert.match(lire("src/components/media/ArticleCard.jsx"), /useLectureMinimale\(vue, open\)/);
   assert.match(lire("src/components/Layout.jsx"), /useCompteurVues\(\);/);
-  assert.equal(LECTURE_MIN_MS, 120000);
+  assert.equal(LECTURE_MIN_MS, 0); // 1.4.15 : compté dès l'ouverture
+});
+
+test("1.4.15 : une vue dès le démarrage, à chaque ouverture (6 clics = 6 vues)", () => {
+  const vues = [];
+  const suivre = creerSuiviDebut((v) => vues.push(v.id));
+  const v = { type: "piste", id: "t1" };
+  assert.equal(suivre("o1", v, 0, 0), false); // pas encore lancé
+  assert.equal(suivre("o1", v, 0, 180), true); // durée connue : lancé
+  assert.equal(suivre("o1", v, 1, 180), false);
+  for (let i = 2; i <= 6; i++) suivre(`o${i}`, v, 0.2, 180);
+  assert.deepEqual(vues, ["t1", "t1", "t1", "t1", "t1", "t1"]);
 });

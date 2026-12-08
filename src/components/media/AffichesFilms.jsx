@@ -110,7 +110,8 @@ export default function AffichesFilms({ pistes, descriptions, titre, cibleId }) 
         src: x.video_url,
         title: x.title,
         poster: x.cover_url,
-        vue: { type: "piste", id: x.track_id }, // compteur de vues : +1 à la moitié (useCompteurVues)
+        description: x.description || "", // 1.4.15 : affichée en haut du lecteur
+        vue: { type: "piste", id: x.track_id }, // compteur de vues : +1 au démarrage (useCompteurVues)
       })),
       currentIndex: films.findIndex((x) => x.id === v.id),
     });

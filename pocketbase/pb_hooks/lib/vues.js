@@ -4,8 +4,7 @@
 //  - youtube   : YouTubeVideo.view_count ;
 //  - article   : Article.view_count ;
 //  - parole    : Paroles.view_count ; verset : Verset.view_count (champs ajoutés par migrer-1-3-21).
-// Anti-doublon : une nouvelle vue du même membre sur le même contenu est ignorée pendant 30 minutes (journal
-// MediaVue, purgé au fil de l'eau : les entrées de plus de 24 h du membre sont supprimées à chaque vue comptée).
+// 1.4.15 : chaque ouverture compte (plus d'anti-doublon) ; limite anti-robot : MAX_PAR_MINUTE vues par membre.
 
 const CIBLES = {
   piste: { collection: 'PlaylistTrack', champ: 'listen_count', parChamp: 'track_id' },
@@ -16,6 +15,7 @@ const CIBLES = {
 };
 const FENETRE_MS = 30 * 60 * 1000;
 const PURGE_MS = 24 * 3600 * 1000;
+const MAX_PAR_MINUTE = 120;
 
 /** { type, id, cle, cible } ou { erreur }. Identifiant : 1 à 40 caractères alphanumériques (PocketBase, Base44). */
 function lireDemande(body) {
@@ -30,4 +30,4 @@ function lireDemande(body) {
 /** Compteur entier positif d'une valeur enregistrée. */
 const entier = (v) => Math.max(0, Math.floor(Number(v) || 0));
 
-module.exports = { CIBLES, FENETRE_MS, PURGE_MS, lireDemande, entier };
+module.exports = { CIBLES, FENETRE_MS, PURGE_MS, MAX_PAR_MINUTE, lireDemande, entier };

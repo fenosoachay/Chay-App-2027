@@ -1,12 +1,10 @@
-// Compteur de vues du multimédia, façon YouTube (lot E) :
-//  - audio et vidéo (Musique, Prédication, Films, Votre Playlist, YouTube) : +1 à la MOITIÉ de la lecture ;
-//  - article et actualité : +1 après 2 minutes de lecture (onglet visible) ; paroles et verset : après 10 secondes ;
-//  - une seule fois par ouverture côté app ; le serveur (route compterVue) ignore en plus une nouvelle vue du même
-//    membre sur le même contenu pendant 30 minutes (ouvertures courtes répétées).
+// Compteur de vues du multimédia :
+//  - 1.4.15 : chaque ouverture compte, tout de suite : un clic = une vue, même pour 1 seconde, même 6 fois de suite
+//    (audio, vidéo, YouTube, articles, paroles, versets) ; le serveur n'ignore plus les vues répétées.
 // Ce fichier est pur (testé par node --test) ; l'appel serveur est dans src/hooks/useCompteurVues.js.
 
 export const TYPES_VUE = ["piste", "youtube", "article", "parole", "verset"];
-export const LECTURE_MIN_MS = 2 * 60 * 1000;
+export const LECTURE_MIN_MS = 0; // 1.4.15 : compté dès l'ouverture
 
 export const cleVue = (vue) => (vue && TYPES_VUE.includes(vue.type) && vue.id ? `${vue.type}:${vue.id}` : null);
 
@@ -20,6 +18,29 @@ export function formatVues(n, unite = "vue") {
   const [div, suffixe] = v < 1e6 ? [1e3, "k"] : [1e6, "M"];
   const court = (Math.floor((v / div) * 10) / 10).toFixed(1).replace(/\.0$/, "").replace(".", ",");
   return `${court} ${suffixe} ${pluriel}`;
+}
+
+/**
+ * 1.4.15 : suivi « lecture lancée » : onDebut(vue) une seule fois par ouverture, dès que la lecture démarre
+ * (durée connue ou temps > 0). Chaque nouvelle ouverture (nouveau clic) réarme le suivi.
+ */
+export function creerSuiviDebut(onDebut) {
+  let ouvertureCourante;
+  let cleCourante = null;
+  let compte = false;
+  return (ouverture, vue, temps, duree) => {
+    const cle = cleVue(vue);
+    if (!cle) return false;
+    if (ouverture !== ouvertureCourante || cle !== cleCourante) {
+      ouvertureCourante = ouverture;
+      cleCourante = cle;
+      compte = false;
+    }
+    if (compte || !(duree > 0 || temps > 0)) return false;
+    compte = true;
+    onDebut(vue);
+    return true;
+  };
 }
 
 /**

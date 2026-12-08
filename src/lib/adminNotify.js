@@ -100,6 +100,25 @@ export async function notifyAdminUpload({
       contentType = "audio";
       resourceType = "CoupDeCoeur";
       break;
+    // 1.4.15 : tous les contenus ont leur notification.
+    case "wallpaper":
+      message = `Nouveau fond d'écran : « ${title} ». Téléchargez-le.`;
+      linkPath = "/media?cat=fonds";
+      contentType = "wallpaper";
+      resourceType = "Wallpaper";
+      break;
+    case "coloriage":
+      message = `Nouveau coloriage : « ${title} ». À vos crayons !`;
+      linkPath = "/kids?vue=jeux&jeu=coloriage";
+      contentType = "autre";
+      resourceType = "Coloriage";
+      break;
+    case "mot_croise":
+      message = `Nouvelle grille de mots croisés : « ${title} ».`;
+      linkPath = "/mots-croises";
+      contentType = "autre";
+      resourceType = "MotCroise";
+      break;
     case "gallery":
       message = `Une photo a été postée. Visionnez.`;
       linkPath = `/media?cat=gallery`;

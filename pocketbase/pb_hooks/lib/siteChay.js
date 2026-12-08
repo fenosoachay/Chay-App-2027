@@ -85,11 +85,34 @@ function lireDirect(html) {
     const og = s.match(/<meta[^>]+property=["']og:url["'][^>]+content=["']https:\/\/www\.youtube\.com\/watch\?v=([A-Za-z0-9_-]{11})/);
     return og ? og[1] : '';
   })();
-  const live = /"isLiveNow"\s*:\s*true/.test(s)
-    || (/"isLive"\s*:\s*true/.test(s) && /"isLiveContent"\s*:\s*true/.test(s))
-    || (/itemprop=["']isLiveBroadcast["'][^>]*content=["']True["']/i.test(s) && !/itemprop=["']endDate["']/i.test(s));
+  // 1.4.15 : un direct seulement PROGRAMMÉ (« à venir ») n'est pas en direct : YouTube le montre sur /live avec
+  // isLiveBroadcast mais aussi isUpcoming / upcomingEventData / isLiveNow:false.
+  const aVenir = /"isUpcoming"\s*:\s*true/.test(s) || /"upcomingEventData"/.test(s) || /LIVE_STREAM_OFFLINE/.test(s);
+  const maintenant = /"isLiveNow"\s*:\s*true/.test(s);
+  const live = maintenant || (!aVenir && !/"isLiveNow"\s*:\s*false/.test(s) && (
+    (/"isLive"\s*:\s*true/.test(s) && /"isLiveContent"\s*:\s*true/.test(s))
+    || (/itemprop=["']isLiveBroadcast["'][^>]*content=["']True["']/i.test(s) && !/itemprop=["']endDate["']/i.test(s))));
   if (id && live) return { en_direct: true, video_id: id, raison: '' };
-  return { en_direct: false, video_id: '', raison: id ? 'pas_en_direct' : 'pas_de_video' };
+  return { en_direct: false, video_id: '', raison: !id ? 'pas_de_video' : aVenir ? 'a_venir' : 'pas_en_direct' };
+}
+
+/**
+ * 1.4.15 : page https://www.youtube.com/@chaine/streams : la vidéo marquée « EN DIRECT » (badge LIVE_NOW ou
+ * vignette « LIVE »), s'il y en a une. Sert quand /live montre un direct programmé au lieu du direct en cours.
+ */
+function lireDirectStreams(html) {
+  const s = String(html || '');
+  const morceaux = s.split(/"videoRenderer"\s*:\s*\{\s*"videoId"\s*:\s*"/).slice(1);
+  for (const m of morceaux) {
+    const id = (m.match(/^([A-Za-z0-9_-]{11})"/) || [])[1];
+    if (!id) continue;
+    const bloc = m.slice(0, 8000);
+    if (/BADGE_STYLE_TYPE_LIVE_NOW/.test(bloc) || /"style"\s*:\s*"LIVE"/.test(bloc)) {
+      if (/"upcomingEventData"/.test(bloc)) continue;
+      return { en_direct: true, video_id: id, raison: '' };
+    }
+  }
+  return { en_direct: false, video_id: '', raison: 'pas_en_direct' };
 }
 
 /**
@@ -129,7 +152,7 @@ function jourParis(ms) {
   return new Date(ms + (ete ? 2 : 1) * 3600 * 1000).toISOString().slice(0, 10);
 }
 
-module.exports = {
+module.exports = { lireDirectStreams,
   jourParis,
   preparerCulte,
   lireContact, notificationMessage, idYoutube, titreOembed, lireDirect,

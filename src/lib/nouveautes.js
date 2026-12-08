@@ -21,6 +21,17 @@ const n = (cat, titre, texte = "") => ({ cat, titre, texte });
 /** Historique, la version la plus récente en premier. */
 export const NOUVEAUTES = [
   {
+    version: "1.4.15",
+    date: "déc. 2026",
+    items: [
+      n("multimedia", "Les notes pour les musiciens", "Dans Paroles, touchez 🎵 : les accords s'affichent au-dessus des paroles, avec transposition, capo et doigtés."),
+      n("bible", "Surlignez avec la couleur de votre choix", "Un cercle de couleurs, et une barre d'outils plus simple avec l'assistant juste à côté."),
+      n("multimedia", "Des descriptions sur les photos et les vidéos", "Chaque vue compte maintenant, dès l'ouverture."),
+      n("messages", "Plus de notifications", "Fonds d'écran, coloriages, mots croisés et question logique du jour."),
+      n("jeux", "Chay Fronde corrigé", "Le niveau suivant s'ouvre bien quand toutes les cibles tombent."),
+    ],
+  },
+  {
     version: "1.4.14",
     date: "déc. 2026",
     items: [

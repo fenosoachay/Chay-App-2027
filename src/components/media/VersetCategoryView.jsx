@@ -108,7 +108,7 @@ function VersetCard({ verset }) {
   const parties = partiesDate(verset.date);
   // Compteur de vues : +1 après 10 secondes de lecture (verset ouvert)
   const vue = { type: "verset", id: verset.id };
-  useLectureMinimale(vue, open, 10000);
+  useLectureMinimale(vue, open);
 
   const setOpen = (v) => {
     setOpenLocal(Boolean(v));

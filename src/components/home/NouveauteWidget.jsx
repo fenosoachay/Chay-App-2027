@@ -5,6 +5,9 @@ import { useNavigate } from "react-router-dom";
 import ContentDetailDialog from "./ContentDetailDialog";
 import { getContentMediaPath } from "@/lib/contentLinks";
 import { getHomeContentMessage } from "@/lib/homeContentMessage";
+import { useAuth } from "@/lib/AuthContext";
+import { routeContenu } from "@/lib/routesNotification";
+import { choisirCandidats } from "@/lib/nouveautesAccueil";
 
 // Tous les types de contenu multimédia à inclure dans "Nouv."
 const MEDIA_TYPES = [
@@ -14,18 +17,20 @@ const MEDIA_TYPES = [
   "youtube",
   "article",
   "gallery",
-  "wallpaper"
+  "wallpaper",
+  "autre", // 1.4.15 : paroles, versets, coloriages, mots croisés… (avec leur contenu lié)
 ];
 
 // Collections dont la lecture suit « C'est pour » : une ressource réservée n'est pas renvoyée (erreur 404).
 const VERIFIABLES = ["MusicTrack", "Sermon", "Video", "YouTubeVideo", "GalleryImage", "Article", "CoupDeCoeur"];
+// 1.4.15 : seul un refus du serveur (réservé, supprimé) écarte un contenu ; une coupure réseau ne vide plus le widget.
 async function contenuVisible(c) {
   try {
     if (c.resource_id && VERIFIABLES.includes(c.resource_type)) await base44.entities[c.resource_type].get(c.resource_id);
     if (c.playlist_id) await base44.entities.Playlist.get(c.playlist_id);
     return true;
-  } catch {
-    return false;
+  } catch (e) {
+    return !(e?.status >= 400 && e?.status < 500);
   }
 }
 
@@ -79,29 +84,32 @@ export default function NouveauteWidget() {
   const [items, setItems] = useState([]);
   const [active, setActive] = useState(null);
 
+  // 1.4.15 : Préc. / Nouv. jamais vides sans raison : 40 dernières publications (un Utilisateur ne voit pas celles
+  // réservées aux Membres / VIP, il en faut donc davantage), une notification manuelle « Chay attire ton
+  // attention » ne double plus un contenu, vérifications en parallèle, et dernier résultat gardé (par compte) pour
+  // un affichage immédiat, même hors connexion.
+  const { user } = useAuth();
+  const cle = `chay_nouveautes_${user?.id || "visiteur"}`;
   useEffect(() => {
     let actif = true;
+    try { const g = JSON.parse(localStorage.getItem(cle) || "null"); if (Array.isArray(g)) setItems(g); } catch { /* rien */ }
     base44.entities.Content
-      .filter({ status: "published" }, "-published_at", 15)
+      .filter({ status: "published" }, "-published_at", 40)
       .then(async (list) => {
-        const candidats = Array.isArray(list) ? list.filter((c) => MEDIA_TYPES.includes(c.type)) : [];
-        // 1.4.8 : seulement ce que CE compte peut voir (Utilisateur / Membre / VIP). Le serveur filtre déjà les
-        // nouveautés selon leur « C'est pour » ; on vérifie aussi le contenu et sa playlist (une ancienne nouveauté
-        // d'une playlist devenue réservée restait visible par tous).
-        const visibles = [];
-        for (const c of candidats) {
-          if (visibles.length >= 2) break;
-          if (await contenuVisible(c)) visibles.push(c);
-        }
-        if (actif) setItems(visibles);
+        const candidats = choisirCandidats(list, MEDIA_TYPES).slice(0, 8);
+        const ok = await Promise.all(candidats.map((c) => contenuVisible(c)));
+        const visibles = candidats.filter((c, i) => ok[i]).slice(0, 2);
+        if (!actif) return;
+        setItems(visibles);
+        try { localStorage.setItem(cle, JSON.stringify(visibles)); } catch { /* rien */ }
       })
-      .catch(() => { if (actif) setItems([]); });
+      .catch(() => { /* hors connexion : on garde le dernier résultat */ });
     return () => { actif = false; };
-  }, []);
+  }, [cle]);
 
   const open = (c) => {
     if (!c) return;
-    const path = getContentMediaPath(c);
+    const path = getContentMediaPath(c) || (c.resource_id ? routeContenu(c) : null);
     if (path) navigate(path);
     else setActive(c);
   };
