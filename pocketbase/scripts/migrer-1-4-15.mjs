@@ -2,7 +2,8 @@
 // Migration 1.4.15 (idempotente) : nouveaux champs, ajoutés seulement s'ils manquent.
 //   GalleryImage.description  texte affiché en haut de la photo (Galerie) ;
 //   Paroles.accords           paroles avec accords « [Do]Ta grâce me [Sol]suffit » (notes pour les musiciens) ;
-//   Paroles.tonalite / tempo / capo / partition_url  repères des musiciens et partition jointe (PDF ou image).
+//   Paroles.tonalite / tempo / capo / partition_url  repères des musiciens et partition jointe (PDF ou image) ;
+//   Paroles.synchro           temps (secondes, JSON) de chaque ligne pour le karaoké.
 // Usage (tunnel SSH ouvert, SUPERUSER, MFA désactivée le temps de la migration) :
 //   node pocketbase/scripts/migrer-1-4-15.mjs              -> simulation
 //   node pocketbase/scripts/migrer-1-4-15.mjs --appliquer  -> applique
@@ -13,7 +14,7 @@ const nombre = (name) => ({ name, type: 'number', required: false, hidden: false
 
 export const CHAMPS = {
   GalleryImage: [texte('description', 1000)],
-  Paroles: [texte('accords', 50000), texte('tonalite', 20), nombre('tempo'), nombre('capo'), texte('partition_url', 1000)],
+  Paroles: [texte('accords', 50000), texte('tonalite', 20), nombre('tempo'), nombre('capo'), texte('partition_url', 1000), texte('synchro', 20000)],
 };
 
 export async function migrer(url, headers, { appliquer = false, log = () => {} } = {}) {

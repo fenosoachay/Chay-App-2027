@@ -1,9 +1,10 @@
 import React, { useMemo, useState } from "react";
-import { FileText, Minus, Plus, X } from "lucide-react";
-import { NOTATIONS, doigteGuitare, ecrireAccord, lireChordPro, lireTonalite, notesAccord } from "@/lib/accords";
+import { FileText, X } from "lucide-react";
+import { NOTATIONS, doigteGuitare, ecrireAccord, lireChordPro, nomNote, notesAccord, tonaliteDepart, tonaliteEnBemols } from "@/lib/accords";
 
-// 1.4.15 : notes pour les musiciens. Accords au-dessus des syllabes, notation au choix, transposition,
-// capo, et doigté guitare / clavier en touchant un accord. Préférences gardées sur l'appareil, hors ligne.
+// 1.4.15 : notes pour les musiciens. Accords au-dessus des syllabes, notation au choix, tonalité (celle qui sonne)
+// et capo au choix : l'app montre les formes à jouer. Doigté guitare / clavier en touchant un accord.
+// Préférences gardées sur l'appareil, hors ligne.
 const CLE = "chay_accords_prefs";
 const lirePrefs = () => { try { return JSON.parse(localStorage.getItem(CLE) || "{}") || {}; } catch { return {}; } };
 const garder = (p) => { try { localStorage.setItem(CLE, JSON.stringify(p)); } catch { /* rien */ } };
@@ -42,33 +43,44 @@ function Clavier({ notes }) {
 
 export default function AccordsParole({ texte }) {
   const [prefs, setPrefs] = useState(() => ({ notation: "fr", ...lirePrefs() }));
-  const [demi, setDemi] = useState(0);
-  const [capo, setCapo] = useState(() => Math.max(0, Math.min(11, Number(texte.capo) || 0)));
-  const [choisi, setChoisi] = useState(null);
   const lignes = useMemo(() => lireChordPro(texte.accords), [texte.accords]);
-  const ton = lireTonalite(texte.tonalite);
-  const tonique = ton ? (ton.mineur ? ton.pc + 3 : ton.pc) + demi : 0;
-  const notation = prefs.notation;
-  // Avec un capo, le guitariste joue des formes plus basses de « capo » demi-tons.
-  const decal = demi - capo;
-  const afficher = (a) => ecrireAccord(a, { demi: decal, notation, tonique: tonique - capo });
+  const depart = useMemo(() => tonaliteDepart(texte.tonalite, lignes), [texte.tonalite, lignes]);
+  const [cible, setCible] = useState(null); // tonalité qui sonne (0-11), null = celle d'origine
+  const [capo, setCapo] = useState(() => Math.max(0, Math.min(9, Number(texte.capo) || 0)));
+  const [choisi, setChoisi] = useState(null);
+  const notation = prefs.notation === "en" ? "en" : "fr";
+  const mineur = Boolean(depart?.mineur);
+  const sonne = cible ?? depart?.pc ?? 0;
+  const demi = depart ? ((sonne - depart.pc + 12) % 12) : 0; // transposition du son
+  const decal = demi - capo; // formes jouées avec le capo
+  const bemolSon = tonaliteEnBemols(sonne, mineur);
+  const bemolFormes = tonaliteEnBemols(sonne - capo, mineur);
+  const afficher = (a) => ecrireAccord(a, { demi: decal, notation, bemol: bemolFormes });
+  const nomTon = (pc, b) => `${nomNote(pc, notation, b)}${mineur ? "m" : ""}`;
   const changerNotation = (n) => { const p = { ...prefs, notation: n }; setPrefs(p); garder(p); };
+  const champ = "rounded-full bg-background px-3 py-1 font-bold";
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-border bg-muted/40 p-3 text-sm">
-        {texte.tonalite && <span className="rounded-full bg-background px-3 py-1 font-bold">Tonalité : {ecrireAccord(texte.tonalite.replace(/\s+/g, ""), { demi, notation: notation === "solfa" ? "fr" : notation })}</span>}
-        {Number(texte.tempo) > 0 && <span className="rounded-full bg-background px-3 py-1 font-bold">♩ = {Number(texte.tempo)}</span>}
-        <span className="inline-flex items-center gap-1 rounded-full bg-background px-1 py-0.5" aria-label="Transposer">
-          <button type="button" onClick={() => setDemi((d) => Math.max(-11, d - 1))} aria-label="Descendre d'un demi-ton" className="grid h-7 w-7 place-items-center rounded-full hover:bg-muted"><Minus className="h-4 w-4" /></button>
-          <span className="min-w-[4.5rem] text-center font-bold">{demi === 0 ? "Ton d'origine" : `${demi > 0 ? "+" : ""}${demi} demi-ton${Math.abs(demi) > 1 ? "s" : ""}`}</span>
-          <button type="button" onClick={() => setDemi((d) => Math.min(11, d + 1))} aria-label="Monter d'un demi-ton" className="grid h-7 w-7 place-items-center rounded-full hover:bg-muted"><Plus className="h-4 w-4" /></button>
-        </span>
-        <span className="inline-flex items-center gap-1 rounded-full bg-background px-1 py-0.5" aria-label="Capo">
-          <button type="button" onClick={() => setCapo((c) => Math.max(0, c - 1))} aria-label="Capo plus bas" className="grid h-7 w-7 place-items-center rounded-full hover:bg-muted"><Minus className="h-4 w-4" /></button>
-          <span className="min-w-[3.5rem] text-center font-bold">{capo ? `Capo ${capo}` : "Sans capo"}</span>
-          <button type="button" onClick={() => setCapo((c) => Math.min(11, c + 1))} aria-label="Capo plus haut" className="grid h-7 w-7 place-items-center rounded-full hover:bg-muted"><Plus className="h-4 w-4" /></button>
-        </span>
+        {depart && (
+          <label className="inline-flex items-center gap-1.5">
+            <span className="text-foreground/60">Tonalité</span>
+            <select value={sonne} onChange={(e) => setCible(Number(e.target.value))} className={champ} aria-label="Tonalité (ce qui sonne)">
+              {Array.from({ length: 12 }, (_, k) => (depart.pc + k) % 12).map((pc) => (
+                <option key={pc} value={pc}>{nomTon(pc, tonaliteEnBemols(pc, mineur))}{pc === depart.pc ? " (origine)" : ""}</option>
+              ))}
+            </select>
+          </label>
+        )}
+        <label className="inline-flex items-center gap-1.5">
+          <span className="text-foreground/60">Capo</span>
+          <select value={capo} onChange={(e) => setCapo(Number(e.target.value))} className={champ} aria-label="Capo">
+            {Array.from({ length: 10 }, (_, k) => <option key={k} value={k}>{k ? `Case ${k}` : "Sans"}</option>)}
+          </select>
+        </label>
+        {capo > 0 && depart && <span className={champ}>Formes de {nomTon(sonne - capo, bemolFormes)}</span>}
+        {Number(texte.tempo) > 0 && <span className={champ}>♩ = {Number(texte.tempo)}</span>}
         <span className="inline-flex rounded-full bg-background p-0.5" role="radiogroup" aria-label="Notation">
           {NOTATIONS.map((n) => (
             <button key={n.id} type="button" role="radio" aria-checked={notation === n.id} onClick={() => changerNotation(n.id)} className={`rounded-full px-2.5 py-1 font-bold ${notation === n.id ? "bg-primary text-primary-foreground" : "text-foreground/70"}`}>{n.label}</button>
@@ -84,6 +96,7 @@ export default function AccordsParole({ texte }) {
           <div className="min-w-[3rem] text-2xl font-extrabold">{afficher(choisi)}</div>
           <Guitare doigte={doigteGuitare(choisi, decal)} />
           <Clavier notes={notesAccord(choisi, demi)} />
+          {capo > 0 && <span className="text-xs font-bold">Son : {ecrireAccord(choisi, { demi, notation, bemol: bemolSon })}</span>}
           <button type="button" onClick={() => setChoisi(null)} aria-label="Fermer le doigté" className="ml-auto grid h-8 w-8 place-items-center rounded-full hover:bg-black/10"><X className="h-4 w-4" /></button>
         </div>
       )}

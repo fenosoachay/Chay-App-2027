@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { CLE_VERSION_VUE, VERSION_ACTUELLE, nouveautesDepuis, versionVue } from "@/lib/nouveautes";
+import { CLE_VERSION_VUE, VERSION_ACTUELLE, comparerVersions, nouveautesDepuis, versionVue } from "@/lib/nouveautes";
+import { useAuth } from "@/lib/AuthContext";
+import { usePreferences } from "@/lib/PreferencesContext";
 import ElementNouveaute from "@/components/nouveautes/ElementNouveaute";
 import { useBackHandler } from "@/hooks/useBackHandler";
 
@@ -28,13 +30,21 @@ export default function QuoiDeNeuf({ pret = true }) {
   const [versions, setVersions] = useState(null); // null : pas encore calculé ; [] : rien à montrer
   const feuille = useRef(null);
 
+  // 1.4.15 : la version vue est aussi gardée dans le compte (réglages) : vue sur le téléphone = pas remontrée
+  // sur la tablette. On attend donc que le compte soit chargé.
+  const { user, isLoadingAuth } = useAuth();
+  const { prefs, setPref, compteCharge } = usePreferences();
+  const compteVu = user ? prefs?.version_vue : null;
   useEffect(() => {
-    if (!pret || versions !== null) return;
-    const vue = versionVue(lire(CLE_VERSION_VUE), dejaUtilise());
+    if (!pret || versions !== null || isLoadingAuth || (user && !compteCharge)) return;
+    const locale = lire(CLE_VERSION_VUE);
+    const gardee = [locale, compteVu].filter(Boolean).sort(comparerVersions).pop() || null;
+    const vue = versionVue(gardee, dejaUtilise());
     const liste = nouveautesDepuis(vue);
     ecrire(CLE_VERSION_VUE, VERSION_ACTUELLE); // montré une seule fois
+    if (user && comparerVersions(compteVu || "0", VERSION_ACTUELLE) < 0) setPref("version_vue", VERSION_ACTUELLE);
     setVersions(liste);
-  }, [pret, versions]);
+  }, [pret, versions, isLoadingAuth, user, compteCharge, compteVu, setPref]);
 
   // Montée de la feuille (Web Animations : jouée même quand les animations sont réduites).
   useEffect(() => {

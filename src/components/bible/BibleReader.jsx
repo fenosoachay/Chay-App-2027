@@ -556,7 +556,7 @@ export default function BibleReader({ onBack, onDemanderAssistant }) {
                             // Le tiroir se referme d'abord, puis on va au verset (il brille un instant).
                             setTimeout(() => setPendingVerse(n), 250);
                           }}
-                          className={`flex h-11 w-11 items-center justify-center rounded-sm text-sm font-bold tabular-nums transition ${
+                          className={`font-chiffres flex h-11 w-11 items-center justify-center rounded-sm text-sm font-bold tabular-nums transition ${
                             isActive
                               ? "bg-primary text-primary-foreground shadow-sm"
                               : "border border-border bg-card text-foreground/80 hover:bg-primary/10 hover:text-primary"
@@ -598,7 +598,7 @@ export default function BibleReader({ onBack, onDemanderAssistant }) {
                             setSelectedChapter(c);
                             setChapterPickerOpen(false);
                           }}
-                          className={`flex h-11 w-11 items-center justify-center rounded-sm text-sm font-bold tabular-nums transition ${
+                          className={`font-chiffres flex h-11 w-11 items-center justify-center rounded-sm text-sm font-bold tabular-nums transition ${
                             isActive
                               ? "bg-primary text-primary-foreground shadow-sm"
                               : "border border-border bg-card text-foreground/80 hover:bg-primary/10 hover:text-primary"
@@ -686,7 +686,7 @@ export default function BibleReader({ onBack, onDemanderAssistant }) {
                       onClick={() => toggleVerse(verse.number)}
                       className={`cursor-pointer rounded px-0.5 transition hover:bg-muted ${isHighlighted ? "bg-primary/25 ring-1 ring-primary/50" : ""} ${isSelected ? "bg-primary/10" : ""}`}
                     >
-                      <sup className="mr-1.5 text-xs font-bold text-primary">{verse.number}</sup>
+                      <sup className="font-chiffres mr-1.5 text-xs font-bold text-primary">{verse.number}</sup>
                       <span className={`rounded px-0.5 ${isSelected ? "bg-primary/20 ring-1 ring-primary/40" : ""}`} style={!isSelected && hl ? { backgroundColor: highlightHex(hl, isDarkMode) } : undefined}>
                         {verse.text}
                       </span>

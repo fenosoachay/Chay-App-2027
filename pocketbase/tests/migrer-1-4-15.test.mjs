@@ -12,7 +12,7 @@ test('1.4.15 : ajoute seulement les champs manquants, puis ne refait rien', asyn
   };
   try {
     const faits = await migrer('http://x', {}, { appliquer: true });
-    assert.deepEqual(faits, ['GalleryImage.description', 'Paroles.accords', 'Paroles.tonalite', 'Paroles.capo', 'Paroles.partition_url']);
+    assert.deepEqual(faits, ['GalleryImage.description', 'Paroles.accords', 'Paroles.tonalite', 'Paroles.capo', 'Paroles.partition_url', 'Paroles.synchro']);
     assert.equal(cols.Paroles.length, 1 + CHAMPS.Paroles.length);
     assert.deepEqual(await migrer('http://x', {}, { appliquer: true }), []);
   } finally { globalThis.fetch = vieux; }

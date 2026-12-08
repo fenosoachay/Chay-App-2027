@@ -49,10 +49,7 @@ export default function GrillePlaylists({ id, items, reorganiser = false, onReor
             {/* Carré à coins légèrement arrondis, comme une icône d'application Android. */}
             <PlaylistCover playlist={p} className={`mx-auto aspect-square w-full mb-1.5 ${COINS_VIGNETTE}`} />
             <NomPlaylist nom={p.name} />
-            {/* 1.4.8 : description de la playlist visible dès la grille (2 lignes ; en entier une fois ouverte). */}
-            {String(p.description || "").trim() && (
-              <p className="-mx-1 mt-0.5 line-clamp-2 break-words text-[0.75rem] leading-snug text-foreground/55">{String(p.description).trim()}</p>
-            )}
+            {/* 1.4.15 : la description ne s'affiche plus sous le titre, seulement en haut une fois ouverte. */}
           </button>
         </div>
       ))}

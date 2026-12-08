@@ -19,7 +19,7 @@ export default function Home() {
   // 1.4.9 : « /#reunions » (bouton du message de bienvenue) descend jusqu'aux prochaines réunions,
   // une fois la section chargée (quelques essais, sans bloquer).
   // 1.4.15 : « /?question=1 » (notification de la question logique du jour) descend jusqu'à la question.
-  const { hash, search } = useLocation();
+  const { hash, search, key: cleLieu } = useLocation();
   const cibleId = hash === "#reunions" ? "reunions" : /[?&]question=/.test(search) ? "question-logique" : null;
   useEffect(() => {
     if (!cibleId) return undefined;
@@ -29,10 +29,15 @@ export default function Home() {
       if (el || ++essais > 20) {
         clearInterval(t);
         el?.scrollIntoView({ behavior: "smooth", block: "start" });
+        // 1.4.15 : la partie visée clignote 3 fois (halo doré, en JS : joué aussi en mouvement réduit).
+        el?.animate?.(
+          [{ boxShadow: "0 0 0 0 rgba(245,185,58,0)" }, { boxShadow: "0 0 0 6px rgba(245,185,58,.85)" }, { boxShadow: "0 0 0 0 rgba(245,185,58,0)" }],
+          { duration: 900, iterations: 3, delay: 500, easing: "ease-in-out" },
+        );
       }
     }, 250);
     return () => clearInterval(t);
-  }, [cibleId]);
+  }, [cibleId, cleLieu]);
   const { user, isLocalMode, isAuthenticated } = useAuth();
   const [refreshKey, setRefreshKey] = useState(0);
   const loadHome = () => setRefreshKey((k) => k + 1);

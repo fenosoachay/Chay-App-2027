@@ -1,18 +1,17 @@
-// 1.4.15 : notes pour les musiciens (Multimédia › Paroles). Lecture des paroles avec accords « [Do]Ta grâce »,
-// transposition, notation (Do Ré Mi / C D E / solfa) et doigtés guitare / notes piano. Tout est calculé ici,
-// sans réseau : fonctionne hors connexion.
+// 1.4.15 : notes pour les musiciens (Multimédia › Paroles). Lecture des paroles avec accords « [Do]Ta grâce »
+// (ou accords sur la ligne du dessus), transposition, notation (Do Ré Mi / C D E) et doigtés guitare / notes piano.
+// Le texte peut venir de l'éditeur riche (HTML). Tout est calculé ici, sans réseau : fonctionne hors connexion.
+import { texteDeHtml } from "./texteHtml.js";
 
 const LATIN = ["Do", "Do#", "Ré", "Mib", "Mi", "Fa", "Fa#", "Sol", "Sol#", "La", "Sib", "Si"];
 const LATIN_B = ["Do", "Réb", "Ré", "Mib", "Mi", "Fa", "Solb", "Sol", "Lab", "La", "Sib", "Si"];
 const ANGLO = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "G#", "A", "Bb", "B"];
 const ANGLO_B = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
-const SOLFA = ["d", "di", "r", "ri", "m", "f", "fi", "s", "si", "l", "ta", "t"];
 const BASES = { do: 0, re: 2, ré: 2, mi: 4, fa: 5, sol: 7, la: 9, si: 11, c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 };
 
 export const NOTATIONS = [
   { id: "fr", label: "Do Ré Mi" },
   { id: "en", label: "C D E" },
-  { id: "solfa", label: "Solfa" },
 ];
 
 const mod12 = (n) => ((n % 12) + 12) % 12;
@@ -38,20 +37,22 @@ export function lireAccord(nom) {
   return { pc: n.pc, qualite, basse: basse ? basse.pc : null, bemol: n.bemol || Boolean(basse?.bemol) };
 }
 
-const nomNote = (pc, notation, bemol, tonique) => {
-  if (notation === "solfa") return SOLFA[mod12(pc - (tonique ?? 0))];
-  if (notation === "en") return (bemol ? ANGLO_B : ANGLO)[mod12(pc)];
-  return (bemol ? LATIN_B : LATIN)[mod12(pc)];
-};
+/** Nom d'une note (classe de hauteur) dans la notation choisie. */
+export const nomNote = (pc, notation = "fr", bemol = false) =>
+  (notation === "en" ? (bemol ? ANGLO_B : ANGLO) : (bemol ? LATIN_B : LATIN))[mod12(pc)];
 
 /** Accord écrit → texte affiché, transposé de `demi` demi-tons, dans la notation choisie. */
-export function ecrireAccord(nom, { demi = 0, notation = "fr", tonique = 0 } = {}) {
+export function ecrireAccord(nom, { demi = 0, notation = "fr", bemol } = {}) {
   const a = lireAccord(nom);
   if (!a) return String(nom || "");
-  const racine = nomNote(a.pc + demi, notation, a.bemol, tonique);
-  const basse = a.basse === null ? "" : `/${nomNote(a.basse + demi, notation, a.bemol, tonique)}`;
+  const b = bemol ?? a.bemol;
+  const racine = nomNote(a.pc + demi, notation, b);
+  const basse = a.basse === null ? "" : `/${nomNote(a.basse + demi, notation, b)}`;
   return `${racine}${a.qualite}${basse}`;
 }
+
+/** Tonalités qui s'écrivent avec des bémols (pour afficher Sib plutôt que La#). */
+export const tonaliteEnBemols = (pc, mineur = false) => (mineur ? [2, 5, 7, 0, 10] : [5, 10, 3, 8, 1]).includes(mod12(pc));
 
 /** Tonalité écrite (« Sol », « Lam », « Em ») → { pc, mineur } ou null. */
 export function lireTonalite(t) {
@@ -59,33 +60,87 @@ export function lireTonalite(t) {
   return a ? { pc: a.pc, mineur: /^m(?!aj)/.test(a.qualite), bemol: a.bemol } : null;
 }
 
+// Une ligne faite seulement d'accords (« Do      Sol      Lam ») : mots qui sont tous des accords, avec une
+// majuscule, et séparés par au moins deux espaces s'il y en a plusieurs (« La la la » reste une parole).
+function ligneAccords(ligne) {
+  if (/[[\]{}]/.test(ligne) || !ligne.trim()) return null;
+  const mots = [...ligne.matchAll(/\S+/g)];
+  if (!mots.every((m) => /^[A-GDRMFSL]/.test(m[0]) && lireAccord(m[0]))) return null;
+  if (mots.length > 1 && !/\S\s{2,}\S/.test(ligne)) return null;
+  return mots.map((m) => ({ col: m.index, accord: m[0] }));
+}
+
+function morceauxDe(ligne) {
+  const morceaux = [];
+  const re = /\[([^\]]{1,16})\]/g;
+  let dernier = 0;
+  let accord = null;
+  let m;
+  while ((m = re.exec(ligne))) {
+    if (m.index > dernier || accord !== null) morceaux.push({ accord, texte: ligne.slice(dernier, m.index) });
+    accord = m[1].trim();
+    dernier = re.lastIndex;
+  }
+  morceaux.push({ accord, texte: ligne.slice(dernier) });
+  return morceaux.filter((x) => x.accord !== null || x.texte);
+}
+
 /**
- * Texte avec accords → lignes : { type: "titre", texte } | { type: "vide" } | { type: "ligne", morceaux: [{ accord, texte }] }.
+ * Texte avec accords (texte simple ou HTML de l'éditeur) → lignes :
+ * { type: "titre", texte } | { type: "vide" } | { type: "ligne", morceaux: [{ accord, texte }] }.
+ * Accords entre crochets dans la parole, ou sur une ligne d'accords au-dessus de la parole (placés à la même colonne).
  * « {c: Refrain} », « {comment: …} », « {title: …} » donnent un titre de partie ; les autres directives sont ignorées.
  */
 export function lireChordPro(source) {
-  return String(source || "").replace(/\r\n?/g, "\n").split("\n").map((ligne) => {
+  const brut = /<[a-z][^>]*>/i.test(String(source || "")) ? texteDeHtml(source) : String(source || "");
+  const lignes = brut.replace(/\r\n?/g, "\n").split("\n");
+  const res = [];
+  for (let i = 0; i < lignes.length; i++) {
+    const ligne = lignes[i];
     const dir = /^\s*\{\s*(c|comment|title|t|soc|start_of_chorus|eoc|end_of_chorus)\s*:?\s*([^}]*)\}\s*$/i.exec(ligne);
     if (dir) {
       const cle = dir[1].toLowerCase();
-      if (cle === "eoc" || cle === "end_of_chorus") return { type: "vide" };
-      return { type: "titre", texte: dir[2].trim() || "Refrain" };
+      res.push(cle === "eoc" || cle === "end_of_chorus" ? { type: "vide" } : { type: "titre", texte: dir[2].trim() || "Refrain" });
+      continue;
     }
-    if (/^\s*\{[^}]*\}\s*$/.test(ligne)) return null;
-    if (!ligne.trim()) return { type: "vide" };
-    const morceaux = [];
-    const re = /\[([^\]]{1,16})\]/g;
-    let dernier = 0;
-    let accord = null;
-    let m;
-    while ((m = re.exec(ligne))) {
-      if (m.index > dernier || accord !== null) morceaux.push({ accord, texte: ligne.slice(dernier, m.index) });
-      accord = m[1].trim();
-      dernier = re.lastIndex;
+    if (/^\s*\{[^}]*\}\s*$/.test(ligne)) continue;
+    if (!ligne.trim()) { res.push({ type: "vide" }); continue; }
+    const accords = ligneAccords(ligne);
+    if (accords) {
+      const suite = lignes[i + 1];
+      const parole = suite !== undefined && suite.trim() && !ligneAccords(suite) && !/^\s*\{/.test(suite) && !/\[/.test(suite) ? suite : null;
+      if (parole === null) {
+        res.push({ type: "ligne", morceaux: accords.map((a) => ({ accord: a.accord, texte: " " })) });
+        continue;
+      }
+      // Chaque accord se place à sa colonne dans la parole (au bout si la parole est plus courte).
+      const morceaux = [];
+      if (accords[0].col > 0) morceaux.push({ accord: null, texte: parole.slice(0, Math.min(accords[0].col, parole.length)) });
+      accords.forEach((a, k) => {
+        const debut = Math.min(a.col, parole.length);
+        const fin = k + 1 < accords.length ? Math.min(accords[k + 1].col, parole.length) : parole.length;
+        morceaux.push({ accord: a.accord, texte: parole.slice(debut, Math.max(debut, fin)) });
+      });
+      res.push({ type: "ligne", morceaux: morceaux.filter((x) => x.accord !== null || x.texte) });
+      i++;
+      continue;
     }
-    morceaux.push({ accord, texte: ligne.slice(dernier) });
-    return { type: "ligne", morceaux: morceaux.filter((x) => x.accord !== null || x.texte) };
-  }).filter(Boolean);
+    res.push({ type: "ligne", morceaux: morceauxDe(ligne) });
+  }
+  return res;
+}
+
+/** Tonalité de départ : celle écrite par l'admin, sinon le premier accord du chant. */
+export function tonaliteDepart(tonalite, lignes) {
+  const t = lireTonalite(tonalite);
+  if (t) return t;
+  for (const l of lignes || []) {
+    for (const m of l.morceaux || []) {
+      const a = m.accord && lireAccord(m.accord);
+      if (a) return { pc: a.pc, mineur: /^m(?!aj)/.test(a.qualite), bemol: a.bemol };
+    }
+  }
+  return null;
 }
 
 // Intervalles (demi-tons depuis la fondamentale) des qualités courantes, pour le clavier.

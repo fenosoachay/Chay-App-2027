@@ -144,6 +144,7 @@ export default function AboutDialog({ open, onOpenChange }) {
     try {
       const r = await ChayMiseAJour.installer({ url: APK_URL });
       if (r?.etat === "autorisation") setMaj({ etat: "autorisation" });
+      else if (r?.etat === "play") setMaj({ etat: "repos" }); // 1.4.15 : version Google Play, écran de Google ouvert
       else setMaj((m) => ({ ...m, etat: "confirmation" }));
     } catch (e) {
       setMaj({ etat: "erreur", message: e?.message || "La mise à jour n'a pas pu être téléchargée." });
@@ -183,15 +184,29 @@ export default function AboutDialog({ open, onOpenChange }) {
   };
 
   const loadAppVersion = async () => {
-    setLatest(await fetchLatest()); // null en cas d'échec : jamais d'erreur
+    const l = await fetchLatest(); // null en cas d'échec : jamais d'erreur
+    let info = null;
     if (Capacitor.isNativePlatform()) {
       try {
-        const info = await CapacitorApp.getInfo();
+        info = await CapacitorApp.getInfo();
         setInstalled({ version: info?.version || "", build: info?.build || "" });
       } catch {
         setInstalled(null);
       }
+      // 1.4.15 : installée depuis Google Play -> seule compte la version publiée sur le Play Store (latest.json
+      // décrit l'APK du site, signé autrement : l'installer par-dessus échoue).
+      let play = false;
+      try { play = Boolean((await ChayMiseAJour.source())?.play); } catch { play = false; }
+      if (play) {
+        let r = null;
+        try { r = await ChayMiseAJour.verifierPlay(); } catch { r = null; }
+        if (r && !r.disponible && info) {
+          setLatest({ ...(l || {}), versionName: info.version, versionCode: Number(info.build) || 0 });
+          return;
+        }
+      }
     }
+    setLatest(l);
   };
 
   useEffect(() => {

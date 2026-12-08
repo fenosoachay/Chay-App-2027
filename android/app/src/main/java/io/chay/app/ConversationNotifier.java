@@ -145,7 +145,8 @@ final class ConversationNotifier {
             .addAction(actionRepondre);
 
         // Bulle (Android 11+) : la conversation s'ouvre dans BubbleActivity, une fenêtre flottante.
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        // 1.4.15 : seulement si l'utilisateur l'a choisi dans Réglages › Notifications (désactivé par défaut).
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && bullesActives(ctx)) {
             Intent bulle = intentionOuvrir(ctx, BubbleActivity.class, conversation, route);
             PendingIntent piBulle = PendingIntent.getActivity(ctx, code + 2, bulle, PendingIntent.FLAG_UPDATE_CURRENT | mutable);
             b.setBubbleMetadata(new NotificationCompat.BubbleMetadata.Builder(piBulle, icone)
@@ -179,6 +180,17 @@ final class ConversationNotifier {
             .putExtra("target_id", conversation)
             .putExtra("route", route)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+    }
+
+    static final String PREFS = "chay_conversation";
+    static final String CLE_BULLES = "bulles";
+
+    static boolean bullesActives(Context ctx) {
+        return ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(CLE_BULLES, false);
+    }
+
+    static void choisirBulles(Context ctx, boolean actif) {
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(CLE_BULLES, actif).apply();
     }
 
     private static void creerCanal(Context ctx) {

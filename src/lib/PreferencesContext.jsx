@@ -84,6 +84,7 @@ export function PreferencesProvider({ children }) {
   const [saving, setSaving] = useState(false);
   const prefsRef = useRef(prefs);
   const loaded = useRef(false);
+  const [compteCharge, setCompteCharge] = useState(false); // 1.4.15 : réglages du compte fusionnés (QuoiDeNeuf)
 
   useEffect(() => {
     prefsRef.current = prefs;
@@ -98,6 +99,7 @@ export function PreferencesProvider({ children }) {
       const merged = { ...DEFAULT_PREFS, ...loadLocal(), ...s };
       prefsRef.current = merged;
       setPrefs(merged);
+      setCompteCharge(true);
       try {
         localStorage.setItem(LS_KEY, JSON.stringify(merged));
         // Le thème du compte est une préférence utilisateur explicite :
@@ -173,7 +175,7 @@ export function PreferencesProvider({ children }) {
   );
 
   return (
-    <PreferencesContext.Provider value={{ prefs, setPref, saving }}>
+    <PreferencesContext.Provider value={{ prefs, setPref, saving, compteCharge }}>
       {children}
     </PreferencesContext.Provider>
   );

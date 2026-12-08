@@ -61,6 +61,15 @@ public class ChayConversationPlugin extends Plugin {
         call.resolve();
     }
 
+    /** 1.4.15 : bulles de conversation facultatives (désactivées par défaut). { actif } pour changer ; renvoie l'état. */
+    @PluginMethod
+    public void bulles(PluginCall call) {
+        if (call.getData().has("actif")) ConversationNotifier.choisirBulles(getContext(), Boolean.TRUE.equals(call.getBoolean("actif")));
+        JSObject res = new JSObject();
+        res.put("actif", ConversationNotifier.bullesActives(getContext()));
+        call.resolve(res);
+    }
+
     /** L'app a-t-elle été ouverte en touchant une notification (ou dans une bulle) ? -> pas d'animation d'accueil. */
     @PluginMethod
     public void lancement(PluginCall call) {

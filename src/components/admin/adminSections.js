@@ -541,9 +541,10 @@ export const SECTIONS = [
       // Facultatif : petit bouton lecture/pause en haut à droite de la parole (1.3.25).
       { name: "musique_id", label: "Musique liée (facultatif)", type: "musique" },
       // 1.4.15 : notes pour les musiciens (bouton 🎵 à côté de Lecture). Accords entre crochets, juste avant la
-      // syllabe : « [Do]Ta grâce me [Sol]suffit » (ou [C], [Am], [Sol7], [Ré/Fa#]). {c: Refrain} = titre de partie.
-      { name: "accords", label: "Paroles avec accords (musiciens)", type: "textarea", rows: 12, placeholder: "{c: Couplet 1}\n[Do]Ta grâce me [Sol]suffit\n[Lam]Tu es mon [Fa]Roi" },
-      { name: "tonalite", label: "Tonalité (ex. Do, Sol, Lam)", type: "text" },
+      // syllabe : « [Do]Ta grâce me [Sol]suffit » (ou [C], [Am], [Sol7], [Ré/Fa#]), ou une ligne d'accords au-dessus
+      // de la parole. {c: Refrain} = titre de partie. Éditeur riche, comme les articles (1.4.15).
+      { name: "accords", label: "Paroles avec accords (musiciens) : [Do]Ta grâce me [Sol]suffit", type: "rich-text" },
+      { name: "tonalite", label: "Tonalité d'origine (ex. Do, Sol, Lam ; sinon le 1er accord)", type: "text" },
       { name: "tempo", label: "Tempo (BPM)", type: "number" },
       { name: "capo", label: "Capo (case, 0 = sans)", type: "number" },
       { name: "partition_url", label: "Partition (PDF ou image, facultatif)", type: "file", accept: "application/pdf,image/*" },

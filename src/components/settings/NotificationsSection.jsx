@@ -6,6 +6,7 @@ import { usePreferences } from "@/lib/PreferencesContext";
 import { useToast } from "@/components/ui/use-toast";
 import { enableWebPush, disableWebPush } from "@/lib/webPush";
 import PrefSwitch from "@/components/settings/PrefSwitch";
+import BullesSwitch from "@/components/settings/BullesSwitch";
 import NotificationDeliveryPrefs from "@/components/settings/NotificationDeliveryPrefs";
 import PushStatusCard from "@/components/settings/PushStatusCard";
 import MediaNotificationStatus from "@/components/settings/MediaNotificationStatus";
@@ -70,6 +71,7 @@ export default function NotificationsSection() {
       <MediaNotificationStatus />
       <WebPushCard />
       <NotificationDeliveryPrefs />
+      <BullesSwitch />
 
       <div className="border-t border-border my-2" />
       <p className="text-xs font-bold uppercase tracking-wide text-foreground/50 py-1">

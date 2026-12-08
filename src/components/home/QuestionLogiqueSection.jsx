@@ -213,7 +213,7 @@ export default function QuestionLogiqueSection({ refreshKey = 0 }) {
         : `S'affichera automatiquement le ${formatISODate(draft.date, { long: true })}.`;
 
   return (
-    <section id="question-logique" className="mt-6 scroll-mt-24">
+    <section id="question-logique" className="mt-6 scroll-mt-24 rounded-3xl">
       <div className="rounded-[1.5rem] md:rounded-[2rem] border border-border bg-card p-5 md:p-8">
         <div className="flex items-center justify-between gap-3 mb-3">
           <div className="flex items-center gap-2">
