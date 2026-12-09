@@ -32,7 +32,7 @@ export const LOCAL_BIBLES = {
   // 1.4.15 : autres versions françaises du domaine public (lecteur, lecture à 2 versions, comparateur).
   fr_darby: { file: "darby1885_fr.json", label: "Bible Darby (1885)" },
   fr_martin: { file: "martin1744_fr.json", label: "Bible David Martin (1744)" },
-  fr_crampon: { file: "crampon1923_fr.json", label: "Bible Crampon (1923)" },
+  fr_ostervald: { file: "ostervald_fr.json", label: "Bible Ostervald" },
   fr_pgr: { file: "perret_gentil_fr.json", label: "Bible Perret-Gentil et Rilliet" },
 };
 
