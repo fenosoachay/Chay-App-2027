@@ -14,13 +14,14 @@ import {
   Undo2,
 } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
-import { LANGUAGES, VERSIONS, couleurSurlignage, highlightHex } from "@/lib/bibleConstants";
+import { VERSIONS, couleurSurlignage, fichierVersion, highlightHex, sigleVersion } from "@/lib/bibleConstants";
 import { useTheme } from "@/hooks/useTheme";
 import BarreVersets from "@/components/bible/BarreVersets";
 import VerseActionsSheet from "@/components/bible/VerseActionsSheet";
 import ReferencesSheet from "@/components/bible/ReferencesSheet";
 import ReaderSearchBox from "@/components/bible/ReaderSearchBox";
-import DrawerSelect from "@/components/DrawerSelect";
+import ChoixVersion from "@/components/bible/ChoixVersion";
+import ComparateurVersets from "@/components/bible/ComparateurVersets";
 import {
   Drawer,
   DrawerContent,
@@ -67,6 +68,13 @@ export default function BibleReader({ onBack, onDemanderAssistant }) {
   })();
   const [lang, setLang] = useState(langOfVersion(initialVersion));
   const [selectedVersion, setSelectedVersion] = useState(initialVersion);
+  // 1.4.15 : plusieurs versions (domaine public) : fichier lu, 2e version sous chaque verset, comparateur.
+  const fichier = fichierVersion(selectedVersion);
+  const [choixVersionOuvert, setChoixVersionOuvert] = useState(false);
+  const [comparerOuvert, setComparerOuvert] = useState(false);
+  const [seconde, setSecondeEtat] = useState(() => { try { return localStorage.getItem("chay_bible_seconde") || null; } catch { return null; } });
+  const setSeconde = (id) => { setSecondeEtat(id); try { if (id) localStorage.setItem("chay_bible_seconde", id); else localStorage.removeItem("chay_bible_seconde"); } catch { /* rien */ } };
+  const [versetsSeconde, setVersetsSeconde] = useState({});
   const [books, setBooks] = useState([]);
   const [selectedBookId, setSelectedBookId] = useState(() =>
     ouverture.derniere?.versionId === initialVersion ? ouverture.derniere.book : "JHN");
@@ -140,7 +148,7 @@ export default function BibleReader({ onBack, onDemanderAssistant }) {
       setBooksStatus("loading");
       setErrorMessage("");
       try {
-        const loaded = await getLocalBooks(lang);
+        const loaded = await getLocalBooks(fichier);
         if (!alive) return;
         const { nextBookId, nextChapter } = resolveInitial(loaded);
         setBooks(loaded);
@@ -156,7 +164,7 @@ export default function BibleReader({ onBack, onDemanderAssistant }) {
     loadBooks();
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lang]);
+  }, [fichier]);
 
   const selectedBook = useMemo(() => books.find((b) => b.id === selectedBookId) || null, [books, selectedBookId]);
 
@@ -203,7 +211,7 @@ export default function BibleReader({ onBack, onDemanderAssistant }) {
       setErrorMessage("");
       try {
         // Texte lu depuis le fichier biblique local (aucune requête API).
-        const loaded = await getLocalChapterVerses(lang, selectedBookId, selectedChapter);
+        const loaded = await getLocalChapterVerses(fichier, selectedBookId, selectedChapter);
         if (!alive) return;
         if (loaded.length === 0) throw new Error("Aucun verset trouvé pour ce chapitre.");
         setVerses(loaded);
@@ -219,7 +227,18 @@ export default function BibleReader({ onBack, onDemanderAssistant }) {
     loadAnnotations();
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [booksStatus, lang, selectedVersion, selectedBookId, selectedChapter, selectedBook]);
+  }, [booksStatus, fichier, selectedVersion, selectedBookId, selectedChapter, selectedBook]);
+
+  // 2e version : mêmes livre et chapitre, affichée sous chaque verset.
+  useEffect(() => {
+    const autre = seconde && seconde !== selectedVersion ? seconde : null;
+    if (!autre || !selectedBookId || !selectedChapter) { setVersetsSeconde({}); return undefined; }
+    let vivant = true;
+    getLocalChapterVerses(fichierVersion(autre), selectedBookId, selectedChapter)
+      .then((l) => { if (vivant) setVersetsSeconde(Object.fromEntries(l.map((v) => [v.number, v.text]))); })
+      .catch(() => { if (vivant) setVersetsSeconde({}); });
+    return () => { vivant = false; };
+  }, [seconde, selectedVersion, selectedBookId, selectedChapter]);
 
   const savedProgress = useReadingProgress({
     versionId: selectedVersion, bookId: selectedBookId, chapter: selectedChapter,
@@ -310,9 +329,10 @@ export default function BibleReader({ onBack, onDemanderAssistant }) {
 
   useEffect(() => { setSelected([]); setSheetOpen(false); }, [selectedVersion, selectedBookId, selectedChapter]);
 
-  function handleLangChange(newLang) {
-    setLang(newLang);
-    setSelectedVersion(VERSIONS[newLang][0].id);
+  function choisirVersion(id) {
+    setLang(Object.keys(VERSIONS).find((l) => VERSIONS[l].some((v) => v.id === id)) || "fr");
+    setSelectedVersion(id);
+    if (seconde === id) setSeconde(null);
   }
 
   function goToPreviousChapter() {
@@ -378,7 +398,7 @@ export default function BibleReader({ onBack, onDemanderAssistant }) {
           <div className="min-w-0">
             <h1 className="font-display text-[2rem] font-black leading-none text-foreground">La Bible</h1>
             <p className="mt-1.5 text-sm text-foreground/75">
-              {VERSIONS[lang].find((v) => v.id === selectedVersion)?.label}
+              {VERSIONS[lang]?.find((v) => v.id === selectedVersion)?.label}
             </p>
           </div>
         </div>
@@ -402,13 +422,16 @@ export default function BibleReader({ onBack, onDemanderAssistant }) {
           )}
           {booksStatus === "ready" && (
             <div className="flex flex-nowrap gap-2">
-              <DrawerSelect
-                value={lang}
-                onChange={(v) => handleLangChange(v)}
-                title="Langue"
-                triggerClassName="flex-1 min-w-0 px-3 py-2 text-xs gap-1.5"
-                options={LANGUAGES.map((l) => ({ label: l.label, value: l.id }))}
-              />
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                onClick={() => setChoixVersionOuvert(true)}
+                aria-label="Choisir la version de la Bible"
+                className="inline-flex flex-1 min-w-0 items-center justify-center gap-1 rounded-full border border-border bg-card px-3 py-2 text-xs font-bold transition hover:bg-muted"
+              >
+                <span className="truncate">{sigleVersion(selectedVersion)}{seconde && seconde !== selectedVersion ? ` + ${sigleVersion(seconde)}` : ""}</span>
+                <ChevronDown className="h-3.5 w-3.5 shrink-0" />
+              </button>
               {/* Sélecteur de livres : bouton trigger + sheet (modal) contenant
                   une grille de cases, comme le sélecteur de chapitres. */}
               <button
@@ -691,6 +714,11 @@ export default function BibleReader({ onBack, onDemanderAssistant }) {
                         {verse.text}
                       </span>
                       {ann?.note && <StickyNote className="inline h-3.5 w-3.5 text-primary ml-1 align-middle" />}
+                      {versetsSeconde[verse.number] && (
+                        <span className="mt-1 mb-1.5 block border-l-2 border-[#EF9F27] pl-2.5 text-[1.05rem] leading-snug text-foreground/60">
+                          {versetsSeconde[verse.number]}
+                        </span>
+                      )}
                     </p>
                   );
                 })}
@@ -743,6 +771,14 @@ export default function BibleReader({ onBack, onDemanderAssistant }) {
         </div>
       )}
 
+      <ChoixVersion
+        open={choixVersionOuvert} onOpenChange={setChoixVersionOuvert} versionId={selectedVersion}
+        onChoisir={choisirVersion} seconde={seconde} onSeconde={setSeconde}
+      />
+      <ComparateurVersets
+        open={comparerOuvert} onOpenChange={setComparerOuvert} bookId={selectedBookId} bookName={selectedBook?.name}
+        chapter={selectedChapter} numeros={selectedVerses.map((v) => v.number).sort((a, b) => a - b)} versionActive={selectedVersion}
+      />
       <VerseActionsSheet
         open={sheetOpen} onOpenChange={setSheetOpen} verses={selectedVerses} annotations={annotations}
         onHighlight={onHighlight} onNote={onNote} onRemove={onRemove}
@@ -753,6 +789,7 @@ export default function BibleReader({ onBack, onDemanderAssistant }) {
           isLocalMode={isLocalMode}
           onSurligner={() => setSheetOpen(true)}
           onReferences={() => setRefsOuvert(true)}
+          onComparer={() => setComparerOuvert(true)}
           onCopier={copySelected}
           onAnnuler={() => setSelected([])}
           onAssistant={onDemanderAssistant ? () => {

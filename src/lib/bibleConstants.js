@@ -62,6 +62,11 @@ export const VERSIONS = {
       label: "Louis Segond 1910 (LSG)",
       attribution: "Texte Louis Segond 1910 (domaine public).",
     },
+    // 1.4.15 : versions du domaine public ; `fichier` = clé de LOCAL_BIBLES (localBible.js), `court` = sigle.
+    { id: "fra_darby", lang: "fr", fichier: "fr_darby", court: "Darby", label: "Bible Darby (1885)", attribution: "Bible J.N. Darby 1885 (domaine public)." },
+    { id: "fra_martin", lang: "fr", fichier: "fr_martin", court: "Martin", label: "Bible David Martin (1744)", attribution: "Bible David Martin 1744 (domaine public)." },
+    { id: "fra_crampon", lang: "fr", fichier: "fr_crampon", court: "Crampon", label: "Bible Crampon (1923)", attribution: "Bible Augustin Crampon 1923 (domaine public), sans les livres deutérocanoniques." },
+    { id: "fra_pgr", lang: "fr", fichier: "fr_pgr", court: "Perret-Gentil", label: "Bible Perret-Gentil et Rilliet", attribution: "Bible Perret-Gentil (1847) et Rilliet (1858), domaine public." },
   ],
   mg: [
     {
@@ -71,4 +76,19 @@ export const VERSIONS = {
       attribution: "Baiboly Malagasy 1865.",
     },
   ],
+};
+// 1.4.15 : anglais (King James 1769, domaine public), choisi dans la liste des versions du lecteur.
+VERSIONS.en = [{ id: "eng_kjv", lang: "en", fichier: "en", court: "KJV", label: "King James Version (1769)", attribution: "King James Version 1769 (domaine public)." }];
+
+/** Toutes les versions, dans l'ordre du sélecteur. */
+export const TOUTES_VERSIONS = [...VERSIONS.fr, ...VERSIONS.mg, ...VERSIONS.en];
+/** Clé du fichier local (LOCAL_BIBLES) d'une version. */
+export const fichierVersion = (id) => {
+  const v = TOUTES_VERSIONS.find((x) => x.id === id);
+  return v?.fichier || v?.lang || "fr";
+};
+/** Sigle court d'une version (« LSG », « Darby »…). */
+export const sigleVersion = (id) => {
+  const v = TOUTES_VERSIONS.find((x) => x.id === id);
+  return v?.court || (v?.id === "fra_lsg" ? "LSG" : v?.lang === "mg" ? "Malagasy" : v?.label || "");
 };

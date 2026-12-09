@@ -46,10 +46,20 @@ export default function KaraokeParoles({ karaoke, titre, sousTitre, className = 
       if (!el) return;
       const p = PLACE(i - active);
       const fin = { transform: `translateY(${p.y}rem) scale(${p.s})`, opacity: p.o };
-      const debut = avant.current.get(i) || { transform: `translateY(${p.y + 4.6}rem) scale(0.84)`, opacity: 0 };
+      // Départ : là où la phrase se trouve vraiment à cet instant (même au milieu d'un glissement), pour ne jamais sauter.
+      let debut = avant.current.get(i) || { transform: `translateY(${p.y + 4.6}rem) scale(0.84)`, opacity: 0 };
+      if (el.getAnimations?.().length) {
+        const cs = getComputedStyle(el);
+        debut = { transform: cs.transform === "none" ? debut.transform : cs.transform, opacity: Number(cs.opacity) };
+        el.getAnimations().forEach((a) => a.cancel());
+      }
       el.style.transform = fin.transform;
       el.style.opacity = String(fin.opacity);
-      if (debut.transform !== fin.transform || debut.opacity !== fin.opacity) el.animate?.([debut, fin], { duration: 600, easing: "cubic-bezier(.2,.8,.2,1)" });
+      // Glissement long et doux (accélère puis ralentit), fondu un peu plus lent que le glissement.
+      if (debut.transform !== fin.transform || debut.opacity !== fin.opacity) {
+        el.animate?.([{ transform: debut.transform }, { transform: fin.transform }], { duration: 1100, easing: "cubic-bezier(.45,.05,.25,1)" });
+        el.animate?.([{ opacity: debut.opacity }, { opacity: fin.opacity }], { duration: 1400, easing: "ease-in-out" });
+      }
       avant.current.set(i, fin);
     });
   }, [active]);

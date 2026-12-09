@@ -29,6 +29,11 @@ export const LOCAL_BIBLES = {
   // 1.4.11 : pour l'assistant biblique (anglais, espagnol), domaine public.
   en: { file: "kjv_en.json", label: "King James Version (1769)" },
   es: { file: "rv1909_es.json", label: "Reina-Valera 1909" },
+  // 1.4.15 : autres versions françaises du domaine public (lecteur, lecture à 2 versions, comparateur).
+  fr_darby: { file: "darby1885_fr.json", label: "Bible Darby (1885)" },
+  fr_martin: { file: "martin1744_fr.json", label: "Bible David Martin (1744)" },
+  fr_crampon: { file: "crampon1923_fr.json", label: "Bible Crampon (1923)" },
+  fr_pgr: { file: "perret_gentil_fr.json", label: "Bible Perret-Gentil et Rilliet" },
 };
 
 const FETCH_CACHE_KEY = "bible-local-json-v2"; // versionné : invalide tout au rechargement

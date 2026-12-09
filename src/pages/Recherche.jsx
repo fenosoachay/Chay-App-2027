@@ -56,7 +56,7 @@ function Groupe({ titre, icone, resultats, onOuvrir, lienPlus }) {
 // La Bible n'est plus cherchée ici (1.3.32) : trop de résultats.
 export default function Recherche() {
   const navigate = useNavigate();
-  const [params, setParams] = useSearchParams();
+  const [params] = useSearchParams();
   const [saisie, setSaisie] = useState(params.get("q") || "");
   const [texte, setTexte] = useState(nettoyerRecherche(params.get("q") || ""));
   const [contenus, setContenus] = useState({});
@@ -66,28 +66,32 @@ export default function Recherche() {
   useEffect(() => { champ.current?.focus(); }, []);
 
   // Attente de 350 ms après la dernière touche ; l'adresse garde la recherche (retour arrière = mêmes résultats).
+  // 1.4.15 : l'adresse est mise à jour sans passer par le routeur : avant, chaque mise à jour redessinait toute la
+  // page (fond, menu) et le champ perdait le clavier un instant : l'écran « bougeait dans tous les sens ».
   useEffect(() => {
     const t = setTimeout(() => {
       const n = nettoyerRecherche(saisie);
       setTexte(n);
-      setParams(n ? { q: saisie.trim() } : {}, { replace: true });
+      try {
+        const url = new URL(window.location.href);
+        if (n) url.searchParams.set("q", saisie.trim()); else url.searchParams.delete("q");
+        window.history.replaceState(window.history.state, "", url);
+      } catch { /* rien */ }
     }, 350);
     return () => clearTimeout(t);
   }, [saisie]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // 1.4.15 : les anciens résultats restent affichés pendant la recherche, puis tout est remplacé d'un coup
+  // (avant : la liste se vidait, puis chaque groupe arrivait l'un après l'autre et la page sautait).
   useEffect(() => {
-    setContenus({});
-    if (!texte) return undefined;
+    if (!texte) { setContenus({}); setEnCours(0); return undefined; }
     let actif = true;
     setEnCours(SOURCES.length);
-    const fini = () => actif && setEnCours((n) => Math.max(0, n - 1));
-    for (const s of SOURCES) {
-      base44.entities[s.entite]
-        .filter(filtreContient(texte, s.champs), undefined, PAR_GROUPE)
-        .then((lignes) => actif && setContenus((c) => ({ ...c, [s.entite]: versResultats(s, lignes) })))
-        .catch(() => {})
-        .finally(fini);
-    }
+    Promise.all(SOURCES.map((s) => base44.entities[s.entite]
+      .filter(filtreContient(texte, s.champs), undefined, PAR_GROUPE)
+      .then((lignes) => [s.entite, versResultats(s, lignes)])
+      .catch(() => [s.entite, []])))
+      .then((paires) => { if (actif) { setContenus(Object.fromEntries(paires)); setEnCours(0); } });
     return () => { actif = false; };
   }, [texte]);
 
@@ -126,14 +130,14 @@ export default function Recherche() {
         </p>
       )}
 
-      <div className="space-y-6 pt-2">
+      <div className={`space-y-6 pt-2 transition-opacity ${enCours ? "opacity-60" : ""}`}>
         <Groupe titre="Dans l'app" icone="rubrique" resultats={rubriques} onOuvrir={ouvrir} />
         {SOURCES.map((s) => (
           <Groupe key={s.entite} titre={s.groupe} icone={s.icone} resultats={contenus[s.entite] || []} onOuvrir={ouvrir} />
         ))}
       </div>
 
-      {texte && enCours > 0 && (
+      {texte && enCours > 0 && !nbContenus && (
         <p className="flex items-center justify-center gap-2 pt-6 text-sm text-foreground/50"><Loader2 className="h-4 w-4 animate-spin" /> Recherche…</p>
       )}
       {rien && <p className="pt-10 text-center text-sm text-foreground/55">Aucun résultat pour « {saisie.trim()} ».</p>}

@@ -1,11 +1,11 @@
 import React, { useEffect, useRef } from "react";
-import { Copy, Highlighter, Link2, Sparkles, StickyNote, X } from "lucide-react";
+import { Columns2, Copy, Highlighter, Link2, Sparkles, StickyNote, X } from "lucide-react";
 
 // 1.4.15 : barre de sélection des versets en icônes seules (le nom s'affiche au survol et est lu par TalkBack),
 // avec l'assistant biblique juste à côté, en doré. Entrée animée en JS (WAAPI) : elle joue aussi en mouvement réduit.
 const BOUTON = "grid h-11 w-11 place-items-center rounded-full transition active:scale-90 disabled:cursor-not-allowed disabled:opacity-40";
 
-export default function BarreVersets({ isLocalMode, onSurligner, onReferences, onCopier, onAnnuler, onAssistant }) {
+export default function BarreVersets({ isLocalMode, onSurligner, onReferences, onCopier, onComparer, onAnnuler, onAssistant }) {
   const ref = useRef(null);
   useEffect(() => {
     ref.current?.animate?.(
@@ -18,6 +18,7 @@ export default function BarreVersets({ isLocalMode, onSurligner, onReferences, o
     { nom: `Surligner${connexion}`, Icone: Highlighter, onClick: onSurligner, off: isLocalMode, style: "brand-gradient text-white shadow-sm" },
     { nom: "Références", Icone: Link2, onClick: onReferences, style: "text-primary hover:bg-muted" },
     { nom: "Copier", Icone: Copy, onClick: onCopier, style: "text-primary hover:bg-muted" },
+    ...(onComparer ? [{ nom: "Comparer les versions", Icone: Columns2, onClick: onComparer, style: "text-primary hover:bg-muted" }] : []),
     { nom: `Note${connexion}`, Icone: StickyNote, onClick: onSurligner, off: isLocalMode, style: "text-primary hover:bg-muted" },
   ];
   return (
