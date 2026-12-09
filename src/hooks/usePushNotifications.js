@@ -26,9 +26,10 @@ function emitStatus(detail) {
   }
 }
 
+// 1.4.16 : notifications natives sur Android ; iPhone (APNs) à brancher après l'ouverture du compte Apple.
 function isNative() {
   try {
-    return Capacitor.isNativePlatform();
+    return Capacitor.isNativePlatform() && Capacitor.getPlatform() === "android";
   } catch {
     return false;
   }

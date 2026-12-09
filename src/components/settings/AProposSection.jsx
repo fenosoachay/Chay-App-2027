@@ -45,7 +45,7 @@ export default function AProposSection() {
       <Ligne
         icone={Smartphone}
         titre={`${APP_NAME} · version ${(natif && installee) || VERSION_ACTUELLE}`}
-        detail={natif ? "Application Android" : "Site membres.chay.fr"}
+        detail={natif ? (Capacitor.getPlatform() === "ios" ? "Application iPhone" : "Application Android") : "Site membres.chay.fr"}
       >
         <BoutonDecouvrez className="mt-2" />
       </Ligne>

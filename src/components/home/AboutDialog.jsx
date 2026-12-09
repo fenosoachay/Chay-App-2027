@@ -131,6 +131,7 @@ export default function AboutDialog({ open, onOpenChange }) {
   const [latest, setLatest] = useState(null);
   const [installed, setInstalled] = useState(null);
   const natif = Capacitor.isNativePlatform();
+  const ios = natif && Capacitor.getPlatform() === "ios"; // 1.4.16
 
   // Mise à jour depuis l'app (APK) : repos -> telechargement (barre) -> confirmation (fenêtre d'Android).
   // « autorisation » : la première fois, Android demande d'autoriser Chay à installer ; au retour dans l'app,
@@ -184,6 +185,11 @@ export default function AboutDialog({ open, onOpenChange }) {
   };
 
   const loadAppVersion = async () => {
+    if (ios) { // 1.4.16 : iPhone : version installée seulement, les mises à jour passent par l'App Store
+      try { const i = await CapacitorApp.getInfo(); setInstalled({ version: i?.version || "", build: i?.build || "" }); } catch { setInstalled(null); }
+      setLatest(null);
+      return;
+    }
     const l = await fetchLatest(); // null en cas d'échec : jamais d'erreur
     let info = null;
     if (Capacitor.isNativePlatform()) {
@@ -390,7 +396,9 @@ export default function AboutDialog({ open, onOpenChange }) {
             <p className="text-xs text-foreground/50">
               {versionInfo || "Information de version indisponible pour le moment."}
             </p>
-            {natif ? (
+            {ios ? (
+              <p className="text-xs text-foreground/50">Les mises à jour arrivent par l'App Store.</p>
+            ) : natif ? (
               <MiseAJourApp
                 maj={maj}
                 nouvelle={comparaison.etat === "nouvelle" || comparaison.etat === "disponible"}

@@ -11,9 +11,10 @@ export const ChayMiseAJour = registerPlugin("ChayMiseAJour");
 // Diffusion sur TV par DLNA (ChayTvPlugin.java, voir src/lib/tv.js).
 export const ChayTv = registerPlugin("ChayTv");
 
+// 1.4.16 : plugins Chay écrits pour Android seulement ; sur iPhone, l'app utilise les équivalents web.
 export function estNatif() {
   try {
-    return Capacitor.isNativePlatform();
+    return Capacitor.isNativePlatform() && Capacitor.getPlatform() === "android";
   } catch {
     return false;
   }
