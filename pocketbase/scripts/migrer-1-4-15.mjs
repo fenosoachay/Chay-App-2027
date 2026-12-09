@@ -5,6 +5,7 @@
 //   Paroles.tonalite / tempo / capo / partition_url  repères des musiciens et partition jointe (PDF ou image) ;
 //   Karaoke (collection)      karaoké d'un chant (musique_id) : lignes [{ t, texte }] en JSON et fond en dégradé ;
 //                             musique_id « defaut » = fond par défaut. Lecture pour tous, écriture admins.
+//   SiteBloc.icone            choix « playstore » et « appstore » ajoutés (boutons et liens du site chay.fr).
 // Usage (tunnel SSH ouvert, SUPERUSER, MFA désactivée le temps de la migration) :
 //   node pocketbase/scripts/migrer-1-4-15.mjs              -> simulation
 //   node pocketbase/scripts/migrer-1-4-15.mjs --appliquer  -> applique
@@ -61,6 +62,23 @@ export async function migrer(url, headers, { appliquer = false, log = () => {} }
       if (!p.ok) throw new Error(`${k.name} : création refusée (HTTP ${p.status}) ${(await p.text()).slice(0, 300)}`);
     }
     faits.push(k.name);
+  }
+  // Icônes Google Play et App Store pour les blocs du site.
+  const rs = await fetch(`${url}/api/collections/SiteBloc`, { headers });
+  if (rs.ok) {
+    const col = await rs.json();
+    const champ = (col.fields || []).find((f) => f.name === 'icone');
+    const manque = champ && champ.type === 'select' ? ['playstore', 'appstore'].filter((v) => !(champ.values || []).includes(v)) : [];
+    if (!manque.length) log('  = SiteBloc.icone : déjà à jour');
+    else {
+      log(`  - SiteBloc.icone : nouveaux choix ${manque.join(', ')}`);
+      if (appliquer) {
+        const fields = col.fields.map((f) => (f.name === 'icone' ? { ...f, values: [...f.values, ...manque] } : f));
+        const p = await fetch(`${url}/api/collections/SiteBloc`, { method: 'PATCH', headers, body: JSON.stringify({ fields }) });
+        if (!p.ok) throw new Error(`SiteBloc : modification refusée (HTTP ${p.status}) ${(await p.text()).slice(0, 300)}`);
+      }
+      faits.push('SiteBloc.icone');
+    }
   }
   // Couleurs libres du surlignage (« #3fa7ff ») : highlight_color doit être un texte, pas une liste de choix.
   const ba = await fetch(`${url}/api/collections/BibleAnnotation`, { headers });
