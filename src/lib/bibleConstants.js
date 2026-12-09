@@ -65,7 +65,7 @@ export const VERSIONS = {
     // 1.4.15 : versions du domaine public ; `fichier` = clé de LOCAL_BIBLES (localBible.js), `court` = sigle.
     { id: "fra_darby", lang: "fr", fichier: "fr_darby", court: "Darby", label: "Bible Darby (1885)", attribution: "Bible J.N. Darby 1885 (domaine public)." },
     { id: "fra_martin", lang: "fr", fichier: "fr_martin", court: "Martin", label: "Bible David Martin (1744)", attribution: "Bible David Martin 1744 (domaine public)." },
-    { id: "fra_crampon", lang: "fr", fichier: "fr_crampon", court: "Crampon", label: "Bible Crampon (1923)", attribution: "Bible Augustin Crampon 1923 (domaine public), sans les livres deutérocanoniques." },
+    { id: "fra_ostervald", lang: "fr", fichier: "fr_ostervald", court: "Ostervald", label: "Bible Ostervald", attribution: "Bible J.-F. Ostervald (domaine public, eBible.org)." },
     { id: "fra_pgr", lang: "fr", fichier: "fr_pgr", court: "Perret-Gentil", label: "Bible Perret-Gentil et Rilliet", attribution: "Bible Perret-Gentil (1847) et Rilliet (1858), domaine public." },
   ],
   mg: [

@@ -26,7 +26,8 @@ export const NOUVEAUTES = [
     items: [
       n("multimedia", "Les paroles en karaoké", "Pendant un chant de Louanges ou Célébrations, la ligne chantée s'allume, comme sur Spotify."),
       n("multimedia", "Les notes pour les musiciens", "Dans Paroles, touchez 🎵 : les accords au-dessus des paroles, la tonalité et le capo au choix, et les doigtés."),
-      n("bible", "Plusieurs versions de la Bible", "Darby, Martin, Crampon, Perret-Gentil et King James, hors connexion ; lecture à 2 versions et comparateur d'un verset."),
+      n("bible", "Plusieurs versions de la Bible", "Darby, Martin, Ostervald, Perret-Gentil et King James, hors connexion ; lecture à 2 versions et comparateur d'un verset."),
+      n("bible", "Les mots d'origine (Strong)", "En Bible Darby, touchez « Strong » puis un mot : le mot hébreu ou grec, sa prononciation et tous les versets où il paraît."),
       n("bible", "Surlignez avec la couleur de votre choix", "Un cercle de couleurs, et une barre d'outils plus simple avec l'assistant juste à côté."),
       n("multimedia", "Des descriptions sur les photos et les vidéos", "Chaque vue compte maintenant, dès l'ouverture."),
       n("messages", "Plus de notifications", "Fonds d'écran, coloriages, mots croisés et question logique du jour."),

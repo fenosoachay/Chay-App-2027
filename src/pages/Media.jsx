@@ -14,6 +14,7 @@ import { buildFavoriteAudioQueue } from "@/lib/favoriteAudioQueue";
 import { Loader2 } from "lucide-react";
 import { loadYoutubeListWithCache } from "@/lib/youtubeListCache";
 import { lireMemoireMedia, ecrireMemoireMedia } from "@/lib/mediaMemoire";
+import { chargerAvecRepli } from "@/lib/mediaRepli";
 
 export default function Media() {
   const { toast } = useToast();
@@ -95,17 +96,20 @@ export default function Media() {
     || new Date(y.created_date || 0) - new Date(x.created_date || 0));
 
   const loadAll = async () => {
+    // 1.4.15 : chaque liste a un 2e essai puis, en échec, la dernière copie gardée sur l'appareil (par compte) :
+    // un réseau lent ou une erreur passagère ne fait plus disparaître des sections.
+    const uid = user?.id;
     const [t, s, v, a, y, g, p, pl, pt] = await Promise.all([
-      base44.entities.MusicTrack.list("-created_date", 500).catch(() => []),
-      base44.entities.Sermon.list("-date", 500).catch(() => []),
-      base44.entities.Video.list("-created_date", 500).catch(() => []),
-      base44.entities.Article.list("order", 500).catch(() => []),
+      chargerAvecRepli("MusicTrack", uid, () => base44.entities.MusicTrack.list("-created_date", 500)),
+      chargerAvecRepli("Sermon", uid, () => base44.entities.Sermon.list("-date", 500)),
+      chargerAvecRepli("Video", uid, () => base44.entities.Video.list("-created_date", 500)),
+      chargerAvecRepli("Article", uid, () => base44.entities.Article.list("order", 500)),
       loadYoutubeListWithCache(() => base44.entities.YouTubeVideo.list("-created_date")),
-      base44.entities.GalleryImage.list("-created_date", 500).catch(() => []),
-      base44.entities.PlaylistItem.list("-created_date", 50).catch(() => []),
+      chargerAvecRepli("GalleryImage", uid, () => base44.entities.GalleryImage.list("-created_date", 500)),
+      chargerAvecRepli("PlaylistItem", uid, () => base44.entities.PlaylistItem.list("-created_date", 50)),
       // Toutes les playlists et tous les liens : sections > playlists > sous-playlists (petits volumes).
-      base44.entities.Playlist.list("-created_date", 2000).catch(() => []),
-      base44.entities.PlaylistTrack.list("-created_date", 20000).catch(() => []),
+      chargerAvecRepli("Playlist", uid, () => base44.entities.Playlist.list("-created_date", 2000)),
+      chargerAvecRepli("PlaylistTrack", uid, () => base44.entities.PlaylistTrack.list("-created_date", 20000)),
     ]);
     const { targetTracks, targetVideos, targetArticles, targetImages, extraPlaylists } = await chargerCibles(pl);
     setTracks(Array.isArray(t) ? t : []);

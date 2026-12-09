@@ -52,7 +52,7 @@ export const TYPES_BLOC = [
   'telephone', 'email', 'whatsapp',
   'titre', 'entete', 'pied', 'reseau', 'copyright', 'bouton',
 ];
-export const RANGEES = ['haut', 'bas'];
+export const RANGEES = ['haut', 'bas', 'heros'];
 export const ICONES = [
   'musique', 'video', 'micro', 'radio', 'verset', 'message', 'priere', 'communaute', 'bible', 'audio', 'galerie',
   'fond', 'enfant', 'jeu', 'maison', 'ecole', 'soin', 'plante', 'betail', 'monde',

@@ -22,6 +22,8 @@ import ReferencesSheet from "@/components/bible/ReferencesSheet";
 import ReaderSearchBox from "@/components/bible/ReaderSearchBox";
 import ChoixVersion from "@/components/bible/ChoixVersion";
 import ComparateurVersets from "@/components/bible/ComparateurVersets";
+import FicheStrong from "@/components/bible/FicheStrong";
+import { chapitreStrong, decouperStrong } from "@/lib/strong";
 import {
   Drawer,
   DrawerContent,
@@ -75,6 +77,12 @@ export default function BibleReader({ onBack, onDemanderAssistant }) {
   const [seconde, setSecondeEtat] = useState(() => { try { return localStorage.getItem("chay_bible_seconde") || null; } catch { return null; } });
   const setSeconde = (id) => { setSecondeEtat(id); try { if (id) localStorage.setItem("chay_bible_seconde", id); else localStorage.removeItem("chay_bible_seconde"); } catch { /* rien */ } };
   const [versetsSeconde, setVersetsSeconde] = useState({});
+  // 1.4.15 : numéros Strong (Bible Darby) : mots touchables → mot hébreu ou grec.
+  const [strongActif, setStrongActifEtat] = useState(() => { try { return localStorage.getItem("chay_bible_strong") === "1"; } catch { return false; } });
+  const setStrongActif = (v) => { setStrongActifEtat(v); try { localStorage.setItem("chay_bible_strong", v ? "1" : "0"); } catch { /* rien */ } };
+  const [versetsStrong, setVersetsStrong] = useState({});
+  const [ficheStrong, setFicheStrong] = useState(null); // { strong, mot }
+  const avecStrong = fichier === "fr_darby" && strongActif;
   const [books, setBooks] = useState([]);
   const [selectedBookId, setSelectedBookId] = useState(() =>
     ouverture.derniere?.versionId === initialVersion ? ouverture.derniere.book : "JHN");
@@ -228,6 +236,13 @@ export default function BibleReader({ onBack, onDemanderAssistant }) {
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [booksStatus, fichier, selectedVersion, selectedBookId, selectedChapter, selectedBook]);
+
+  useEffect(() => {
+    if (!avecStrong || !selectedBookId || !selectedChapter) { setVersetsStrong({}); return undefined; }
+    let vivant = true;
+    chapitreStrong(selectedBookId, selectedChapter).then((m) => vivant && setVersetsStrong(m)).catch(() => vivant && setVersetsStrong({}));
+    return () => { vivant = false; };
+  }, [avecStrong, selectedBookId, selectedChapter]);
 
   // 2e version : mêmes livre et chapitre, affichée sous chaque verset.
   useEffect(() => {
@@ -432,6 +447,12 @@ export default function BibleReader({ onBack, onDemanderAssistant }) {
                 <span className="truncate">{sigleVersion(selectedVersion)}{seconde && seconde !== selectedVersion ? ` + ${sigleVersion(seconde)}` : ""}</span>
                 <ChevronDown className="h-3.5 w-3.5 shrink-0" />
               </button>
+              {fichier === "fr_darby" && (
+                <button type="button" onClick={() => setStrongActif(!strongActif)} aria-pressed={strongActif} title="Numéros Strong : toucher un mot pour voir l'hébreu ou le grec"
+                  className={`shrink-0 rounded-full border px-3 py-2 text-xs font-bold transition ${strongActif ? "border-[#f5b93a] bg-[#f5b93a] text-[#1a1206]" : "border-border bg-card hover:bg-muted"}`}>
+                  Strong
+                </button>
+              )}
               {/* Sélecteur de livres : bouton trigger + sheet (modal) contenant
                   une grille de cases, comme le sélecteur de chapitres. */}
               <button
@@ -711,7 +732,12 @@ export default function BibleReader({ onBack, onDemanderAssistant }) {
                     >
                       <sup className="font-chiffres mr-1.5 text-xs font-bold text-primary">{verse.number}</sup>
                       <span className={`rounded px-0.5 ${isSelected ? "bg-primary/20 ring-1 ring-primary/40" : ""}`} style={!isSelected && hl ? { backgroundColor: highlightHex(hl, isDarkMode) } : undefined}>
-                        {verse.text}
+                        {avecStrong && versetsStrong[verse.number]
+                          ? decouperStrong(versetsStrong[verse.number]).map((m, k) => (m.strong
+                            ? <span key={k} role="button" tabIndex={0} onClick={(e) => { e.stopPropagation(); setFicheStrong({ strong: m.strong, mot: m.texte }); }}
+                                className="cursor-pointer underline decoration-[#EF9F27] decoration-dotted underline-offset-4">{m.texte}</span>
+                            : <React.Fragment key={k}>{m.texte}</React.Fragment>))
+                          : verse.text}
                       </span>
                       {ann?.note && <StickyNote className="inline h-3.5 w-3.5 text-primary ml-1 align-middle" />}
                       {versetsSeconde[verse.number] && (
@@ -774,6 +800,11 @@ export default function BibleReader({ onBack, onDemanderAssistant }) {
       <ChoixVersion
         open={choixVersionOuvert} onOpenChange={setChoixVersionOuvert} versionId={selectedVersion}
         onChoisir={choisirVersion} seconde={seconde} onSeconde={setSeconde}
+      />
+      <FicheStrong
+        strong={ficheStrong?.strong} mot={ficheStrong?.mot} books={books}
+        onOpenChange={(o) => { if (!o) setFicheStrong(null); }}
+        onAller={(o) => { setFicheStrong(null); openSearchResult(o); }}
       />
       <ComparateurVersets
         open={comparerOuvert} onOpenChange={setComparerOuvert} bookId={selectedBookId} bookName={selectedBook?.name}
