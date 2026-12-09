@@ -1,16 +1,18 @@
 // Choix du backend, fixé au build par VITE_BACKEND :
-//   - absent ou "base44" (défaut) : client Base44 d'origine, comportement inchangé ;
-//   - "pocketbase"               : couche d'adaptation PocketBase (src/api/backend.js).
+//   - "pocketbase" (défaut depuis 1.4.15) : couche d'adaptation PocketBase (src/api/backend.js) ;
+//   - "base44" (à demander exprès)       : ancien client Base44 (plus en service).
+// 1.4.15 : un APK construit sans VITE_BACKEND parlait à Base44 : connexion impossible (« mot de passe
+// incorrect »), contenus manquants. Le défaut est donc PocketBase.
 // VITE_PB_URL (optionnel) : URL du serveur PocketBase, https://api.chay.fr par défaut.
 
 const env = import.meta.env || {};
-const requested = String(env.VITE_BACKEND || 'base44').trim().toLowerCase();
+const requested = String(env.VITE_BACKEND || 'pocketbase').trim().toLowerCase();
 
 if (requested !== 'base44' && requested !== 'pocketbase') {
-  console.warn(`[backend] VITE_BACKEND="${requested}" inconnu : utilisation de base44.`);
+  console.warn(`[backend] VITE_BACKEND="${requested}" inconnu : utilisation de PocketBase.`);
 }
 
-export const BACKEND = requested === 'pocketbase' ? 'pocketbase' : 'base44';
+export const BACKEND = requested === 'base44' ? 'base44' : 'pocketbase';
 export const IS_POCKETBASE = BACKEND === 'pocketbase';
 export const PB_URL = String(env.VITE_PB_URL || 'https://api.chay.fr').replace(/\/+$/, '');
 // VITE_PUBLIC_APP_URL (mode PocketBase) : adresse publique du site de l'app, pour les liens partagés
