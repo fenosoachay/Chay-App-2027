@@ -19,10 +19,12 @@ const ICONES_SITE = [
   ["message", "Message"], ["priere", "Prière (cœur)"], ["communaute", "Communauté"], ["bible", "Bible"],
   ["audio", "Casque audio"], ["galerie", "Photo"], ["fond", "Téléphone"], ["enfant", "Enfant"], ["jeu", "Manette"],
   ["maison", "Maison"], ["ecole", "École"], ["soin", "Soin"], ["plante", "Plante"], ["betail", "Bétail"], ["monde", "Monde"],
+  ["playstore", "Google Play"], ["appstore", "App Store"], // 1.4.15
 ].map(([value, label]) => ({ value, label }));
 const ICONES_RESEAUX = [
   ["facebook", "Facebook"], ["youtube", "YouTube"], ["tiktok", "TikTok"], ["instagram", "Instagram"],
   ["whatsapp", "WhatsApp"], ["smartphone", "Smartphone (application)"],
+  ["playstore", "Google Play"], ["appstore", "App Store"], // 1.4.15
 ].map(([value, label]) => ({ value, label }));
 const AIDE_ETOILES = "Astuce : entourez un mot d'étoiles pour l'écrire en doré et en italique, ex. Revivez nos *cultes*.";
 const choixTypes = (liste) => liste.map(([value, label]) => ({ value, label }));
