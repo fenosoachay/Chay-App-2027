@@ -14,7 +14,7 @@ import {
   Mic2,
 } from "lucide-react";
 import { useAudioPlayer } from "@/lib/AudioPlayerContext";
-import { useParoleDuTitre } from "@/hooks/useParoleDuTitre";
+import { useKaraokeDuTitre } from "@/hooks/useKaraokeDuTitre";
 import KaraokeParoles from "@/components/media/KaraokeParoles";
 import SeekBar from "./SeekBar";
 import { useBackHandler } from "@/hooks/useBackHandler";
@@ -51,10 +51,10 @@ export default function PlayerFullscreen({ onCollapse }) {
 
 // 1.4.15 : partie affichée, séparée pour pouvoir utiliser des hooks après le « pas de titre » ci-dessus.
 function PleinEcran({ onCollapse, currentTrack, isPlaying, toggle, next, prev, shuffle, loop, toggleShuffle, toggleLoop, currentTime, duration, seek, playerState, bufferedRatio, pause, stop, titreSuivant }) {
-  const parole = useParoleDuTitre(currentTrack?.id);
+  const karaokeDuTitre = useKaraokeDuTitre(currentTrack?.id);
   const [voirParoles, setVoirParoles] = React.useState(() => { try { return localStorage.getItem("chay_lecteur_paroles") !== "0"; } catch { return true; } });
   const basculerParoles = () => setVoirParoles((v) => { try { localStorage.setItem("chay_lecteur_paroles", v ? "0" : "1"); } catch { /* rien */ } return !v; });
-  const karaoke = Boolean(parole) && voirParoles;
+  const karaoke = Boolean(karaokeDuTitre) && voirParoles;
   const LoopIcon = loop === "one" ? Repeat1 : Repeat;
   const buffering = playerState === "connecting" || playerState === "buffering";
 
@@ -76,12 +76,12 @@ function PleinEcran({ onCollapse, currentTrack, isPlaying, toggle, next, prev, s
           En lecture
         </span>
         <div className="flex items-center">
-        {parole && (
+        {karaokeDuTitre && (
           <button
             type="button"
             onClick={basculerParoles}
             aria-pressed={karaoke}
-            aria-label={karaoke ? "Masquer les paroles" : "Afficher les paroles"}
+            aria-label={karaoke ? "Masquer le karaoké" : "Afficher le karaoké"}
             className={`grid h-10 w-10 place-items-center rounded-full ${karaoke ? "bg-[#f5b93a] text-[#1a1206]" : "text-foreground/60 hover:bg-muted"}`}
           >
             <Mic2 className="h-5 w-5" aria-hidden="true" />
@@ -106,7 +106,7 @@ function PleinEcran({ onCollapse, currentTrack, isPlaying, toggle, next, prev, s
 
       <div className="flex-1 flex flex-col items-center justify-center px-6 gap-6 overflow-y-auto">
         {karaoke ? (
-          <KaraokeParoles body={parole.body} synchro={parole.synchro} trackId={currentTrack.id} className="w-full max-w-sm flex-1 min-h-[16rem] max-h-[50vh]" />
+          <KaraokeParoles karaoke={karaokeDuTitre} titre={currentTrack.title} sousTitre={currentTrack.artist || currentTrack.speaker || "Chay"} className="w-full max-w-md flex-1 min-h-[20rem]" />
         ) : (
         <div className="relative w-full max-w-sm aspect-square rounded-3xl overflow-hidden shadow-2xl bg-white dark:bg-black">
           {/* Décembre 2026 : plus d'image par défaut (pochette ou dégradé) : seulement les photos qui défilent, ou
@@ -117,12 +117,15 @@ function PleinEcran({ onCollapse, currentTrack, isPlaying, toggle, next, prev, s
         </div>
         )}
         <div className="text-center w-full max-w-sm">
+          {/* En karaoké, le titre est déjà en haut du fond coloré. */}
+          {!karaoke && (<>
           <div className="font-display font-extrabold text-2xl truncate">
             {currentTrack.title}
           </div>
           <div className="text-foreground/60 mt-1 truncate">
             {currentTrack.artist || currentTrack.speaker || "Chay"}
           </div>
+          </>)}
           {/* Décembre 2026 : « Musique suivante », selon ce que la personne écoute (sa playlist, une playlist, le
               classement…). Toucher : passe au titre suivant. */}
           <button

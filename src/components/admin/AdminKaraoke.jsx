@@ -1,139 +1,242 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Play, Pause, Wand2, Timer, Save } from "lucide-react";
+import { Play, Pause, Wand2, Timer, Save, Plus, Trash2, FileText } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useToast } from "@/components/ui/use-toast";
-import { depuisMinutes, enMinutes, lireSynchro, proposerTemps } from "@/lib/karaoke";
+import { FONDS_KARAOKE, cssFond, depuisMinutes, enMinutes, lireFond, proposerTemps } from "@/lib/karaoke";
 import { lignesParole } from "@/lib/texteHtml";
 
-// 1.4.15 : Admin › Multimédia › Karaoké. Pour chaque parole liée à un chant : le temps (minutes:secondes) où
-// commence chaque ligne. « Proposer » répartit les lignes sur la durée du chant, puis on corrige ligne par ligne
-// en écoutant (▶ depuis une ligne, « Maintenant » prend le moment de l'écoute). Enregistré dans Paroles.synchro.
+// 1.4.15 : Admin › Multimédia › Karaoké. Un karaoké par chant, indépendant des Paroles (une parole peut servir de
+// point de départ, sans jamais être modifiée). Chaque ligne : début en minutes:secondes et texte, modifiables,
+// ajoutées ou supprimées à la main. « Proposer les temps » répartit les lignes sur la durée du chant.
+// Fond en dégradé par chant, ou le fond par défaut (enregistrement musique_id « defaut »).
+
+function ChoixFond({ valeur, onChange }) {
+  const c = valeur || FONDS_KARAOKE[0].couleurs;
+  const changer = (i, v) => { const n = [...c]; n[i] = v; onChange(n); };
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap gap-2">
+        {FONDS_KARAOKE.map((f) => (
+          <button key={f.nom} type="button" onClick={() => onChange(f.couleurs)} title={f.nom} aria-label={`Fond ${f.nom}`}
+            className={`h-9 w-14 rounded-lg border-2 ${c.join() === f.couleurs.join() ? "border-foreground" : "border-transparent"}`} style={{ background: cssFond(f.couleurs) }} />
+        ))}
+      </div>
+      <div className="flex flex-wrap items-center gap-2 text-xs">
+        {c.map((x, i) => <input key={i} type="color" value={x} onChange={(e) => changer(i, e.target.value)} aria-label={`Couleur ${i + 1}`} className="h-8 w-10 cursor-pointer rounded border border-border bg-transparent" />)}
+        {c.length < 3
+          ? <button type="button" onClick={() => onChange([...c, "#ffffff"])} className="rounded-full border border-border px-2 py-1 font-bold">+ 3e couleur</button>
+          : <button type="button" onClick={() => onChange(c.slice(0, 2))} className="rounded-full border border-border px-2 py-1 font-bold">− 3e couleur</button>}
+        <span className="ml-1 inline-block h-8 flex-1 min-w-[6rem] rounded-lg" style={{ background: cssFond(c) }} aria-hidden="true" />
+      </div>
+    </div>
+  );
+}
+
+const vide = () => ({ temps: "", texte: "" });
+
 export default function AdminKaraoke() {
   const { toast } = useToast();
-  const [paroles, setParoles] = useState(null);
-  const [choisie, setChoisie] = useState(null);
-  const [piste, setPiste] = useState(null);
+  const [pistes, setPistes] = useState(null);
+  const [karaokes, setKaraokes] = useState([]);
+  const [paroles, setParoles] = useState([]);
+  const [defaut, setDefaut] = useState(null); // enregistrement « defaut »
+  const [fondDefaut, setFondDefaut] = useState(null);
+  const [pisteId, setPisteId] = useState("");
+  const [titre, setTitre] = useState("");
+  const [fond, setFond] = useState(null); // null = fond par défaut
+  const [lignes, setLignes] = useState([]);
   const [duree, setDuree] = useState(0);
-  const [champs, setChamps] = useState([]);
   const [joue, setJoue] = useState(false);
   const [maintenant, setMaintenant] = useState(0);
-  const [enregistre, setEnregistre] = useState(false);
+  const [occupe, setOccupe] = useState(false);
   const audio = useRef(null);
 
   useEffect(() => {
-    base44.entities.Paroles.list("title", 500)
-      .then((l) => setParoles((l || []).filter((p) => p.musique_id && p.body)))
-      .catch(() => setParoles([]));
+    Promise.all([
+      base44.entities.MusicTrack.list("title", 1000).catch(() => []),
+      base44.entities.Karaoke.list("-updated_date", 1000).catch(() => []),
+      base44.entities.Paroles.list("title", 500).catch(() => []),
+    ]).then(([p, k, pa]) => {
+      setPistes((p || []).filter((x) => x.audio_url));
+      const d = (k || []).find((x) => x.musique_id === "defaut") || null;
+      setDefaut(d);
+      setFondDefaut(lireFond(d?.fond));
+      setKaraokes((k || []).filter((x) => x.musique_id !== "defaut"));
+      setParoles((pa || []).filter((x) => x.body));
+    });
   }, []);
 
-  const lignes = useMemo(() => lignesParole(choisie?.body), [choisie]);
+  const piste = useMemo(() => pistes?.find((p) => p.id === pisteId) || null, [pistes, pisteId]);
+  const existant = useMemo(() => karaokes.find((k) => k.musique_id === pisteId) || null, [karaokes, pisteId]);
 
-  const choisir = async (id) => {
-    const p = paroles.find((x) => x.id === id) || null;
+  const choisir = (id) => {
     audio.current?.pause();
-    setChoisie(p);
-    setPiste(null);
-    setDuree(0);
-    setChamps(lireSynchro(p?.synchro).map(enMinutes));
-    if (!p) return;
-    try {
-      const rows = await base44.entities.MusicTrack.filter({ id: p.musique_id }, "-created_date", 1);
-      setPiste(rows?.[0] || null);
-      if (rows?.[0]?.duration_seconds) setDuree(Number(rows[0].duration_seconds));
-    } catch { setPiste(null); }
+    setPisteId(id);
+    setMaintenant(0);
+    const k = karaokes.find((x) => x.musique_id === id);
+    const p = pistes.find((x) => x.id === id);
+    setTitre(k?.titre || p?.title || "");
+    setFond(lireFond(k?.fond));
+    setDuree(Number(p?.duration_seconds) || 0);
+    let l = [];
+    try { l = JSON.parse(k?.lignes || "[]"); } catch { l = []; }
+    setLignes(Array.isArray(l) && l.length ? l.map((x) => ({ temps: x.t === null || x.t === undefined ? "" : enMinutes(x.t), texte: String(x.texte || "") })) : []);
   };
 
-  const proposer = () => {
-    if (!duree) { toast({ title: "Durée du chant inconnue", description: "Lancez l'écoute une seconde, puis réessayez." }); return; }
-    setChamps(proposerTemps(lignes, duree).map(enMinutes));
+  const importer = (id) => {
+    const p = paroles.find((x) => x.id === id);
+    if (!p) return;
+    if (lignes.some((l) => l.texte.trim()) && !globalThis.confirm?.("Remplacer les lignes actuelles par cette parole ?")) return;
+    setLignes(lignesParole(p.body).map((texte) => ({ temps: "", texte })));
   };
+  const proposer = () => {
+    if (!duree) { toast({ title: "Durée du chant inconnue", description: "Touchez ▶ une seconde, puis réessayez." }); return; }
+    if (lignes.some((l) => l.temps.trim()) && !globalThis.confirm?.("Remplacer tous les temps par des propositions ?")) return;
+    const t = proposerTemps(lignes.map((l) => l.texte), duree);
+    setLignes((ls) => ls.map((l, i) => ({ ...l, temps: enMinutes(t[i]) })));
+  };
+  const maj = (i, champ, v) => setLignes((ls) => ls.map((l, k) => (k === i ? { ...l, [champ]: v } : l)));
+  const inserer = (i) => setLignes((ls) => [...ls.slice(0, i + 1), vide(), ...ls.slice(i + 1)]);
+  const retirer = (i) => setLignes((ls) => ls.filter((_, k) => k !== i));
   const ecouter = (sec) => {
     const a = audio.current;
     if (!a) return;
-    if (sec !== undefined) a.currentTime = sec;
-    if (a.paused || sec !== undefined) a.play().catch(() => {}); else a.pause();
+    if (sec !== undefined) { a.currentTime = sec; a.play().catch(() => {}); return; }
+    if (a.paused) a.play().catch(() => {}); else a.pause();
   };
-  const changer = (i, v) => setChamps((c) => { const n = [...c]; n[i] = v; return n; });
 
-  const secondes = champs.slice(0, lignes.length).map(depuisMinutes);
-  const premiereErreur = secondes.findIndex((s, i) => s === null || (i > 0 && secondes[i - 1] !== null && s < secondes[i - 1]));
-  const complet = secondes.length === lignes.length && premiereErreur === -1;
+  const secondes = lignes.map((l) => depuisMinutes(l.temps));
+  const erreur = lignes.findIndex((l, i) => l.texte.trim() && (secondes[i] === null || (i > 0 && secondes[i - 1] !== null && secondes[i] < secondes[i - 1])));
+  const pret = lignes.some((l) => l.texte.trim()) && erreur === -1;
 
   const enregistrer = async () => {
-    if (!complet) return;
-    setEnregistre(true);
+    if (!pret) return;
+    setOccupe(true);
+    const data = {
+      musique_id: pisteId,
+      titre: titre.trim(),
+      fond: fond ? fond.join(",") : "",
+      lignes: JSON.stringify(lignes.filter((l) => l.texte.trim()).map((l, i) => ({ t: depuisMinutes(l.temps), texte: l.texte.trim(), i }))
+        .map(({ t, texte }) => ({ t, texte }))),
+    };
     try {
-      const synchro = JSON.stringify(secondes);
-      await base44.entities.Paroles.update(choisie.id, { synchro });
-      setParoles((l) => l.map((x) => (x.id === choisie.id ? { ...x, synchro } : x)));
-      toast({ title: "Karaoké enregistré", description: choisie.title });
+      const r = existant ? await base44.entities.Karaoke.update(existant.id, data) : await base44.entities.Karaoke.create(data);
+      setKaraokes((k) => [r, ...k.filter((x) => x.musique_id !== pisteId)]);
+      toast({ title: "Karaoké enregistré", description: titre || piste?.title });
     } catch {
       toast({ title: "Échec de l'enregistrement", variant: "destructive" });
-    } finally {
-      setEnregistre(false);
-    }
+    } finally { setOccupe(false); }
+  };
+  const supprimer = async () => {
+    if (!existant || !globalThis.confirm?.("Supprimer le karaoké de ce chant ?")) return;
+    setOccupe(true);
+    try {
+      await base44.entities.Karaoke.delete(existant.id);
+      setKaraokes((k) => k.filter((x) => x.id !== existant.id));
+      setLignes([]);
+      toast({ title: "Karaoké supprimé" });
+    } catch { toast({ title: "Suppression impossible", variant: "destructive" }); } finally { setOccupe(false); }
+  };
+  const enregistrerDefaut = async () => {
+    setOccupe(true);
+    const data = { musique_id: "defaut", titre: "Fond par défaut", lignes: "[]", fond: (fondDefaut || FONDS_KARAOKE[0].couleurs).join(",") };
+    try {
+      const r = defaut ? await base44.entities.Karaoke.update(defaut.id, data) : await base44.entities.Karaoke.create(data);
+      setDefaut(r);
+      toast({ title: "Fond par défaut enregistré" });
+    } catch { toast({ title: "Échec de l'enregistrement", variant: "destructive" }); } finally { setOccupe(false); }
   };
 
-  if (paroles === null) return <p className="text-sm text-foreground/60">Chargement…</p>;
-  if (!paroles.length) return <p className="text-sm text-foreground/60">Aucune parole liée à un chant. Liez d'abord une musique dans Admin › Parole.</p>;
+  if (pistes === null) return <p className="text-sm text-foreground/60">Chargement…</p>;
+  const faits = new Set(karaokes.map((k) => k.musique_id));
 
   return (
-    <div className="space-y-4">
-      <select value={choisie?.id || ""} onChange={(e) => choisir(e.target.value)} className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm font-semibold">
-        <option value="">Choisir une parole…</option>
-        {paroles.map((p) => <option key={p.id} value={p.id}>{p.title}{lireSynchro(p.synchro).length ? " ✓" : ""}</option>)}
+    <div className="space-y-5">
+      <details className="rounded-2xl border border-border p-3">
+        <summary className="cursor-pointer text-sm font-bold">Fond par défaut (chants sans fond choisi)</summary>
+        <div className="mt-3 space-y-3">
+          <ChoixFond valeur={fondDefaut} onChange={setFondDefaut} />
+          <button type="button" onClick={enregistrerDefaut} disabled={occupe} className="rounded-full bg-primary px-4 py-1.5 text-sm font-bold text-primary-foreground disabled:opacity-40">Enregistrer le fond par défaut</button>
+        </div>
+      </details>
+
+      <select value={pisteId} onChange={(e) => choisir(e.target.value)} className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm font-semibold">
+        <option value="">Choisir un chant…</option>
+        {pistes.map((p) => <option key={p.id} value={p.id}>{faits.has(p.id) ? "✓ " : ""}{p.title}{p.artist ? ` · ${p.artist}` : ""}</option>)}
       </select>
 
-      {choisie && (
+      {piste && (
         <>
+          <label className="block text-sm font-medium">
+            Titre affiché en haut
+            <input value={titre} onChange={(e) => setTitre(e.target.value)} className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2" />
+          </label>
+
+          <div className="space-y-2 rounded-2xl border border-border p-3">
+            <label className="flex items-center gap-2 text-sm font-bold">
+              <input type="checkbox" checked={!fond} onChange={(e) => setFond(e.target.checked ? null : (fondDefaut || FONDS_KARAOKE[0].couleurs))} />
+              Utiliser le fond par défaut
+            </label>
+            {fond && <ChoixFond valeur={fond} onChange={setFond} />}
+          </div>
+
           <div className="sticky top-0 z-10 flex flex-wrap items-center gap-2 rounded-2xl border border-border bg-background/95 p-3 backdrop-blur">
-            <button type="button" onClick={() => ecouter()} disabled={!piste?.audio_url} className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3 py-1.5 text-sm font-bold text-primary-foreground disabled:opacity-40">
+            <button type="button" onClick={() => ecouter()} className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3 py-1.5 text-sm font-bold text-primary-foreground">
               {joue ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />} {enMinutes(maintenant)}{duree ? ` / ${enMinutes(Math.round(duree))}` : ""}
             </button>
-            <button type="button" onClick={proposer} className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-sm font-bold">
+            <button type="button" onClick={proposer} disabled={!lignes.length} className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-sm font-bold disabled:opacity-40">
               <Wand2 className="h-4 w-4" /> Proposer les temps
             </button>
-            <button type="button" onClick={enregistrer} disabled={!complet || enregistre} className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-[#f5b93a] px-3 py-1.5 text-sm font-bold text-[#1a1206] disabled:opacity-40">
+            <button type="button" onClick={enregistrer} disabled={!pret || occupe} className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-[#f5b93a] px-3 py-1.5 text-sm font-bold text-[#1a1206] disabled:opacity-40">
               <Save className="h-4 w-4" /> Enregistrer
             </button>
-            {piste?.audio_url && (
-              <audio
-                ref={audio}
-                src={piste.audio_url}
-                preload="metadata"
-                onLoadedMetadata={(e) => { if (!duree && e.currentTarget.duration) setDuree(e.currentTarget.duration); }}
-                onTimeUpdate={(e) => setMaintenant(Math.round(e.currentTarget.currentTime * 10) / 10)}
-                onPlay={() => setJoue(true)}
-                onPause={() => setJoue(false)}
-                className="hidden"
-              />
-            )}
+            <audio
+              ref={audio}
+              src={piste.audio_url}
+              preload="metadata"
+              onLoadedMetadata={(e) => { if (e.currentTarget.duration && Number.isFinite(e.currentTarget.duration)) setDuree(e.currentTarget.duration); }}
+              onTimeUpdate={(e) => setMaintenant(Math.round(e.currentTarget.currentTime * 10) / 10)}
+              onPlay={() => setJoue(true)}
+              onPause={() => setJoue(false)}
+              className="hidden"
+            />
           </div>
+
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <FileText className="h-4 w-4 text-foreground/60" />
+            <select value="" onChange={(e) => importer(e.target.value)} className="min-w-0 flex-1 rounded-xl border border-border bg-background px-3 py-2">
+              <option value="">Partir d'une parole (facultatif)…</option>
+              {paroles.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
+            </select>
+          </div>
+
           <p className="text-xs text-foreground/60">
-            Temps en minutes:secondes (ex. 1:05). « Proposer » répartit les lignes sur la durée du chant ; corrigez ensuite en écoutant.
-            {premiereErreur >= 0 && champs.length ? ` Ligne ${premiereErreur + 1} : temps manquant ou avant la ligne précédente.` : ""}
+            Temps en minutes:secondes (ex. 1:05). ⏱ prend le moment de l'écoute, ▶ écoute depuis la ligne.
+            {erreur >= 0 ? ` Ligne ${erreur + 1} : temps manquant ou avant la ligne précédente.` : ""}
           </p>
+
           <ol className="space-y-1.5">
             {lignes.map((l, i) => {
-              const s = depuisMinutes(champs[i]);
+              const s = secondes[i];
               const enCours = s !== null && maintenant >= s && (secondes[i + 1] == null || maintenant < secondes[i + 1]);
               return (
-                <li key={i} className={`flex items-center gap-2 rounded-xl border px-2 py-1.5 ${enCours ? "border-primary bg-primary/10" : "border-border"} ${i === premiereErreur ? "border-destructive" : ""}`}>
-                  <input
-                    value={champs[i] ?? ""}
-                    onChange={(e) => changer(i, e.target.value)}
-                    inputMode="decimal"
-                    placeholder="0:00"
-                    aria-label={`Début de la ligne ${i + 1}`}
-                    className="w-20 shrink-0 rounded-lg border border-border bg-background px-2 py-1 text-center font-mono text-sm"
-                  />
-                  <button type="button" onClick={() => changer(i, enMinutes(maintenant))} title="Prendre le moment de l'écoute" aria-label="Maintenant" className="grid h-8 w-8 shrink-0 place-items-center rounded-full hover:bg-muted"><Timer className="h-4 w-4" /></button>
-                  <button type="button" onClick={() => s !== null && ecouter(s)} disabled={s === null || !piste?.audio_url} title="Écouter depuis cette ligne" aria-label="Écouter depuis cette ligne" className="grid h-8 w-8 shrink-0 place-items-center rounded-full hover:bg-muted disabled:opacity-30"><Play className="h-4 w-4" /></button>
-                  <span className="min-w-0 flex-1 text-sm">{l}</span>
+                <li key={i} className={`flex flex-wrap items-center gap-1.5 rounded-xl border px-2 py-1.5 sm:flex-nowrap ${i === erreur ? "border-destructive" : enCours ? "border-primary bg-primary/10" : "border-border"}`}>
+                  <input value={l.temps} onChange={(e) => maj(i, "temps", e.target.value)} inputMode="decimal" placeholder="0:00" aria-label={`Début de la ligne ${i + 1}`}
+                    className="w-[4.5rem] shrink-0 rounded-lg border border-border bg-background px-1.5 py-1 text-center font-mono text-sm" />
+                  <button type="button" onClick={() => maj(i, "temps", enMinutes(maintenant))} title="Prendre le moment de l'écoute" aria-label="Maintenant" className="grid h-8 w-8 shrink-0 place-items-center rounded-full hover:bg-muted"><Timer className="h-4 w-4" /></button>
+                  <button type="button" onClick={() => s !== null && ecouter(s)} disabled={s === null} title="Écouter depuis cette ligne" aria-label="Écouter depuis cette ligne" className="grid h-8 w-8 shrink-0 place-items-center rounded-full hover:bg-muted disabled:opacity-30"><Play className="h-4 w-4" /></button>
+                  <input value={l.texte} onChange={(e) => maj(i, "texte", e.target.value)} placeholder="Texte de la ligne" aria-label={`Texte de la ligne ${i + 1}`}
+                    className="order-last min-w-0 basis-full rounded-lg border border-border bg-background px-2 py-1 text-sm sm:order-none sm:basis-auto sm:flex-1" />
+                  <button type="button" onClick={() => inserer(i)} title="Ajouter une ligne en dessous" aria-label="Ajouter une ligne en dessous" className="grid h-8 w-8 shrink-0 place-items-center rounded-full hover:bg-muted"><Plus className="h-4 w-4" /></button>
+                  <button type="button" onClick={() => retirer(i)} title="Supprimer la ligne" aria-label="Supprimer la ligne" className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-destructive hover:bg-muted"><Trash2 className="h-4 w-4" /></button>
                 </li>
               );
             })}
           </ol>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => setLignes((ls) => [...ls, vide()])} className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-sm font-bold"><Plus className="h-4 w-4" /> Ajouter une ligne</button>
+            {existant && <button type="button" onClick={supprimer} disabled={occupe} className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-destructive px-3 py-1.5 text-sm font-bold text-destructive"><Trash2 className="h-4 w-4" /> Supprimer le karaoké</button>}
+          </div>
         </>
       )}
     </div>

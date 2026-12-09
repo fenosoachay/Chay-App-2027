@@ -60,3 +60,33 @@ export function proposerTemps(lignes, duree, { debut, fin } = {}) {
     return Math.round(t * 10) / 10;
   });
 }
+
+/** Champ `lignes` d'un Karaoke (JSON [{ t, texte }]) → lignes triées par temps, sans les lignes vides. */
+export function lireLignes(v) {
+  let l = v;
+  if (typeof v === "string") { try { l = JSON.parse(v || "[]"); } catch { return []; } }
+  if (!Array.isArray(l)) return [];
+  return l
+    .map((x) => ({ t: Number.isFinite(Number(x?.t)) && x?.t !== null && x?.t !== "" ? Math.max(0, Number(x.t)) : null, texte: String(x?.texte ?? "").trim() }))
+    .filter((x) => x.texte && x.t !== null)
+    .sort((a, b) => a.t - b.t);
+}
+
+/** Dégradés prêts à choisir (Admin › Karaoké). */
+export const FONDS_KARAOKE = [
+  { nom: "Chay", couleurs: ["#6B2D6B", "#3a1a5c"] },
+  { nom: "Aube dorée", couleurs: ["#f5b93a", "#e0613a", "#7a1f4f"] },
+  { nom: "Océan", couleurs: ["#0f4c81", "#1e88a8", "#3fc1c9"] },
+  { nom: "Forêt", couleurs: ["#14532d", "#2f7d4f", "#9bc53d"] },
+  { nom: "Nuit", couleurs: ["#0b1026", "#2b2f77", "#6247aa"] },
+  { nom: "Rose", couleurs: ["#ff57b2", "#9b5cf6", "#4a6cfe"] },
+];
+
+/** Champ `fond` (« #aaa,#bbb,#ccc ») → couleurs valides (2 ou 3), ou null. */
+export function lireFond(v) {
+  const c = String(v || "").split(",").map((x) => x.trim()).filter((x) => /^#[0-9a-f]{6}$/i.test(x)).slice(0, 3);
+  return c.length >= 2 ? c : null;
+}
+
+/** Couleurs → dégradé CSS (de haut en bas). */
+export const cssFond = (couleurs) => `linear-gradient(160deg, ${(couleurs || FONDS_KARAOKE[0].couleurs).join(", ")})`;

@@ -32,3 +32,12 @@ test("1.4.15 karaoké : minutes et temps proposés", async () => {
   assert.ok(p[1] > 10 && p[1] < 50);
   assert.deepEqual(proposerTemps(["a"], 0), []);
 });
+
+test("1.4.15 karaoké : lignes et fond", async () => {
+  const { lireLignes, lireFond, cssFond } = await import("./karaoke.js");
+  assert.deepEqual(lireLignes('[{"t":5,"texte":" B "},{"t":1,"texte":"A"},{"t":null,"texte":"sans temps"},{"t":3,"texte":""}]'), [{ t: 1, texte: "A" }, { t: 5, texte: "B" }]);
+  assert.deepEqual(lireLignes("abîmé"), []);
+  assert.deepEqual(lireFond("#111111, #222222,#zzz"), ["#111111", "#222222"]);
+  assert.equal(lireFond("#111111"), null);
+  assert.equal(cssFond(["#111111", "#222222"]), "linear-gradient(160deg, #111111, #222222)");
+});

@@ -10,8 +10,6 @@ import { useLectureMinimale } from "@/hooks/useCompteurVues";
 import CompteurVues from "@/components/media/CompteurVues";
 import { ChevronRight, Music, Music2 } from "lucide-react";
 import AccordsParole from "./AccordsParole";
-import KaraokeParoles from "./KaraokeParoles";
-import { useAudioPlayer } from "@/lib/AudioPlayerContext";
 
 // 1.4.15 : bouton 🎵 (notes pour les musiciens) retenu sur l'appareil.
 const CLE_NOTES = "chay_paroles_notes";
@@ -36,9 +34,7 @@ export default function ParolesCard({ texte, variante = "carte" }) {
   const [depuisNotif] = useState(() => searchParams.get("parole") === texte.id);
   const [loading] = useState(false);
   const [notes, setNotesLocal] = useState(lireNotes);
-  // 1.4.15 : karaoké quand le chant lié est en lecture (temps réglés dans Admin › Karaoké).
-  const { currentTrack } = useAudioPlayer();
-  const chantEnCours = Boolean(texte.musique_id) && currentTrack?.id === texte.musique_id;
+
   const aNotes = Boolean(String(texte.accords || "").trim());
   const voirNotes = aNotes && notes;
   const setNotes = (v) => { setNotesLocal(v); try { localStorage.setItem(CLE_NOTES, v ? "1" : "0"); } catch { /* rien */ } };
@@ -102,9 +98,7 @@ export default function ParolesCard({ texte, variante = "carte" }) {
 
             <div className="my-5 h-px bg-border" />
 
-            {voirNotes ? <AccordsParole texte={texte} />
-              : chantEnCours && texte.synchro ? <KaraokeParoles body={texte.body} synchro={texte.synchro} trackId={texte.musique_id} className="max-h-[60vh]" />
-                : <Body body={texte.body} />}
+            {voirNotes ? <AccordsParole texte={texte} /> : <Body body={texte.body} />}
 
             {!texte.body && !voirNotes && (
               <p className="text-sm text-foreground/50 italic">Ce texte ne contient pas encore de contenu.</p>

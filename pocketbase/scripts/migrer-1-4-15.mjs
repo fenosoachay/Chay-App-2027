@@ -3,7 +3,8 @@
 //   GalleryImage.description  texte affiché en haut de la photo (Galerie) ;
 //   Paroles.accords           paroles avec accords « [Do]Ta grâce me [Sol]suffit » (notes pour les musiciens) ;
 //   Paroles.tonalite / tempo / capo / partition_url  repères des musiciens et partition jointe (PDF ou image) ;
-//   Paroles.synchro           temps (secondes, JSON) de chaque ligne pour le karaoké.
+//   Karaoke (collection)      karaoké d'un chant (musique_id) : lignes [{ t, texte }] en JSON et fond en dégradé ;
+//                             musique_id « defaut » = fond par défaut. Lecture pour tous, écriture admins.
 // Usage (tunnel SSH ouvert, SUPERUSER, MFA désactivée le temps de la migration) :
 //   node pocketbase/scripts/migrer-1-4-15.mjs              -> simulation
 //   node pocketbase/scripts/migrer-1-4-15.mjs --appliquer  -> applique
@@ -11,10 +12,26 @@ import { pathToFileURL } from 'node:url';
 
 const texte = (name, max) => ({ name, type: 'text', required: false, presentable: false, hidden: false, system: false, min: 0, max, pattern: '' });
 const nombre = (name) => ({ name, type: 'number', required: false, hidden: false, system: false });
+const date = (name) => ({ name, type: 'date', required: false, hidden: false, system: false, min: '', max: '' });
+const autodate = (name, onCreate, onUpdate) => ({ name, type: 'autodate', onCreate, onUpdate, hidden: false, system: false });
+const ADMINS = '@request.auth.role = "admin"';
+
+export function collectionKaraoke() {
+  return {
+    name: 'Karaoke', type: 'base',
+    listRule: '', viewRule: '', createRule: ADMINS, updateRule: ADMINS, deleteRule: ADMINS,
+    fields: [
+      { ...texte('musique_id', 64), required: true }, texte('titre', 300), texte('lignes', 100000), texte('fond', 200),
+      nombre('order'), texte('created_by_id', 64), date('base44_created_date'), date('base44_updated_date'), texte('base44_created_by', 255),
+      autodate('created', true, false), autodate('updated', true, true),
+    ],
+    indexes: ['CREATE UNIQUE INDEX idx_karaoke_musique ON Karaoke (musique_id)'],
+  };
+}
 
 export const CHAMPS = {
   GalleryImage: [texte('description', 1000)],
-  Paroles: [texte('accords', 50000), texte('tonalite', 20), nombre('tempo'), nombre('capo'), texte('partition_url', 1000), texte('synchro', 20000)],
+  Paroles: [texte('accords', 50000), texte('tonalite', 20), nombre('tempo'), nombre('capo'), texte('partition_url', 1000)],
 };
 
 export async function migrer(url, headers, { appliquer = false, log = () => {} } = {}) {
@@ -32,6 +49,18 @@ export async function migrer(url, headers, { appliquer = false, log = () => {} }
       if (!p.ok) throw new Error(`${nom} : modification refusée (HTTP ${p.status}) ${(await p.text()).slice(0, 300)}`);
     }
     faits.push(...manquants.map((f) => `${nom}.${f.name}`));
+  }
+  const k = collectionKaraoke();
+  const rk = await fetch(`${url}/api/collections/${k.name}`, { headers });
+  if (rk.ok) log(`  = ${k.name} existe déjà`);
+  else if (rk.status !== 404) throw new Error(`lecture de ${k.name} impossible (HTTP ${rk.status})`);
+  else {
+    log(`  - ${k.name} : nouvelle collection`);
+    if (appliquer) {
+      const p = await fetch(`${url}/api/collections`, { method: 'POST', headers, body: JSON.stringify(k) });
+      if (!p.ok) throw new Error(`${k.name} : création refusée (HTTP ${p.status}) ${(await p.text()).slice(0, 300)}`);
+    }
+    faits.push(k.name);
   }
   // Couleurs libres du surlignage (« #3fa7ff ») : highlight_color doit être un texte, pas une liste de choix.
   const ba = await fetch(`${url}/api/collections/BibleAnnotation`, { headers });
