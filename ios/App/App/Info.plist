@@ -78,7 +78,7 @@
 	<key>NSCameraUsageDescription</key>
 	<string>Chay utilise l'appareil photo pour prendre une photo à envoyer ou pour votre profil.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Chay utilise le micro pour les messages vocaux et la recherche à la voix.</string>
+	<string>Chay utilise le micro pour enregistrer les messages vocaux que vous envoyez.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 </dict>
