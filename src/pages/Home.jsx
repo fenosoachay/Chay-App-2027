@@ -29,11 +29,6 @@ export default function Home() {
       if (el || ++essais > 20) {
         clearInterval(t);
         el?.scrollIntoView({ behavior: "smooth", block: "start" });
-        // 1.4.15 : la partie visée clignote 3 fois (halo doré, en JS : joué aussi en mouvement réduit).
-        el?.animate?.(
-          [{ boxShadow: "0 0 0 0 rgba(245,185,58,0)" }, { boxShadow: "0 0 0 6px rgba(245,185,58,.85)" }, { boxShadow: "0 0 0 0 rgba(245,185,58,0)" }],
-          { duration: 900, iterations: 3, delay: 500, easing: "ease-in-out" },
-        );
       }
     }, 250);
     return () => clearInterval(t);

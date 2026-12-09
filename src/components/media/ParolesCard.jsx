@@ -11,8 +11,6 @@ import CompteurVues from "@/components/media/CompteurVues";
 import { ChevronRight, Music, Music2 } from "lucide-react";
 import AccordsParole from "./AccordsParole";
 import KaraokeParoles from "./KaraokeParoles";
-import SynchroKaraoke from "./SynchroKaraoke";
-import { useAuth } from "@/lib/AuthContext";
 import { useAudioPlayer } from "@/lib/AudioPlayerContext";
 
 // 1.4.15 : bouton 🎵 (notes pour les musiciens) retenu sur l'appareil.
@@ -38,11 +36,8 @@ export default function ParolesCard({ texte, variante = "carte" }) {
   const [depuisNotif] = useState(() => searchParams.get("parole") === texte.id);
   const [loading] = useState(false);
   const [notes, setNotesLocal] = useState(lireNotes);
-  // 1.4.15 : karaoké quand le chant lié est en lecture ; les admins le synchronisent au doigt.
-  const { user } = useAuth();
+  // 1.4.15 : karaoké quand le chant lié est en lecture (temps réglés dans Admin › Karaoké).
   const { currentTrack } = useAudioPlayer();
-  const [synchro, setSynchro] = useState(texte.synchro || "");
-  const [reglage, setReglage] = useState(false);
   const chantEnCours = Boolean(texte.musique_id) && currentTrack?.id === texte.musique_id;
   const aNotes = Boolean(String(texte.accords || "").trim());
   const voirNotes = aNotes && notes;
@@ -107,14 +102,8 @@ export default function ParolesCard({ texte, variante = "carte" }) {
 
             <div className="my-5 h-px bg-border" />
 
-            {user?.role === "admin" && texte.musique_id && texte.body && (
-              <button type="button" onClick={() => setReglage((v) => !v)} className="mb-3 text-xs font-bold text-primary underline">
-                {reglage ? "Fermer la synchronisation" : "Synchroniser le karaoké (admin)"}
-              </button>
-            )}
-            {reglage && <div className="mb-4"><SynchroKaraoke parole={{ ...texte, synchro }} onEnregistre={setSynchro} /></div>}
             {voirNotes ? <AccordsParole texte={texte} />
-              : chantEnCours && !reglage ? <KaraokeParoles body={texte.body} synchro={synchro} trackId={texte.musique_id} className="max-h-[60vh]" />
+              : chantEnCours && texte.synchro ? <KaraokeParoles body={texte.body} synchro={texte.synchro} trackId={texte.musique_id} className="max-h-[60vh]" />
                 : <Body body={texte.body} />}
 
             {!texte.body && !voirNotes && (

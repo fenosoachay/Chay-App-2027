@@ -17,3 +17,18 @@ test("1.4.15 karaoké : temps enregistrés et ligne active", () => {
   assert.equal(ligneActive(t, 5.2), 1);
   assert.equal(ligneActive(t, 30), 2);
 });
+
+test("1.4.15 karaoké : minutes et temps proposés", async () => {
+  const { enMinutes, depuisMinutes, proposerTemps } = await import("./karaoke.js");
+  assert.equal(enMinutes(65.5), "1:05.5");
+  assert.equal(enMinutes(5), "0:05");
+  assert.equal(depuisMinutes("1:05"), 65);
+  assert.equal(depuisMinutes("1:05,5"), 65.5);
+  assert.equal(depuisMinutes("42"), 42);
+  assert.equal(depuisMinutes("1:75"), null);
+  assert.equal(depuisMinutes("abc"), null);
+  const p = proposerTemps(["court", "une ligne bien plus longue"], 100, { debut: 10, fin: 90 });
+  assert.equal(p[0], 10);
+  assert.ok(p[1] > 10 && p[1] < 50);
+  assert.deepEqual(proposerTemps(["a"], 0), []);
+});

@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
+import { useLocation } from "react-router-dom";
+import BadgeNotification from "@/components/BadgeNotification";
 import { useToast } from "@/components/ui/use-toast";
 import { Brain, Pencil, X, Plus } from "lucide-react";
 import {
@@ -35,6 +37,8 @@ const PLANNING_LIMIT = 2000;
 // consultable dans le planning, elle n'est jamais supprimée avec le temps.
 export default function QuestionLogiqueSection({ refreshKey = 0 }) {
   const { user } = useAuth();
+  const { search, key: cleLieu } = useLocation();
+  const depuisNotif = /[?&]question=/.test(search);
   const { toast } = useToast();
   const isAdmin = user?.role === "admin";
   const [item, setItem] = useState(null); // question affichée
@@ -213,8 +217,10 @@ export default function QuestionLogiqueSection({ refreshKey = 0 }) {
         : `S'affichera automatiquement le ${formatISODate(draft.date, { long: true })}.`;
 
   return (
-    <section id="question-logique" className="mt-6 scroll-mt-24 rounded-3xl">
-      <div className="rounded-[1.5rem] md:rounded-[2rem] border border-border bg-card p-5 md:p-8">
+    <section id="question-logique" className="mt-6 scroll-mt-24">
+      {/* 1.4.15 : ouverte depuis sa notification : même bord or qui clignote et même badge que les autres. */}
+      {depuisNotif && <BadgeNotification className="mb-2" />}
+      <div key={depuisNotif ? cleLieu : "q"} className={`rounded-[1.5rem] md:rounded-[2rem] border border-border bg-card p-5 md:p-8 ${depuisNotif ? "chay-brille" : ""}`}>
         <div className="flex items-center justify-between gap-3 mb-3">
           <div className="flex items-center gap-2">
             <div className="grid place-items-center h-9 w-9 rounded-xl bg-secondary/10 text-secondary">

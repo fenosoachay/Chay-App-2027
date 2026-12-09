@@ -7,6 +7,7 @@ import {
   Type, Palette, Baby, Crown, Wrench, BarChart3, PanelBottom, Copyright, Heading,
   Layers, Home, Menu as MenuIcon, Sparkles, Link2, Lightbulb, HandHeart, Target, Flag, ScrollText,
   Images, Film, PanelsTopLeft, Phone,
+  Mic2,
 } from "lucide-react";
 
 // Hiérarchie de la navigation admin : 3 grandes parties (Application, Site chay.fr, Équipe), chacune avec ses
@@ -58,6 +59,7 @@ export const ADMIN_NAV = [
               },
               { key: "Article", label: "Article", icon: FileText, path: "/admin/articles" },
               { key: "Paroles", mots: "chant lyrics", label: "Parole", icon: Type, path: "/admin/paroles" },
+              { key: "karaoke", mots: "karaoke paroles temps synchro chant minutes", label: "Karaoké", icon: Mic2, path: "/admin/karaoke" },
               {
                 id: "app_verset", label: "Verset", icon: BookOpen,
                 items: [
