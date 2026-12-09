@@ -48,6 +48,35 @@ base44 dev --remote
 
 ⚠️ In this mode writes go to your app's **production data** — plain `base44 dev` keeps everything local.
 
+## Publier une version Android (APK membres + Google Play) — À SUIVRE À CHAQUE FOIS
+
+Deux circuits, **une seule version** : l'APK du site (membres.chay.fr, `publier-membres.ps1`) et Google Play (`.aab`).
+Un téléphone ne suit qu'un circuit (signatures différentes) : les deux doivent donc recevoir **le même code, le même jour**.
+
+1. **Sur `android-16` uniquement** (`git branch --show-current` doit afficher `android-16`) : monter `versionName` et
+   `versionCode` dans `android/app/build.gradle`, ajouter l'entrée correspondante en tête de `src/lib/nouveautes.js`,
+   puis commit. Le `versionCode` doit être **plus grand que le dernier envoyé sur Google Play** (Google refuse un code
+   déjà utilisé, même dans un brouillon supprimé).
+2. Site de l'app : `git switch migration-pocketbase` → `git merge --ff-only android-16` → `deployer-site.ps1` →
+   `git push origin migration-pocketbase android-16` → `git switch android-16`. **Jamais de commit sur `migration-pocketbase`.**
+3. Test : `deployer-apk-test.ps1`, puis essai sur téléphone (connexion comprise : une ligne `auth-with-password` doit
+   apparaître dans les Logs du serveur à l'heure de l'essai).
+4. **Construire les deux paquets d'un coup** :
+
+   ```powershell
+   .\scripts\construire-android.ps1
+   ```
+
+   Le script s'arrête (`ARRET : …`) si la branche n'est pas `android-16`, s'il reste des modifications non commitées,
+   si l'app ne vise plus api.chay.fr, ou si la version de `build.gradle` ne correspond pas à `nouveautes.js`.
+   Il construit **un seul** site de l'app, puis l'APK (`app-release.apk`) et le `.aab` (`app-play.aab`), et finit par
+   `CONSTRUIT_version_X_code_N`.
+5. **Le même jour** : `publier-membres.ps1` (APK), puis Play Console › Production › Créer une release › glisser
+   `android/app/build/outputs/bundle/play/app-play.aab` (même code N) › envoyer pour examen.
+
+Seul décalage restant : la validation de Google (quelques heures à quelques jours). La version Play ne propose sa mise
+à jour qu'une fois validée par Google ; la version APK, dès `publier-membres`.
+
 ## Publish Your Changes
 
 After pushing your changes to git, open the Base44 dashboard and publish the app:
