@@ -560,18 +560,13 @@ export default function BibleReader({ onBack, onDemanderAssistant }) {
                   aria-label={`${b.titre} ${b.valeur}`}
                   disabled={b.inactif}
                   onClick={b.ouvrir}
-                  // 1.4.9 : « Chapitre 5 » / « Verset 1 » sur une ligne ; sombre : cuir noir et liseré doré discret ;
-                  // clair : pastel bleu (chapitre) et lavande (verset).
-                  className={`flex min-w-0 items-center gap-2 rounded-full border px-4 py-2.5 text-left transition disabled:opacity-50 dark:border-[#d6aa5a]/50 dark:bg-gradient-to-b dark:from-[#1c140b] dark:to-[#0e0a06] dark:text-[#f6ead2] dark:shadow-[inset_0_1px_0_rgba(255,220,150,0.12),0_0_14px_rgba(214,170,90,0.12)] ${
-                    b.cle === "chapitre"
-                      ? "border-[#b9c9f5] bg-gradient-to-b from-[#eef3ff] to-[#e2eaff] text-[#1d2a66] shadow-[0_4px_14px_rgba(110,140,230,0.15)]"
-                      : "border-[#cfc0f5] bg-gradient-to-b from-[#f3eeff] to-[#e8e0ff] text-[#3a2370] shadow-[0_4px_14px_rgba(150,110,230,0.15)]"
-                  }`}
+                  // 1.4.16 : même pilule, même taille et même police que « Darby » et « Psaumes ».
+                  className="flex min-w-0 items-center gap-2 rounded-full border border-border bg-card px-4 py-2.5 text-left text-xs font-bold transition hover:bg-muted disabled:opacity-50"
                 >
-                  <span className="min-w-0 flex-1 truncate text-[17px] font-extrabold tabular-nums">
+                  <span className="min-w-0 flex-1 truncate tabular-nums">
                     {b.titre} {b.valeur}
                   </span>
-                  <ChevronDown className="h-4 w-4 shrink-0 opacity-70 dark:text-[#e9c37a] dark:opacity-100" />
+                  <ChevronDown className="h-4 w-4 shrink-0 text-foreground/50" />
                 </button>
               ))}
             </div>
@@ -728,10 +723,10 @@ export default function BibleReader({ onBack, onDemanderAssistant }) {
                       key={verse.number}
                       id={`verse-${verse.number}`}
                       onClick={() => toggleVerse(verse.number)}
-                      className={`cursor-pointer rounded px-0.5 transition hover:bg-muted ${isHighlighted ? "bg-primary/25 ring-1 ring-primary/50" : ""} ${isSelected ? "bg-primary/10" : ""}`}
+                      className={`cursor-pointer rounded px-0.5 transition hover:bg-muted ${isHighlighted ? "bg-primary/25" : ""}`}
                     >
                       <sup className="font-chiffres mr-1.5 text-xs font-bold text-primary">{verse.number}</sup>
-                      <span className={`rounded px-0.5 ${isSelected ? "bg-primary/20 ring-1 ring-primary/40" : ""}`} style={!isSelected && hl ? { backgroundColor: highlightHex(hl, isDarkMode) } : undefined}>
+                      <span className={`rounded px-0.5 ${isSelected ? "bg-primary/25" : ""}`} style={!isSelected && hl ? { backgroundColor: highlightHex(hl, isDarkMode) } : undefined}>
                         {avecStrong && versetsStrong[verse.number]
                           ? decouperStrong(versetsStrong[verse.number]).map((m, k) => (m.strong
                             ? <span key={k} role="button" tabIndex={0} onClick={(e) => { e.stopPropagation(); setFicheStrong({ strong: m.strong, mot: m.texte }); }}

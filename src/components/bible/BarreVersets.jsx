@@ -21,8 +21,9 @@ export default function BarreVersets({ isLocalMode, onSurligner, onReferences, o
     ...(onComparer ? [{ nom: "Comparer les versions", Icone: Columns2, onClick: onComparer, style: "text-primary hover:bg-muted" }] : []),
     { nom: `Note${connexion}`, Icone: StickyNote, onClick: onSurligner, off: isLocalMode, style: "text-primary hover:bg-muted" },
   ];
+  // 1.4.16 : au-dessus du menu du bas ET de la barre de navigation d'Android (--sa-bottom), avec un vrai espace.
   return (
-    <div className="fixed left-0 right-0 z-30 flex justify-center px-4 bottom-[88px] md:bottom-6">
+    <div className="fixed left-0 right-0 z-30 flex justify-center px-4 bottom-[calc(var(--sa-bottom)_+_78px)] md:bottom-6">
       <div ref={ref} role="toolbar" aria-label="Actions sur les versets choisis" className="flex items-center gap-1 rounded-full border border-border bg-background/95 p-1.5 shadow-lg backdrop-blur-xl">
         {actions.map(({ nom, Icone, onClick, off, style }) => (
           <button key={nom} type="button" onClick={onClick} disabled={off} title={nom} aria-label={nom} className={`${BOUTON} ${style}`}>
