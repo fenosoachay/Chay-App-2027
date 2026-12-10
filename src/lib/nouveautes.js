@@ -21,6 +21,17 @@ const n = (cat, titre, texte = "") => ({ cat, titre, texte });
 /** Historique, la version la plus récente en premier. */
 export const NOUVEAUTES = [
   {
+    version: "1.4.16",
+    date: "déc. 2026",
+    items: [
+      n("bible", "Conseils de lecture", "Un nouveau module, tout en haut de la Bible : des repères pour bien lire et méditer la Parole."),
+      n("bible", "Une Bible plus colorée", "Chaque module a sa couleur ; les cartes bibliques arrivent prochainement."),
+      n("bible", "Lecture plus confortable", "La barre d'outils ne touche plus le menu du bas, le surlignage n'a plus de contour, et le chapitre et le verset ont le même style que la version et le livre."),
+      n("application", "Mise à jour sans quitter l'app", "Version Google Play : la mise à jour se fait dans Chay, sans passer par le Play Store."),
+      n("messages", "Notifications allégées", "Les notifications de plus de 20 jours s'effacent toutes seules."),
+    ],
+  },
+  {
     version: "1.4.15",
     date: "déc. 2026",
     items: [

@@ -16,7 +16,9 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 import com.google.android.play.core.appupdate.AppUpdateManager;
 import com.google.android.play.core.appupdate.AppUpdateManagerFactory;
 import com.google.android.play.core.appupdate.AppUpdateOptions;
+import com.google.android.play.core.install.InstallStateUpdatedListener;
 import com.google.android.play.core.install.model.AppUpdateType;
+import com.google.android.play.core.install.model.InstallStatus;
 import com.google.android.play.core.install.model.UpdateAvailability;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -94,47 +96,60 @@ public class ChayMiseAJourPlugin extends Plugin {
         }
     }
 
-    /** Version Google Play : écran « Mise à jour requise » de Google ; à défaut, la fiche de Chay sur le Play Store. */
+    /**
+     * Version Google Play, 1.4.16 : la mise à jour se fait DANS l'app, jamais sur la fiche du Play Store.
+     *  - mise à jour immédiate (écran de Google par-dessus Chay, puis redémarrage) si Google la permet ;
+     *  - sinon mise à jour flexible : téléchargement en arrière-plan, installation et redémarrage dès qu'il est fini ;
+     *  - sinon { etat: "indisponible" } : Google Play ne la propose pas encore sur ce téléphone, l'app l'explique.
+     * Le membre qui passe d'abord par le Play Store peut toujours y faire la mise à jour lui-même.
+     */
     private void installerParPlay(PluginCall call) {
         Activity activite = getActivity();
-        JSObject r = new JSObject();
-        r.put("etat", "play");
+        JSObject indispo = new JSObject();
+        indispo.put("etat", "indisponible");
         try {
             AppUpdateManager gestionnaire = AppUpdateManagerFactory.create(getContext());
             gestionnaire.getAppUpdateInfo()
                 .addOnSuccessListener(info -> {
-                    boolean dispo = info.updateAvailability() == UpdateAvailability.UPDATE_AVAILABLE
-                        || info.updateAvailability() == UpdateAvailability.DEVELOPER_TRIGGERED_UPDATE_IN_PROGRESS;
-                    if (dispo && info.isUpdateTypeAllowed(AppUpdateType.IMMEDIATE)) {
+                    int dispo = info.updateAvailability();
+                    boolean disponible = dispo == UpdateAvailability.UPDATE_AVAILABLE
+                        || dispo == UpdateAvailability.DEVELOPER_TRIGGERED_UPDATE_IN_PROGRESS;
+                    if (info.installStatus() == InstallStatus.DOWNLOADED) {
+                        gestionnaire.completeUpdate();
+                        repondrePlay(call, "play");
+                    } else if (disponible && info.isUpdateTypeAllowed(AppUpdateType.IMMEDIATE)) {
                         gestionnaire.startUpdateFlow(info, activite, AppUpdateOptions.defaultOptions(AppUpdateType.IMMEDIATE));
+                        repondrePlay(call, "play");
+                    } else if (disponible && info.isUpdateTypeAllowed(AppUpdateType.FLEXIBLE)) {
+                        final InstallStateUpdatedListener[] ecoute = new InstallStateUpdatedListener[1];
+                        ecoute[0] = etat -> {
+                            if (etat.installStatus() == InstallStatus.DOWNLOADING) {
+                                progression(etat.bytesDownloaded(), etat.totalBytesToDownload());
+                            } else if (etat.installStatus() == InstallStatus.DOWNLOADED) {
+                                gestionnaire.unregisterListener(ecoute[0]);
+                                gestionnaire.completeUpdate();
+                            } else if (etat.installStatus() == InstallStatus.FAILED || etat.installStatus() == InstallStatus.CANCELED) {
+                                gestionnaire.unregisterListener(ecoute[0]);
+                                signalerEchec(etat.installStatus() == InstallStatus.CANCELED ? "Mise à jour annulée." : "La mise à jour Google Play a échoué.");
+                            }
+                        };
+                        gestionnaire.registerListener(ecoute[0]);
+                        gestionnaire.startUpdateFlow(info, activite, AppUpdateOptions.defaultOptions(AppUpdateType.FLEXIBLE));
+                        repondrePlay(call, "telechargement");
                     } else {
-                        ouvrirFichePlay();
+                        call.resolve(indispo);
                     }
-                    call.resolve(r);
                 })
-                .addOnFailureListener(e -> {
-                    ouvrirFichePlay();
-                    call.resolve(r);
-                });
+                .addOnFailureListener(e -> call.resolve(indispo));
         } catch (Exception e) {
-            ouvrirFichePlay();
-            call.resolve(r);
+            call.resolve(indispo);
         }
     }
 
-    private void ouvrirFichePlay() {
-        String paquet = getContext().getPackageName();
-        try {
-            Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + paquet));
-            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            getContext().startActivity(i);
-        } catch (Exception e) {
-            try {
-                Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=" + paquet));
-                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                getContext().startActivity(i);
-            } catch (Exception ignore) { /* aucun navigateur */ }
-        }
+    private static void repondrePlay(PluginCall call, String etat) {
+        JSObject r = new JSObject();
+        r.put("etat", etat);
+        call.resolve(r);
     }
 
     @PluginMethod

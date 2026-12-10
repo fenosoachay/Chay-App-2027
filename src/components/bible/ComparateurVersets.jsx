@@ -4,18 +4,20 @@ import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerDescription } f
 import { useToast } from "@/components/ui/use-toast";
 import { TOUTES_VERSIONS, fichierVersion } from "@/lib/bibleConstants";
 import { getLocalChapterVerses } from "@/lib/localBible";
+import { useAccesVersions } from "@/lib/bibleAcces";
 
 // 1.4.15 : comparateur : les versets choisis dans toutes les versions (fichiers de l'app, hors connexion).
 export default function ComparateurVersets({ open, onOpenChange, bookId, bookName, chapter, numeros, versionActive }) {
   const { toast } = useToast();
   const [lignes, setLignes] = useState(null);
+  const { acces, visible } = useAccesVersions(); // 1.4.16 : versions permises au comparateur selon le niveau
   const ref = `${bookName || ""} ${chapter}:${numeros.length > 1 ? `${numeros[0]}-${numeros[numeros.length - 1]}` : numeros[0] || ""}`;
 
   useEffect(() => {
     if (!open || !bookId || !numeros.length) return undefined;
     let vivant = true;
     setLignes(null);
-    const ordre = [...TOUTES_VERSIONS].sort((a, b) => (a.id === versionActive ? -1 : b.id === versionActive ? 1 : 0));
+    const ordre = TOUTES_VERSIONS.filter((v) => v.id === versionActive || visible(v.id, "comparateur")).sort((a, b) => (a.id === versionActive ? -1 : b.id === versionActive ? 1 : 0));
     Promise.all(ordre.map(async (v) => {
       try {
         const versets = await getLocalChapterVerses(fichierVersion(v.id), bookId, chapter);
@@ -24,7 +26,7 @@ export default function ComparateurVersets({ open, onOpenChange, bookId, bookNam
       } catch { return { v, texte: "" }; }
     })).then((r) => { if (vivant) setLignes(r.filter((x) => x.texte)); });
     return () => { vivant = false; };
-  }, [open, bookId, chapter, numeros.join(","), versionActive]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [open, bookId, chapter, numeros.join(","), versionActive, acces]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const copier = async (l) => {
     try { await navigator.clipboard.writeText(`${ref} (${l.v.court || l.v.label})\n${l.texte}`); toast({ title: "Copié" }); } catch { toast({ title: "Copie impossible" }); }

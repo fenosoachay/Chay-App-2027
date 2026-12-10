@@ -66,6 +66,8 @@ export const ADMIN_NAV = [
                   { key: "Verset", mots: "verset preche", label: "Versets", icon: BookOpen, path: "/admin/verset" },
                   { key: "bible_sync", mots: "verset passage bible", label: "Recherche Bible", icon: Search, path: "/admin/bible-search" },
                   { key: "AssistantNote", mots: "assistant biblique question reponse ia", label: "Assistant biblique", icon: Sparkles, path: "/admin/assistant" },
+                  { key: "PageTexte_conseils", mots: "conseils lecture bible mediter", label: "Conseils de lecture", icon: Lightbulb, path: "/admin/conseils-lecture" },
+                  { key: "bible_versions", mots: "versions bible lsg darby comparateur niveau membre vip", label: "Versions de la Bible", icon: Layers, path: "/admin/bible-versions" },
                 ],
               },
               { key: "Playlist", mots: "liste sous-playlist", label: "Playlists", icon: Library, path: "/admin/playlists" },

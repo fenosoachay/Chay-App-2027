@@ -1,12 +1,14 @@
 import React from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { BookMarked, BookOpen, Headphones, Search, Sparkles, StickyNote } from "lucide-react";
+import { BookMarked, BookOpen, Headphones, Lightbulb, Map as MapIcon, Search, Sparkles, StickyNote } from "lucide-react";
 import BibleReader from "@/components/bible/BibleReader";
 import BibleDictionary from "@/components/bible/BibleDictionary";
 import BibleConcordance from "@/components/bible/BibleConcordance";
 import BibleNotes from "@/components/bible/BibleNotes";
 import SagesseAudio from "@/components/bible/SagesseAudio";
 import AssistantBiblique from "@/components/bible/AssistantBiblique";
+import ConseilsLecture from "@/components/bible/ConseilsLecture";
+import CartesBibliques from "@/components/bible/CartesBibliques";
 import { hasNavigationOrigin } from "@/lib/backNavigation";
 import { VERSIONS } from "@/lib/bibleConstants";
 import useDictionarySubtitle from "@/hooks/useDictionarySubtitle";
@@ -15,7 +17,19 @@ import useDictionarySubtitle from "@/hooks/useDictionarySubtitle";
 // et non dans un useState : chaque bloc pousse donc une entrée d'historique et
 // le bouton retour du téléphone revient au menu Bible, au lieu de sauter
 // directement à l'accueil.
-const VIEWS = ["reader", "dictionary", "concordance", "notes", "sagesse", "assistant"];
+const VIEWS = ["reader", "dictionary", "concordance", "notes", "sagesse", "assistant", "conseils", "cartes"];
+
+// 1.4.16 : une couleur par module (fond teinté + icône de la même couleur), dans l'ordre de la page.
+const MODULES = [
+  { view: "conseils", titre: "Conseils de lecture", sous: "Bien lire et méditer la Parole", Icon: Lightbulb, teinte: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400", bord: "border-emerald-500/30" },
+  { view: "reader", titre: "Lire la Bible", sous: "Français, malgache et anglais", Icon: BookOpen, teinte: "brand-gradient text-white" },
+  { view: "sagesse", titre: "Sagesse en audio", sous: "Proverbes, Ecclésiaste & Hébreux à écouter", Icon: Headphones, teinte: "bg-teal-500/15 text-teal-600 dark:text-teal-300" },
+  { view: "dictionary", titre: "Dictionnaire", sous: null, Icon: BookMarked, teinte: "bg-amber-500/15 text-amber-600 dark:text-amber-300" },
+  { view: "concordance", titre: "Concordance", sous: "Tous les mots de la Bible", Icon: Search, teinte: "bg-sky-500/15 text-sky-600 dark:text-sky-300" },
+  { view: "notes", titre: "Mes notes", sous: "Surlignages, notes & favoris", Icon: StickyNote, teinte: "bg-orange-500/15 text-orange-600 dark:text-orange-300" },
+  { view: "cartes", titre: "Cartes bibliques", sous: "Prochainement disponible", Icon: MapIcon, teinte: "bg-indigo-500/15 text-indigo-600 dark:text-indigo-300", bientot: true },
+  { view: "assistant", titre: "Assistant biblique", sous: "Posez vos questions · hors connexion", Icon: Sparkles, teinte: "bg-gradient-to-br from-[#e9c37a] to-[#c8923a] text-[#2a1a05]", bord: "border-[#d6aa5a]/50" },
+];
 
 export default function Bible() {
   const navigate = useNavigate();
@@ -71,6 +85,8 @@ export default function Bible() {
   if (view === "concordance") return <BibleConcordance onBack={goBack} onOpenVerse={openVerse} />;
   if (view === "notes") return <BibleNotes onBack={goBack} />;
   if (view === "sagesse") return <SagesseAudio onBack={goBack} />;
+  if (view === "conseils") return <ConseilsLecture onBack={goBack} />;
+  if (view === "cartes") return <CartesBibliques onBack={goBack} />;
   if (view === "assistant") {
     return (
       <AssistantBiblique
@@ -94,86 +110,23 @@ export default function Bible() {
       </header>
 
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-        {/* Ordre (1.3.8) : Lire la Bible, Sagesse en audio, Dictionnaire, Concordance, Mes notes. */}
-        <button
-          onClick={() => openView("reader")}
-          className="group flex items-center gap-3 rounded-2xl border border-border bg-card p-3 shadow-sm transition hover:shadow-md"
-        >
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl brand-gradient text-white shadow-sm transition group-hover:scale-105">
-            <BookOpen className="h-5 w-5" />
-          </div>
-          <div className="text-left">
-            <h2 className="text-sm font-bold text-foreground">Lire la Bible</h2>
-            <p className="text-[0.75rem] text-muted-foreground">Français & Malagasy</p>
-          </div>
-        </button>
-
-        <button
-          onClick={() => openView("sagesse")}
-          className="group flex items-center gap-3 rounded-2xl border border-border bg-card p-3 shadow-sm transition hover:shadow-md"
-        >
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl brand-gradient text-white shadow-sm transition group-hover:scale-105">
-            <Headphones className="h-5 w-5" />
-          </div>
-          <div className="text-left">
-            <h2 className="text-sm font-bold text-foreground">Sagesse en audio</h2>
-            <p className="text-[0.75rem] text-muted-foreground">Proverbes, Ecclésiaste & Hébreux à écouter</p>
-          </div>
-        </button>
-
-        <button
-          onClick={() => openView("dictionary")}
-          className="group flex items-center gap-3 rounded-2xl border border-border bg-card p-3 shadow-sm transition hover:shadow-md"
-        >
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-secondary text-secondary-foreground shadow-sm transition group-hover:scale-105">
-            <BookMarked className="h-5 w-5" />
-          </div>
-          <div className="text-left">
-            <h2 className="text-sm font-bold text-foreground">Dictionnaire</h2>
-            <p className="text-[0.75rem] text-muted-foreground">{dictionarySubtitle}</p>
-          </div>
-        </button>
-
-        <button
-          onClick={() => openView("concordance")}
-          className="group flex items-center gap-3 rounded-2xl border border-border bg-card p-3 shadow-sm transition hover:shadow-md"
-        >
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl brand-gradient text-white shadow-sm transition group-hover:scale-105">
-            <Search className="h-5 w-5" />
-          </div>
-          <div className="text-left">
-            <h2 className="text-sm font-bold text-foreground">Concordance</h2>
-            <p className="text-[0.75rem] text-muted-foreground">Tous les mots de la Bible</p>
-          </div>
-        </button>
-
-        <button
-          onClick={() => openView("notes")}
-          className="group flex items-center gap-3 rounded-2xl border border-border bg-card p-3 shadow-sm transition hover:shadow-md"
-        >
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-secondary text-secondary-foreground shadow-sm transition group-hover:scale-105">
-            <StickyNote className="h-5 w-5" />
-          </div>
-          <div className="text-left">
-            <h2 className="text-sm font-bold text-foreground">Mes notes</h2>
-            <p className="text-[0.75rem] text-muted-foreground">Surlignages, notes & favoris</p>
-          </div>
-        </button>
-
-        {/* 1.4.11 : assistant biblique hors connexion, en dernier (sous Mes notes). */}
-        <button
-          onClick={() => openView("assistant")}
-          className="group flex items-center gap-3 rounded-2xl border border-[#d6aa5a]/50 bg-card p-3 shadow-sm transition hover:shadow-md"
-        >
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#e9c37a] to-[#c8923a] text-[#2a1a05] shadow-sm transition group-hover:scale-105">
-            <Sparkles className="h-5 w-5" />
-          </div>
-          <div className="text-left">
-            <h2 className="text-sm font-bold text-foreground">Assistant biblique</h2>
-            <p className="text-[0.75rem] text-muted-foreground">Posez vos questions · hors connexion</p>
-          </div>
-        </button>
+        {MODULES.map(({ view: v, titre, sous, Icon, teinte, bord, bientot }) => (
+          <button
+            key={v}
+            onClick={() => openView(v)}
+            className={`group flex items-center gap-3 rounded-2xl border bg-card p-3 shadow-sm transition hover:shadow-md ${bord || "border-border"}`}
+          >
+            <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl shadow-sm transition group-hover:scale-105 ${teinte}`}>
+              <Icon className="h-5 w-5" />
+            </div>
+            <div className="min-w-0 flex-1 text-left">
+              <h2 className="text-sm font-bold text-foreground">{titre}</h2>
+              <p className="text-[0.75rem] text-muted-foreground">{sous ?? dictionarySubtitle}</p>
+            </div>
+            {bientot && <span className="shrink-0 rounded-full border border-indigo-500/40 px-2 py-0.5 text-[0.7rem] font-bold text-indigo-700 dark:text-indigo-300">Bientôt</span>}
+          </button>
+        ))}
       </div>
     </main>
   );
-}
+}

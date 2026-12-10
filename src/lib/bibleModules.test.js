@@ -4,10 +4,11 @@ import fs from "node:fs";
 
 const lire = (f) => fs.readFileSync(new URL(`../../${f}`, import.meta.url), "utf8");
 
-test("Bible : ordre des modules Lire la Bible, Sagesse en audio, Dictionnaire, Concordance, Mes notes, Assistant biblique (1.4.11)", () => {
+test("Bible : ordre des modules (1.4.16 : Conseils de lecture en premier, Cartes bibliques avant l'Assistant)", () => {
   const page = lire("src/pages/Bible.jsx");
-  const ordre = [...page.matchAll(/openView\("(\w+)"\)\}/g)].map((m) => m[1]);
-  assert.deepEqual(ordre, ["reader", "sagesse", "dictionary", "concordance", "notes", "assistant"]);
-  assert.match(page, />Lire la Bible<\/h2>/);
+  const ordre = [...page.matchAll(/\{ view: "(\w+)", titre: "([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(ordre, ["conseils", "reader", "sagesse", "dictionary", "concordance", "notes", "cartes", "assistant"]);
+  assert.match(page, /titre: "Lire la Bible"/);
+  assert.match(page, /titre: "Conseils de lecture"/);
 });
 

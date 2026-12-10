@@ -14,6 +14,7 @@ import SiteVisites from "@/components/admin/SiteVisites";
 import MessagesSite from "@/components/admin/MessagesSite";
 import AdminCoupDeCoeur from "@/components/admin/AdminCoupDeCoeur";
 import AdminKaraoke from "@/components/admin/AdminKaraoke";
+import AdminVersionsBible from "@/components/admin/AdminVersionsBible";
 import AdminPetiteHistoire from "@/components/admin/AdminPetiteHistoire";
 import AdminRequetes from "@/components/admin/AdminRequetes";
 import QuestionLogiqueSection from "@/components/home/QuestionLogiqueSection";
@@ -59,7 +60,7 @@ export default function AdminContent({ active, onNavigate, onDonationsChange }) 
   if (active === "jeux_carte") return <AdminJeuxCarte />;
   if (active === "app_update") return <AnnoncerVersion />;
   if (active === "site_visites") return <SiteVisites />;
-  if (active === "petite_histoire" || active === "requetes" || active === "question_logique" || active === "coup_de_coeur" || active === "karaoke") {
+  if (active === "petite_histoire" || active === "requetes" || active === "question_logique" || active === "coup_de_coeur" || active === "karaoke" || active === "bible_versions") {
     const { item } = findNav(active);
     const Icon = item.icon;
     return (
@@ -71,6 +72,7 @@ export default function AdminContent({ active, onNavigate, onDonationsChange }) 
         {active === "petite_histoire" && <AdminPetiteHistoire />}
         {active === "coup_de_coeur" && <AdminCoupDeCoeur />}
         {active === "karaoke" && <AdminKaraoke />}
+        {active === "bible_versions" && <AdminVersionsBible />}
         {active === "requetes" && <AdminRequetes />}
         {active === "question_logique" && (
           <>

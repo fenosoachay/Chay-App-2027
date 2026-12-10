@@ -146,6 +146,9 @@ export default function AboutDialog({ open, onOpenChange }) {
       const r = await ChayMiseAJour.installer({ url: APK_URL });
       if (r?.etat === "autorisation") setMaj({ etat: "autorisation" });
       else if (r?.etat === "play") setMaj({ etat: "repos" }); // 1.4.15 : version Google Play, écran de Google ouvert
+      // 1.4.16 : version Google Play, la mise à jour se fait dans l'app (jamais la fiche du Play Store).
+      else if (r?.etat === "telechargement") setMaj((m) => ({ ...m, etat: "telechargement" }));
+      else if (r?.etat === "indisponible") setMaj({ etat: "erreur", message: "Google Play ne propose pas encore la mise à jour sur ce téléphone. Réessayez dans quelques heures." });
       else setMaj((m) => ({ ...m, etat: "confirmation" }));
     } catch (e) {
       setMaj({ etat: "erreur", message: e?.message || "La mise à jour n'a pas pu être téléchargée." });
@@ -206,7 +209,8 @@ export default function AboutDialog({ open, onOpenChange }) {
       if (play) {
         let r = null;
         try { r = await ChayMiseAJour.verifierPlay(); } catch { r = null; }
-        if (r && !r.disponible && info) {
+        // 1.4.16 : on ne propose la mise à jour que si Google Play l'a (réponse inconnue = pas de bouton).
+        if ((!r || !r.disponible) && info) {
           setLatest({ ...(l || {}), versionName: info.version, versionCode: Number(info.build) || 0 });
           return;
         }
@@ -446,4 +450,4 @@ export default function AboutDialog({ open, onOpenChange }) {
       </DialogContent>
     </Dialog>
   );
-}
+}

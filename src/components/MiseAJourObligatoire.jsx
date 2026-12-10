@@ -46,6 +46,9 @@ export default function MiseAJourObligatoire() {
       const r = await ChayMiseAJour.installer({ url: APK_URL });
       if (r?.etat === "autorisation") setMaj({ etat: "autorisation" });
       else if (r?.etat === "play") setMaj({ etat: "repos" }); // écran de Google Play ouvert
+      // 1.4.16 : version Google Play, la mise à jour se fait dans l'app (jamais la fiche du Play Store).
+      else if (r?.etat === "telechargement") setMaj((m) => ({ ...m, etat: "telechargement" }));
+      else if (r?.etat === "indisponible") setMaj({ etat: "erreur", message: "Google Play ne propose pas encore la mise à jour sur ce téléphone. Réessayez dans quelques heures." });
       else setMaj((m) => ({ ...m, etat: "confirmation" }));
     } catch (e) {
       setMaj({ etat: "erreur", message: e?.message || "La mise à jour n'a pas pu être téléchargée." });

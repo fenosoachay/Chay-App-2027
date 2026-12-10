@@ -30,3 +30,6 @@
 /* 1.4.13 : polices du site chay.fr (pages de l'Église : titres Poppins, citations Instrument Serif). Licence OFL. */
 @font-face { font-family: 'Poppins'; font-style: normal; font-weight: 700; font-display: swap; src: url(/fonts/Poppins-Bold.woff) format('woff'); }
 @font-face { font-family: 'Instrument Serif'; font-style: italic; font-weight: 400; font-display: swap; src: url(/fonts/InstrumentSerif-Italic.woff) format('woff'); }
+/* 1.4.16 : Lora (texte des Conseils de lecture, Bible). Licence OFL ; sous-ensemble latin, poids 400 à 700. */
+@font-face { font-family: 'Lora'; font-style: normal; font-weight: 400 700; font-display: swap; src: url(/fonts/Lora-Variable.woff) format('woff'); }
+@font-face { font-family: 'Lora'; font-style: italic; font-weight: 400 700; font-display: swap; src: url(/fonts/Lora-Italic-Variable.woff) format('woff'); }

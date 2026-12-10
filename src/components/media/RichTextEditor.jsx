@@ -5,7 +5,7 @@ import "react-quill-new/dist/quill.snow.css";
 const MODULES = {
   toolbar: [
     [{ header: [1, 2, 3, false] }],
-    ["bold", "italic", "underline"],
+    ["bold", "italic", "underline", "blockquote"],
     [{ list: "ordered" }, { list: "bullet" }],
     [{ align: [] }],
     ["link"],
@@ -31,4 +31,4 @@ export default function RichTextEditor({ value, onChange, placeholder }) {
       />
     </div>
   );
-}
+}

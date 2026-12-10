@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Play, Pause, Wand2, Timer, Save, Plus, Trash2, FileText } from "lucide-react";
+import { Play, Pause, Wand2, Timer, Save, Plus, Trash2, FileText, Search, Upload, Check, X } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useToast } from "@/components/ui/use-toast";
 import { FONDS_KARAOKE, cssFond, depuisMinutes, enMinutes, lireFond, proposerTemps } from "@/lib/karaoke";
 import { lignesParole } from "@/lib/texteHtml";
+import { FORMATS_PAROLES, chercherPistes, lignesDepuisFichier } from "@/lib/importParoles";
 
 // 1.4.15 : Admin › Multimédia › Karaoké. Un karaoké par chant, indépendant des Paroles (une parole peut servir de
 // point de départ, sans jamais être modifiée). Chaque ligne : début en minutes:secondes et texte, modifiables,
@@ -50,6 +51,8 @@ export default function AdminKaraoke() {
   const [maintenant, setMaintenant] = useState(0);
   const [occupe, setOccupe] = useState(false);
   const audio = useRef(null);
+  const fichier = useRef(null);
+  const [recherche, setRecherche] = useState("");
 
   useEffect(() => {
     Promise.all([
@@ -88,6 +91,19 @@ export default function AdminKaraoke() {
     if (!p) return;
     if (lignes.some((l) => l.texte.trim()) && !globalThis.confirm?.("Remplacer les lignes actuelles par cette parole ?")) return;
     setLignes(lignesParole(p.body).map((texte) => ({ temps: "", texte })));
+  };
+  // 1.4.16 : paroles depuis un fichier (.txt, .docx, .odt) : une ligne du fichier = une ligne, l'admin met les temps.
+  const importerFichier = async (f) => {
+    if (!f) return;
+    try {
+      const l = lignesDepuisFichier(f.name, new Uint8Array(await f.arrayBuffer()));
+      if (!l.length) { toast({ title: "Aucune ligne trouvée", description: "Le fichier semble vide.", variant: "destructive" }); return; }
+      if (lignes.some((x) => x.texte.trim()) && !globalThis.confirm?.(`Remplacer les lignes actuelles par les ${l.length} lignes du fichier ?`)) return;
+      setLignes(l.map((texte) => ({ temps: "", texte })));
+      toast({ title: `${l.length} lignes importées`, description: "Il reste à mettre les temps (⏱ pendant l'écoute, ou « Proposer les temps »)." });
+    } catch (e) {
+      toast({ title: "Import impossible", description: e?.message || "Fichier illisible.", variant: "destructive" });
+    }
   };
   const proposer = () => {
     if (!duree) { toast({ title: "Durée du chant inconnue", description: "Touchez ▶ une seconde, puis réessayez." }); return; }
@@ -149,6 +165,7 @@ export default function AdminKaraoke() {
 
   if (pistes === null) return <p className="text-sm text-foreground/60">Chargement…</p>;
   const faits = new Set(karaokes.map((k) => k.musique_id));
+  const resultats = chercherPistes(pistes, recherche, 40);
 
   return (
     <div className="space-y-5">
@@ -160,10 +177,39 @@ export default function AdminKaraoke() {
         </div>
       </details>
 
-      <select value={pisteId} onChange={(e) => choisir(e.target.value)} className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm font-semibold">
-        <option value="">Choisir un chant…</option>
-        {pistes.map((p) => <option key={p.id} value={p.id}>{faits.has(p.id) ? "✓ " : ""}{p.title}{p.artist ? ` · ${p.artist}` : ""}</option>)}
-      </select>
+      {/* 1.4.16 : recherche au lieu d'une longue liste déroulante. */}
+      {piste ? (
+        <div className="flex items-center gap-2 rounded-xl border border-border bg-background px-3 py-2.5">
+          <span className="min-w-0 flex-1 truncate text-sm font-semibold">{faits.has(piste.id) ? "✓ " : ""}{piste.title}{piste.artist ? ` · ${piste.artist}` : ""}</span>
+          <button type="button" onClick={() => { audio.current?.pause(); setPisteId(""); setRecherche(""); }} className="inline-flex items-center gap-1 rounded-full border border-border px-2.5 py-1 text-xs font-bold">
+            <X className="h-3.5 w-3.5" /> Changer de chant
+          </button>
+        </div>
+      ) : (
+        <div className="space-y-2">
+          <label className="flex items-center gap-2 rounded-xl border border-border bg-background px-3 py-2.5">
+            <Search className="h-4 w-4 shrink-0 text-foreground/50" />
+            <input value={recherche} onChange={(e) => setRecherche(e.target.value)} placeholder="Rechercher un chant (titre ou artiste)" aria-label="Rechercher un chant"
+              className="min-w-0 flex-1 bg-transparent text-sm outline-none" />
+          </label>
+          {recherche.trim() ? (
+            <ul className="max-h-80 divide-y divide-border overflow-y-auto rounded-xl border border-border">
+              {resultats.map((p) => (
+                <li key={p.id}>
+                  <button type="button" onClick={() => choisir(p.id)} className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-muted">
+                    {faits.has(p.id) ? <Check className="h-4 w-4 shrink-0 text-emerald-500" aria-label="Karaoké déjà fait" /> : <span className="w-4 shrink-0" />}
+                    <span className="min-w-0 flex-1 truncate font-semibold">{p.title}</span>
+                    {p.artist && <span className="shrink-0 truncate text-xs text-foreground/50">{p.artist}</span>}
+                  </button>
+                </li>
+              ))}
+              {!resultats.length && <li className="px-3 py-2 text-sm text-foreground/60">Aucun chant trouvé.</li>}
+            </ul>
+          ) : (
+            <p className="text-xs text-foreground/60">{pistes.length} chants · {faits.size} karaokés déjà faits (✓).</p>
+          )}
+        </div>
+      )}
 
       {piste && (
         <>
@@ -208,7 +254,13 @@ export default function AdminKaraoke() {
               <option value="">Partir d'une parole (facultatif)…</option>
               {paroles.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
             </select>
+            <button type="button" onClick={() => fichier.current?.click()} className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-2 text-sm font-bold">
+              <Upload className="h-4 w-4" /> Importer un fichier
+            </button>
+            <input ref={fichier} type="file" accept={FORMATS_PAROLES} className="hidden"
+              onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; importerFichier(f); }} />
           </div>
+          <p className="-mt-3 text-xs text-foreground/60">Fichier .txt, Word (.docx) ou LibreOffice (.odt), déjà mis en lignes : chaque ligne devient une ligne du karaoké, les lignes vides sont ignorées.</p>
 
           <p className="text-xs text-foreground/60">
             Temps en minutes:secondes (ex. 1:05). ⏱ prend le moment de l'écoute, ▶ écoute depuis la ligne.

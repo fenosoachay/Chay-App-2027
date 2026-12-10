@@ -14,6 +14,7 @@ import {
   Undo2,
 } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
+import { useAccesVersions, VERSION_TOUJOURS } from "@/lib/bibleAcces";
 import { VERSIONS, couleurSurlignage, fichierVersion, highlightHex, sigleVersion } from "@/lib/bibleConstants";
 import { useTheme } from "@/hooks/useTheme";
 import BarreVersets from "@/components/bible/BarreVersets";
@@ -343,6 +344,13 @@ export default function BibleReader({ onBack, onDemanderAssistant }) {
   const onRemove = async () => upsertMany({ highlight_color: null });
 
   useEffect(() => { setSelected([]); setSheetOpen(false); }, [selectedVersion, selectedBookId, selectedChapter]);
+
+  // 1.4.16 : version (ou 2e version) plus permise à ce niveau de compte : retour à la Louis Segond / une seule version.
+  const { acces: accesVersions, visible: versionPermise } = useAccesVersions();
+  useEffect(() => {
+    if (!versionPermise(selectedVersion, "lecture")) choisirVersion(VERSION_TOUJOURS);
+    if (seconde && !versionPermise(seconde, "lecture")) setSeconde(null);
+  }, [accesVersions]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function choisirVersion(id) {
     setLang(Object.keys(VERSIONS).find((l) => VERSIONS[l].some((v) => v.id === id)) || "fr");
