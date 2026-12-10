@@ -52,7 +52,7 @@ export function texteDepuisOdtXml(xml) {
 }
 
 function decoderTexte(octets) {
-  try { return new TextDecoder("utf-8", { fatal: true }).decode(octets); } catch { return new TextDecoder("windows-1252").decode(octets); }
+  try { return new globalThis.TextDecoder("utf-8", { fatal: true }).decode(octets); } catch { return new globalThis.TextDecoder("windows-1252").decode(octets); }
 }
 
 /** Octets + nom de fichier -> lignes. Lève une Error au message lisible si le format n'est pas lu. */
