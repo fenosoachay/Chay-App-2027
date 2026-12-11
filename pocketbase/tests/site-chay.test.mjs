@@ -198,3 +198,17 @@ test('visites : jour à Paris, heure d’hiver et d’été', () => {
   assert.equal(site.jourParis(Date.UTC(2026, 6, 1, 21, 59)), '2026-07-01');
   assert.equal(site.jourParis(Date.UTC(2026, 6, 1, 22, 0)), '2026-07-02'); // minuit à Paris (UTC+2)
 });
+
+test('1.4.16 : direct trouvé par le flux RSS de la chaîne (vidéos récentes, puis page de la vidéo)', () => {
+  const entree = (id, pub) => `<entry><id>yt:video:${id}</id><yt:videoId>${id}</yt:videoId><published>${pub}</published></entry>`;
+  const flux = `<feed>${entree('ancienne123', '2026-12-03T10:00:00+00:00')}${entree('qP4ZzRjZdQc', '2026-12-10T19:22:13+00:00')}${entree('veille12345', '2026-12-10T09:00:00+00:00')}</feed>`;
+  assert.deepEqual(site.lireFluxRecents(flux, Date.parse('2026-12-10T19:30:00Z'), 12), ['qP4ZzRjZdQc', 'veille12345']);
+  assert.deepEqual(site.lireFluxRecents('', Date.now(), 12), []);
+  assert.equal(site.CHAINE_ID, 'UC38fg_8mE_wqFh0_F4KvU-A');
+  // Page de la vidéo pendant le direct (lancé depuis un téléphone), puis après la fin.
+  const canon = '<link rel="canonical" href="https://www.youtube.com/watch?v=qP4ZzRjZdQc">';
+  const pendant = `${canon}<script>{"videoDetails":{"videoId":"qP4ZzRjZdQc","isLiveContent":true,"isLive":true},"liveBroadcastDetails":{"isLiveNow":true,"startTimestamp":"2026-12-10T19:22:56+00:00"}}</script>`;
+  const apres = `${canon}<script>{"videoDetails":{"videoId":"qP4ZzRjZdQc","isLiveContent":true},"liveBroadcastDetails":{"isLiveNow":false,"endTimestamp":"2026-12-10T20:13:09+00:00"}}</script>`;
+  assert.equal(site.lireDirect(pendant).en_direct, true);
+  assert.equal(site.lireDirect(apres).en_direct, false);
+});

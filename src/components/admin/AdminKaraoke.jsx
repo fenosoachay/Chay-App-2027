@@ -165,7 +165,7 @@ export default function AdminKaraoke() {
 
   if (pistes === null) return <p className="text-sm text-foreground/60">Chargement…</p>;
   const faits = new Set(karaokes.map((k) => k.musique_id));
-  const resultats = chercherPistes(pistes, recherche, 40);
+  const resultats = chercherPistes(pistes, recherche, Infinity);
 
   return (
     <div className="space-y-5">
@@ -177,7 +177,7 @@ export default function AdminKaraoke() {
         </div>
       </details>
 
-      {/* 1.4.16 : recherche au lieu d'une longue liste déroulante. */}
+      {/* 1.4.16 : liste de tous les chants, filtrée par la recherche. */}
       {piste ? (
         <div className="flex items-center gap-2 rounded-xl border border-border bg-background px-3 py-2.5">
           <span className="min-w-0 flex-1 truncate text-sm font-semibold">{faits.has(piste.id) ? "✓ " : ""}{piste.title}{piste.artist ? ` · ${piste.artist}` : ""}</span>
@@ -192,22 +192,21 @@ export default function AdminKaraoke() {
             <input value={recherche} onChange={(e) => setRecherche(e.target.value)} placeholder="Rechercher un chant (titre ou artiste)" aria-label="Rechercher un chant"
               className="min-w-0 flex-1 bg-transparent text-sm outline-none" />
           </label>
-          {recherche.trim() ? (
-            <ul className="max-h-80 divide-y divide-border overflow-y-auto rounded-xl border border-border">
-              {resultats.map((p) => (
-                <li key={p.id}>
-                  <button type="button" onClick={() => choisir(p.id)} className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-muted">
-                    {faits.has(p.id) ? <Check className="h-4 w-4 shrink-0 text-emerald-500" aria-label="Karaoké déjà fait" /> : <span className="w-4 shrink-0" />}
-                    <span className="min-w-0 flex-1 truncate font-semibold">{p.title}</span>
-                    {p.artist && <span className="shrink-0 truncate text-xs text-foreground/50">{p.artist}</span>}
-                  </button>
-                </li>
-              ))}
-              {!resultats.length && <li className="px-3 py-2 text-sm text-foreground/60">Aucun chant trouvé.</li>}
-            </ul>
-          ) : (
-            <p className="text-xs text-foreground/60">{pistes.length} chants · {faits.size} karaokés déjà faits (✓).</p>
-          )}
+          <p className="text-xs text-foreground/60">
+            {recherche.trim() ? `${resultats.length} chant${resultats.length > 1 ? "s" : ""} trouvé${resultats.length > 1 ? "s" : ""}` : `${pistes.length} chants`} · {faits.size} karaokés déjà faits (✓).
+          </p>
+          <ul className="max-h-96 divide-y divide-border overflow-y-auto rounded-xl border border-border">
+            {resultats.map((p) => (
+              <li key={p.id}>
+                <button type="button" onClick={() => choisir(p.id)} className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-muted">
+                  {faits.has(p.id) ? <Check className="h-4 w-4 shrink-0 text-emerald-500" aria-label="Karaoké déjà fait" /> : <span className="w-4 shrink-0" />}
+                  <span className="min-w-0 flex-1 truncate font-semibold">{p.title}</span>
+                  {p.artist && <span className="shrink-0 truncate text-xs text-foreground/50">{p.artist}</span>}
+                </button>
+              </li>
+            ))}
+            {!resultats.length && <li className="px-3 py-2 text-sm text-foreground/60">Aucun chant trouvé.</li>}
+          </ul>
         </div>
       )}
 

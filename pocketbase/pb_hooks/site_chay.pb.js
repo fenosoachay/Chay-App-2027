@@ -113,6 +113,24 @@ cronAdd('site_direct', '*/2 * * * *', () => {
         }
       } catch (_) { /* on garde l'état de /live */ }
     }
+    // 1.4.16 : ni /live ni /streams : vidéos récentes du flux RSS de la chaîne, vérifiées une par une.
+    if (!etat.en_direct) {
+      try {
+        const entetes = {
+          'Accept-Language': 'fr-FR,fr;q=0.9', Cookie: 'SOCS=CAI; CONSENT=YES+1',
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+        };
+        const rf = $http.send({ url: `https://www.youtube.com/feeds/videos.xml?channel_id=${site.CHAINE_ID}`, method: 'GET', timeout: 15, headers: entetes });
+        if (rf.statusCode === 200) {
+          for (const id of site.lireFluxRecents(toString(rf.body || []), Date.now(), 12)) {
+            const rv = $http.send({ url: `https://www.youtube.com/watch?v=${id}`, method: 'GET', timeout: 15, headers: entetes });
+            if (rv.statusCode !== 200) continue;
+            const e3 = site.lireDirect(toString(rv.body || []));
+            if (e3.en_direct) { etat = Object.assign({}, e3, { raison: 'flux' }); break; }
+          }
+        }
+      } catch (_) { /* on garde l'état précédent */ }
+    }
     $app.logger().info('[siteDirect]', 'en_direct', etat.en_direct, 'video', etat.video_id, 'raison', etat.raison || '');
   } catch (_) {
     $app.logger().warn('[siteDirect] YouTube injoignable');

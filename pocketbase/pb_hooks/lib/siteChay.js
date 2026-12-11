@@ -152,7 +152,28 @@ function jourParis(ms) {
   return new Date(ms + (ete ? 2 : 1) * 3600 * 1000).toISOString().slice(0, 10);
 }
 
-module.exports = { lireDirectStreams,
+/**
+ * 1.4.16 : flux RSS de la chaîne (https://www.youtube.com/feeds/videos.xml?channel_id=…) : identifiants des vidéos
+ * publiées depuis moins de `heures` heures, les plus récentes d'abord (3 au plus). Un direct y paraît dès qu'il
+ * commence, même quand /live et /streams ne le montrent pas (constaté le 10 décembre 2026 : direct lancé depuis un
+ * téléphone, jamais vu sur /live). Chaque vidéo est ensuite vérifiée sur sa propre page (lireDirect).
+ */
+function lireFluxRecents(xml, maintenantMs, heures) {
+  const s = String(xml || '');
+  const limite = maintenantMs - (heures || 12) * 3600 * 1000;
+  const ids = [];
+  for (const entree of s.split(/<entry\b/).slice(1)) {
+    const id = (entree.match(/<yt:videoId>([A-Za-z0-9_-]{11})<\/yt:videoId>/) || [])[1];
+    const pub = Date.parse((entree.match(/<published>([^<]+)<\/published>/) || [])[1] || '');
+    if (id && Number.isFinite(pub) && pub >= limite) ids.push({ id, pub });
+  }
+  return ids.sort((a, b) => b.pub - a.pub).slice(0, 3).map((x) => x.id);
+}
+
+/** Chaîne YouTube de l'église (@EgliseChay.fr-tv). */
+const CHAINE_ID = 'UC38fg_8mE_wqFh0_F4KvU-A';
+
+module.exports = { lireDirectStreams, lireFluxRecents, CHAINE_ID,
   jourParis,
   preparerCulte,
   lireContact, notificationMessage, idYoutube, titreOembed, lireDirect,

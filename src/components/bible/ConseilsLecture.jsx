@@ -4,11 +4,10 @@ import { ChevronLeft, Lightbulb, Loader2 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { decouperConseils } from "@/lib/conseilsLecture";
 
-// 1.4.16 : Bible › Conseils de lecture (texte de l'admin : Admin › Multimédia › Verset › Conseils de lecture).
+// 1.4.16 : Bible › Conseils de lecture : les textes de l'admin (Admin › Multimédia › Verset › Conseils de lecture,
+// collection ConseilLecture), dans l'ordre choisi ; chaque texte a son titre, son introduction et ses fiches.
 // Design « fiches colorées » : fond de couleur transparent (comme les cartes de Multimédia › Versets),
 // titres en Poppins, texte en Lora (police à empattements, fichier local : marche hors connexion).
-
-const CLE = "conseils";
 
 function elementsDepuisHtml(html) {
   const propre = DOMPurify.sanitize(String(html || ""));
@@ -49,14 +48,27 @@ function Fiche({ fiche }) {
   );
 }
 
+function Texte({ texte, seul }) {
+  const contenu = useMemo(() => decouperConseils(elementsDepuisHtml(texte.body)), [texte.body]);
+  return (
+    <article className="space-y-3">
+      {!seul && texte.title && <h2 className="pt-2 font-[Poppins] text-xl font-bold leading-tight text-foreground">{texte.title}</h2>}
+      {contenu.intro.length > 0 && (
+        <div className="chay-conseil font-lecture text-[1.02rem] leading-relaxed text-foreground/80" dangerouslySetInnerHTML={{ __html: contenu.intro.join("") }} />
+      )}
+      {contenu.fiches.map((f, i) => <Fiche key={i} fiche={f} />)}
+    </article>
+  );
+}
+
 export default function ConseilsLecture({ onBack }) {
-  const [fiche, setFiche] = useState(undefined);
+  const [textes, setTextes] = useState(undefined);
   useEffect(() => {
-    base44.entities.PageTexte.filter({ cle: CLE }, "-updated_date", 1)
-      .then((rows) => setFiche((Array.isArray(rows) && rows[0]) || null))
-      .catch(() => setFiche(null));
+    base44.entities.ConseilLecture.list("order", 100)
+      .then((rows) => setTextes((Array.isArray(rows) ? rows : []).filter((r) => r.body)))
+      .catch(() => setTextes([]));
   }, []);
-  const contenu = useMemo(() => (fiche?.body ? decouperConseils(elementsDepuisHtml(fiche.body)) : null), [fiche]);
+  const seul = textes?.length === 1;
 
   return (
     <main className="mx-auto max-w-3xl px-4 py-4 md:px-8 md:py-10">
@@ -69,19 +81,16 @@ export default function ConseilsLecture({ onBack }) {
         <p className="flex items-center gap-1.5 font-[Poppins] text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
           <Lightbulb className="h-4 w-4" /> Conseils de lecture
         </p>
-        <h1 className="mt-1 font-[Poppins] text-2xl font-bold leading-tight text-foreground">{fiche?.title || "Conseils de lecture"}</h1>
+        <h1 className="mt-1 font-[Poppins] text-2xl font-bold leading-tight text-foreground">{seul ? textes[0].title : "Conseils de lecture"}</h1>
       </header>
 
-      {fiche === undefined ? (
+      {textes === undefined ? (
         <div className="py-16 text-center"><Loader2 className="mx-auto h-6 w-6 animate-spin text-primary" /></div>
-      ) : !contenu || (!contenu.intro.length && !contenu.fiches.length) ? (
+      ) : !textes.length ? (
         <p className="rounded-2xl border border-dashed border-border p-8 text-center text-sm text-foreground/60">Les conseils de lecture seront prochainement publiés.</p>
       ) : (
-        <div className="space-y-3">
-          {contenu.intro.length > 0 && (
-            <div className="chay-conseil font-lecture text-[1.02rem] leading-relaxed text-foreground/80" dangerouslySetInnerHTML={{ __html: contenu.intro.join("") }} />
-          )}
-          {contenu.fiches.map((f, i) => <Fiche key={i} fiche={f} />)}
+        <div className="space-y-8">
+          {textes.map((x) => <Texte key={x.id} texte={x} seul={seul} />)}
         </div>
       )}
     </main>

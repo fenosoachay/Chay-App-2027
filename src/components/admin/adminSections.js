@@ -586,11 +586,15 @@ export const SECTIONS = [
   pageTexte("vision", "Vision de l'église"),
   pageTexte("but", "But de l'église"),
   pageTexte("confession", "Confession de foi"),
-  // 1.4.16 : Bible › Conseils de lecture (une seule fiche, même collection PageTexte, cle « conseils »).
+  // 1.4.16 : Bible › Conseils de lecture : plusieurs textes (collection ConseilLecture), dans l'ordre de la liste.
   {
-    ...pageTexte("conseils", "Conseils de lecture"),
+    key: "ConseilLecture",
+    label: "Conseils de lecture",
+    icon: FileText,
+    sort: "order",
+    listColumns: ["title"],
     fields: [
-      { name: "title", label: "Titre de la page", type: "text", required: true, help: "Ex. « Lire la Bible chaque jour »." },
+      { name: "title", label: "Titre du texte", type: "text", required: true, help: "Ex. « Lire la Bible chaque jour », « Quelques mises en garde »." },
       { name: "body", label: "Texte", type: "rich-text", required: true,
         help: "Chaque titre (liste « Normal » de la barre d’outils → un titre) commence une nouvelle fiche colorée. Chaque citation (bouton ❝) devient une fiche verset dorée : mettez la référence (ex. Psaume 119.105) sur la dernière ligne de la citation. Le texte avant le premier titre sert d'introduction." },
     ],
