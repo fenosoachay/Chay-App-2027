@@ -39,7 +39,7 @@ try {
 
 # 5. Aucune adresse de test dans le site de l'app (meme controle que publier-membres)
 $test = Get-ChildItem 'android\app\src\main\assets\public' -Recurse -Include *.js,*.html,*.json |
-  Select-String -Pattern '127\.0\.0\.1:|:8090\b|:8092\b' -List
+  Select-String -Pattern 'https?://127\.0\.0\.1|:8090\b|:8092\b' -List
 if ($test) { throw "ARRET : adresse de test dans l'app : $($test[0].Path). Rien n'est a publier." }
 
 # 6. Les deux fichiers doivent etre neufs
