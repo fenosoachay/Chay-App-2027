@@ -72,14 +72,14 @@ export default function KaraokeParoles({ karaoke, titre, sousTitre, className = 
         <p className="truncate font-display text-lg font-extrabold">{karaoke.titre || titre}</p>
         {sousTitre && <p className="truncate text-sm text-white/70">{sousTitre}</p>}
       </div>
-      <div className="relative min-h-[15rem] flex-1" aria-live="polite">
+      <div className="relative min-h-0 flex-1" aria-live="polite">
         {visibles.map((i) => (
           <p
             key={i}
             ref={(el) => { if (el) refs.current.set(i, el); else { refs.current.delete(i); avant.current.delete(i); } }}
             onClick={() => seek(lignes[i].t)}
             aria-current={i === active ? "true" : undefined}
-            className="absolute inset-x-5 top-[calc(50%-1.7rem)] origin-center cursor-pointer text-center font-display text-[1.6rem] font-extrabold leading-tight drop-shadow"
+            className="absolute inset-x-5 top-[calc(50%-1.5rem)] origin-center cursor-pointer text-center font-display text-[1.35rem] font-extrabold leading-tight drop-shadow"
           >
             {lignes[i].texte}
           </p>

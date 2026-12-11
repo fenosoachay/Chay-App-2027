@@ -105,8 +105,9 @@ function PleinEcran({ onCollapse, currentTrack, isPlaying, toggle, next, prev, s
       </div>
 
       <div className="flex-1 flex flex-col items-center justify-center px-6 gap-6 overflow-y-auto">
+        {/* 1.4.16 : karaoké dans un carré aux coins arrondis, comme les photos qui défilent. */}
         {karaoke ? (
-          <KaraokeParoles karaoke={karaokeDuTitre} titre={currentTrack.title} sousTitre={currentTrack.artist || currentTrack.speaker || "Chay"} className="w-full max-w-md flex-1 min-h-[20rem]" />
+          <KaraokeParoles karaoke={karaokeDuTitre} titre={currentTrack.title} sousTitre={currentTrack.artist || currentTrack.speaker || "Chay"} className="w-full max-w-sm aspect-square shrink-0 shadow-2xl" />
         ) : (
         <div className="relative w-full max-w-sm aspect-square rounded-3xl overflow-hidden shadow-2xl bg-white dark:bg-black">
           {/* Décembre 2026 : plus d'image par défaut (pochette ou dégradé) : seulement les photos qui défilent, ou
