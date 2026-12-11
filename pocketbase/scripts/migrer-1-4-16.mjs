@@ -7,6 +7,8 @@
 //   ConseilLecture (collection) textes de Bible › Conseils de lecture (plusieurs textes, dans l'ordre choisi) ;
 //                              le premier texte, saisi avant cette collection (PageTexte cle « conseils »), y est recopié.
 //   Karaoke.animation          animation du texte choisie par les admins (fondu, glisse, zoom, flou, remplissage).
+//   Content.type, UserNotification.content_type : choix « wallpaper » ajouté s'il manque (listes de choix) :
+//                              sans lui, la notification d'un fond d'écran était refusée (« Notification non envoyée »).
 // Usage (tunnel SSH ouvert, SUPERUSER, MFA désactivée le temps de la migration) :
 //   node pocketbase/scripts/migrer-1-4-16.mjs              -> simulation
 //   node pocketbase/scripts/migrer-1-4-16.mjs --appliquer  -> applique
@@ -76,6 +78,25 @@ export async function migrer(url, headers, { appliquer = false, log = () => {} }
     }
     faits.push(c.name);
   }
+  // Choix manquants dans les listes (seulement si le champ est une liste de choix).
+  for (const [nomCol, nomChamp, valeurs] of [['Content', 'type', ['wallpaper']], ['UserNotification', 'content_type', ['wallpaper']]]) {
+    const rs = await fetch(`${url}/api/collections/${nomCol}`, { headers });
+    if (!rs.ok) { log(`  ? ${nomCol} : lecture impossible (HTTP ${rs.status})`); continue; }
+    const col = await rs.json();
+    const champ = (col.fields || []).find((f) => f.name === nomChamp);
+    if (!champ) { log(`  ? ${nomCol}.${nomChamp} : champ absent`); continue; }
+    if (champ.type !== 'select') { log(`  = ${nomCol}.${nomChamp} : texte libre (${champ.type}), rien à faire`); continue; }
+    const manque = valeurs.filter((v) => !(champ.values || []).includes(v));
+    if (!manque.length) { log(`  = ${nomCol}.${nomChamp} : déjà à jour`); continue; }
+    log(`  - ${nomCol}.${nomChamp} : nouveaux choix ${manque.join(', ')}`);
+    if (appliquer) {
+      const fields = col.fields.map((f) => (f.name === nomChamp ? { ...f, values: [...f.values, ...manque] } : f));
+      const p = await fetch(`${url}/api/collections/${nomCol}`, { method: 'PATCH', headers, body: JSON.stringify({ fields }) });
+      if (!p.ok) throw new Error(`${nomCol} : modification refusée (HTTP ${p.status}) ${(await p.text()).slice(0, 300)}`);
+    }
+    faits.push(`${nomCol}.${nomChamp}`);
+  }
+
   // Textes des Conseils de lecture : collection, puis copie du texte déjà saisi (une seule fois).
   const cl = collectionConseilLecture();
   const rc = await fetch(`${url}/api/collections/${cl.name}`, { headers });
