@@ -181,7 +181,7 @@ export default function Login() {
           <p className="text-center text-sm text-[#4B5563] dark:text-[#99C9FF] mt-6">
             Pas encore de compte ?{" "}
             {/* 1.4.16 : page « Application » du site (Google Play, App Store, APK), plus le fichier APK directement. */}
-            <a href="https://chay.fr/application" className="text-[#6B2D6B] dark:text-[#B06FB0] font-medium hover:underline">
+            <a href="https://chay.fr/application-chay/" className="text-[#6B2D6B] dark:text-[#B06FB0] font-medium hover:underline">
               Téléchargez l'application
             </a>
           </p>
