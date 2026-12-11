@@ -2,7 +2,8 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Play, Pause, Wand2, Timer, Save, Plus, Trash2, FileText, Search, Upload, Check, X } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useToast } from "@/components/ui/use-toast";
-import { FONDS_KARAOKE, cssFond, depuisMinutes, enMinutes, lireFond, proposerTemps } from "@/lib/karaoke";
+import { ANIMATIONS_KARAOKE, ANIMATION_DEFAUT, FONDS_KARAOKE, cssFond, depuisMinutes, enMinutes, lireAnimation, lireFond, proposerTemps } from "@/lib/karaoke";
+import ChoixAnimationKaraoke from "@/components/admin/ChoixAnimationKaraoke";
 import { lignesParole } from "@/lib/texteHtml";
 import { FORMATS_PAROLES, chercherPistes, lignesDepuisFichier } from "@/lib/importParoles";
 
@@ -45,6 +46,8 @@ export default function AdminKaraoke() {
   const [pisteId, setPisteId] = useState("");
   const [titre, setTitre] = useState("");
   const [fond, setFond] = useState(null); // null = fond par défaut
+  const [animation, setAnimation] = useState(""); // "" = animation par défaut
+  const [animationDefaut, setAnimationDefaut] = useState(ANIMATION_DEFAUT);
   const [lignes, setLignes] = useState([]);
   const [duree, setDuree] = useState(0);
   const [joue, setJoue] = useState(false);
@@ -64,6 +67,7 @@ export default function AdminKaraoke() {
       const d = (k || []).find((x) => x.musique_id === "defaut") || null;
       setDefaut(d);
       setFondDefaut(lireFond(d?.fond));
+      setAnimationDefaut(lireAnimation(d?.animation) || ANIMATION_DEFAUT);
       setKaraokes((k || []).filter((x) => x.musique_id !== "defaut"));
       setParoles((pa || []).filter((x) => x.body));
     });
@@ -80,6 +84,7 @@ export default function AdminKaraoke() {
     const p = pistes.find((x) => x.id === id);
     setTitre(k?.titre || p?.title || "");
     setFond(lireFond(k?.fond));
+    setAnimation(lireAnimation(k?.animation));
     setDuree(Number(p?.duration_seconds) || 0);
     let l = [];
     try { l = JSON.parse(k?.lignes || "[]"); } catch { l = []; }
@@ -132,6 +137,7 @@ export default function AdminKaraoke() {
       musique_id: pisteId,
       titre: titre.trim(),
       fond: fond ? fond.join(",") : "",
+      animation,
       lignes: JSON.stringify(lignes.filter((l) => l.texte.trim()).map((l, i) => ({ t: depuisMinutes(l.temps), texte: l.texte.trim(), i }))
         .map(({ t, texte }) => ({ t, texte }))),
     };
@@ -155,11 +161,11 @@ export default function AdminKaraoke() {
   };
   const enregistrerDefaut = async () => {
     setOccupe(true);
-    const data = { musique_id: "defaut", titre: "Fond par défaut", lignes: "[]", fond: (fondDefaut || FONDS_KARAOKE[0].couleurs).join(",") };
+    const data = { musique_id: "defaut", titre: "Fond par défaut", lignes: "[]", fond: (fondDefaut || FONDS_KARAOKE[0].couleurs).join(","), animation: animationDefaut };
     try {
       const r = defaut ? await base44.entities.Karaoke.update(defaut.id, data) : await base44.entities.Karaoke.create(data);
       setDefaut(r);
-      toast({ title: "Fond par défaut enregistré" });
+      toast({ title: "Réglages par défaut enregistrés" });
     } catch { toast({ title: "Échec de l'enregistrement", variant: "destructive" }); } finally { setOccupe(false); }
   };
 
@@ -170,10 +176,12 @@ export default function AdminKaraoke() {
   return (
     <div className="space-y-5">
       <details className="rounded-2xl border border-border p-3">
-        <summary className="cursor-pointer text-sm font-bold">Fond par défaut (chants sans fond choisi)</summary>
+        <summary className="cursor-pointer text-sm font-bold">Fond et animation par défaut (chants sans choix)</summary>
         <div className="mt-3 space-y-3">
           <ChoixFond valeur={fondDefaut} onChange={setFondDefaut} />
-          <button type="button" onClick={enregistrerDefaut} disabled={occupe} className="rounded-full bg-primary px-4 py-1.5 text-sm font-bold text-primary-foreground disabled:opacity-40">Enregistrer le fond par défaut</button>
+          <p className="pt-1 text-sm font-bold">Animation du texte par défaut</p>
+          <ChoixAnimationKaraoke valeur={animationDefaut} onChange={setAnimationDefaut} fond={fondDefaut} />
+          <button type="button" onClick={enregistrerDefaut} disabled={occupe} className="rounded-full bg-primary px-4 py-1.5 text-sm font-bold text-primary-foreground disabled:opacity-40">Enregistrer les réglages par défaut</button>
         </div>
       </details>
 
@@ -224,6 +232,17 @@ export default function AdminKaraoke() {
             </label>
             {fond && <ChoixFond valeur={fond} onChange={setFond} />}
           </div>
+
+          {/* 1.4.16 : animation du passage d'une phrase à l'autre, avec une démonstration de chacune. */}
+          <details className="rounded-2xl border border-border p-3">
+            <summary className="cursor-pointer text-sm font-bold">
+              Animation du texte : {ANIMATIONS_KARAOKE.find((a) => a.id === animation)?.nom || `par défaut (${ANIMATIONS_KARAOKE.find((a) => a.id === animationDefaut)?.nom || "Fondu doux"})`}
+            </summary>
+            <div className="mt-3">
+              <ChoixAnimationKaraoke valeur={animation} onChange={setAnimation} fond={fond || fondDefaut} avecDefaut
+                nomDefaut={ANIMATIONS_KARAOKE.find((a) => a.id === animationDefaut)?.nom} />
+            </div>
+          </details>
 
           <div className="sticky top-0 z-10 flex flex-wrap items-center gap-2 rounded-2xl border border-border bg-background/95 p-3 backdrop-blur">
             <button type="button" onClick={() => ecouter()} className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3 py-1.5 text-sm font-bold text-primary-foreground">

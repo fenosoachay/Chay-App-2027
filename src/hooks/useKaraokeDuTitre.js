@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
-import { lireFond, lireLignes } from "@/lib/karaoke";
+import { lireAnimation, lireFond, lireLignes } from "@/lib/karaoke";
 
 // 1.4.15 : karaoké du titre en lecture (Admin › Karaoké) et fond par défaut (musique_id « defaut »).
 // Gardés en mémoire et sur l'appareil : disponibles hors connexion une fois vus.
@@ -16,7 +16,7 @@ const garder = (id, v) => {
   } catch { /* stockage plein : tant pis */ }
 };
 const connu = (id) => (memoire.has(id) ? memoire.get(id) : lireCache()[id]);
-const simplifier = (r) => (r ? { titre: r.titre || "", lignes: r.lignes || "", fond: r.fond || "" } : false);
+const simplifier = (r) => (r ? { titre: r.titre || "", lignes: r.lignes || "", fond: r.fond || "", animation: r.animation || "" } : false);
 
 export function useKaraokeDuTitre(trackId) {
   const calculer = () => {
@@ -25,7 +25,8 @@ export function useKaraokeDuTitre(trackId) {
     const lignes = lireLignes(k.lignes);
     if (!lignes.length) return null;
     const defaut = connu("defaut");
-    return { titre: k.titre, lignes, fond: lireFond(k.fond) || lireFond(defaut?.fond) };
+    // 1.4.16 : animation du chant, sinon celle par défaut (enregistrement « defaut »), sinon le fondu.
+    return { titre: k.titre, lignes, fond: lireFond(k.fond) || lireFond(defaut?.fond), animation: lireAnimation(k.animation) || lireAnimation(defaut?.animation) };
   };
   const [karaoke, setKaraoke] = useState(calculer);
   useEffect(() => {

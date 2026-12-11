@@ -90,3 +90,31 @@ export function lireFond(v) {
 
 /** Couleurs → dégradé CSS (de haut en bas). */
 export const cssFond = (couleurs) => `linear-gradient(160deg, ${(couleurs || FONDS_KARAOKE[0].couleurs).join(", ")})`;
+
+/**
+ * 1.4.16 : animation du passage d'une phrase à l'autre, choisie par les admins (Admin › Karaoké) pour chaque chant
+ * ou pour tous (fond par défaut). « fondu » par défaut : vrai fondu enchaîné, sans mouvement.
+ */
+export const ANIMATIONS_KARAOKE = [
+  { id: "fondu", nom: "Fondu doux", aide: "Les phrases s'effacent et apparaissent en douceur, sans bouger." },
+  { id: "glisse", nom: "Glissement", aide: "Les phrases montent lentement, comme un défilement." },
+  { id: "zoom", nom: "Zoom léger", aide: "La nouvelle phrase grandit doucement en apparaissant." },
+  { id: "flou", nom: "Mise au point", aide: "La phrase passe du flou au net." },
+  { id: "remplissage", nom: "Remplissage", aide: "La phrase chantée se colore de gauche à droite, au rythme du chant." },
+];
+export const ANIMATION_DEFAUT = "fondu";
+
+/** Valeur enregistrée → animation connue, ou "" (= celle par défaut). */
+export function lireAnimation(v) {
+  const s = String(v || "").trim();
+  return ANIMATIONS_KARAOKE.some((a) => a.id === s) ? s : "";
+}
+
+/** Avancement de la phrase chantée (0 à 1), pour le remplissage : de son début au début de la suivante. */
+export function avancementLigne(temps, active, t, dureeDerniere = 4) {
+  if (active < 0 || active >= temps.length) return 0;
+  const debut = temps[active];
+  const fin = active + 1 < temps.length ? temps[active + 1] : debut + dureeDerniere;
+  if (!(fin > debut)) return 1;
+  return Math.min(1, Math.max(0, (t - debut) / (fin - debut)));
+}

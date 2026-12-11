@@ -6,6 +6,7 @@
 //                              Lecture pour tous les comptes connectés, écriture admins.
 //   ConseilLecture (collection) textes de Bible › Conseils de lecture (plusieurs textes, dans l'ordre choisi) ;
 //                              le premier texte, saisi avant cette collection (PageTexte cle « conseils »), y est recopié.
+//   Karaoke.animation          animation du texte choisie par les admins (fondu, glisse, zoom, flou, remplissage).
 // Usage (tunnel SSH ouvert, SUPERUSER, MFA désactivée le temps de la migration) :
 //   node pocketbase/scripts/migrer-1-4-16.mjs              -> simulation
 //   node pocketbase/scripts/migrer-1-4-16.mjs --appliquer  -> applique
@@ -45,8 +46,24 @@ export function collectionConseilLecture() {
   };
 }
 
+export const CHAMPS = { Karaoke: [texte('animation', 30)] };
+
 export async function migrer(url, headers, { appliquer = false, log = () => {} } = {}) {
   const faits = [];
+  for (const [nom, champs] of Object.entries(CHAMPS)) {
+    const r = await fetch(`${url}/api/collections/${nom}`, { headers });
+    if (!r.ok) throw new Error(`lecture de ${nom} impossible (HTTP ${r.status})`);
+    const col = await r.json();
+    const noms = new Set((col.fields || []).map((f) => f.name));
+    const manquants = champs.filter((f) => !noms.has(f.name));
+    if (!manquants.length) { log(`  = ${nom} : champs déjà présents`); continue; }
+    log(`  - ${nom} : nouveaux champs ${manquants.map((f) => f.name).join(', ')}`);
+    if (appliquer) {
+      const p = await fetch(`${url}/api/collections/${nom}`, { method: 'PATCH', headers, body: JSON.stringify({ fields: [...col.fields, ...manquants] }) });
+      if (!p.ok) throw new Error(`${nom} : modification refusée (HTTP ${p.status}) ${(await p.text()).slice(0, 300)}`);
+    }
+    faits.push(...manquants.map((f) => `${nom}.${f.name}`));
+  }
   const c = collectionBibleReglage();
   const r = await fetch(`${url}/api/collections/${c.name}`, { headers });
   if (r.ok) log(`  = ${c.name} existe déjà`);

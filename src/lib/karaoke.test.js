@@ -41,3 +41,15 @@ test("1.4.15 karaoké : lignes et fond", async () => {
   assert.equal(lireFond("#111111"), null);
   assert.equal(cssFond(["#111111", "#222222"]), "linear-gradient(160deg, #111111, #222222)");
 });
+
+test("1.4.16 : animations au choix et avancement de la phrase chantée", async () => {
+  const { ANIMATIONS_KARAOKE, lireAnimation, avancementLigne } = await import("./karaoke.js");
+  assert.equal(ANIMATIONS_KARAOKE.length, 5);
+  assert.equal(lireAnimation("flou"), "flou");
+  assert.equal(lireAnimation("inconnue"), "");
+  assert.equal(lireAnimation(""), "");
+  assert.equal(avancementLigne([0, 10, 20], 0, 5), 0.5);
+  assert.equal(avancementLigne([0, 10, 20], 1, 25), 1);
+  assert.equal(avancementLigne([0, 10, 20], 2, 22), 0.5); // dernière ligne : 4 s par défaut
+  assert.equal(avancementLigne([0, 10, 20], -1, 0), 0);
+});
