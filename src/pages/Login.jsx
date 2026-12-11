@@ -9,7 +9,6 @@ import { Mail, Lock, AlertCircle } from "lucide-react";
 import { safeReturnTo } from "@/lib/authReturnTo";
 import LoginButton from "@/components/auth/LoginButton";
 import PasswordInput from "@/components/PasswordInput";
-import { APK_URL } from "@/lib/apkRelease";
 import AuthPageBackground from "@/components/auth/AuthPageBackground";
 import { enregistrerIdentifiants, proposerIdentifiants } from "@/lib/identifiants";
 
@@ -181,7 +180,8 @@ export default function Login() {
         ) : (
           <p className="text-center text-sm text-[#4B5563] dark:text-[#99C9FF] mt-6">
             Pas encore de compte ?{" "}
-            <a href={APK_URL} className="text-[#6B2D6B] dark:text-[#B06FB0] font-medium hover:underline">
+            {/* 1.4.16 : page « Application » du site (Google Play, App Store, APK), plus le fichier APK directement. */}
+            <a href="https://chay.fr/application" className="text-[#6B2D6B] dark:text-[#B06FB0] font-medium hover:underline">
               Téléchargez l'application
             </a>
           </p>
@@ -189,4 +189,4 @@ export default function Login() {
       </div>
     </AuthPageBackground>
   );
-}
+}
