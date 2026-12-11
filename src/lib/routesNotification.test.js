@@ -146,3 +146,8 @@ test("serveur : le push du contenu porte la route exacte, le sidecar la transmet
   assert.match(side, /route: String\(n\.route \|\| ''\)/);
   assert.match(side, /notification\.route = n\.route/);
 });
+
+test("1.4.16 : fond d'écran : la notification ouvre le fond visé (?fond=…), qui brille", () => {
+  assert.equal(routeContenu({ resource_type: "Wallpaper", resource_id: "abc123" }), "/media?cat=fonds&fond=abc123");
+  assert.equal(routeContenu({ resource_type: "Wallpaper" }), "/media?cat=fonds");
+});

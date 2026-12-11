@@ -1,10 +1,12 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Download, ImageDown, Loader2 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useToast } from "@/components/ui/use-toast";
 import { enregistrerFond, trierFonds, vignetteFond } from "@/lib/fondsEcran";
 import GalleryViewer from "./GalleryViewer";
 import { useBackHandler } from "@/hooks/useBackHandler";
+import { faireBrillerEcran } from "@/lib/ecranBrille";
 
 // Multimédia › « Fond d'écran » : grille de vignettes (format téléphone) ; un toucher ouvre l'aperçu
 // dans la visionneuse partagée GalleryViewer (glissement gauche/droite, plein écran).
@@ -27,7 +29,28 @@ export default function FondsEcran() {
     return () => { actif = false; };
   }, []);
 
-  useBackHandler(viewerItem !== null, () => setViewerItem(null));
+  // 1.4.16 : ouvert depuis une notification (?fond=…) : le fond visé s'ouvre et l'écran brille en or, comme une photo.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const cible = searchParams.get("fond");
+  const dejaBrille = useRef(null);
+  useEffect(() => {
+    if (!cible || !liste || dejaBrille.current === cible) return;
+    const f = liste.find((x) => x.id === cible);
+    if (!f) return;
+    dejaBrille.current = cible;
+    setViewerItem(f);
+    faireBrillerEcran();
+  }, [cible, liste]);
+  const fermer = () => {
+    setViewerItem(null);
+    if (cible) {
+      const next = new URLSearchParams(searchParams);
+      next.delete("fond");
+      setSearchParams(next, { replace: true });
+    }
+  };
+
+  useBackHandler(viewerItem !== null, fermer);
 
   const enregistrer = async (fond) => {
     setEnvoi(true);
@@ -83,7 +106,7 @@ export default function FondsEcran() {
       <GalleryViewer
         items={itemsForViewer}
         index={viewerItem ? itemsForViewer.findIndex((i) => i.id === viewerItem.id) : null}
-        onClose={() => setViewerItem(null)}
+        onClose={fermer}
         sansCommentaires
         sansGestion
         actionsHaut={(photo) => {
@@ -104,4 +127,4 @@ export default function FondsEcran() {
       />
     </>
   );
-}
+}

@@ -26,7 +26,7 @@ export function routeContenu(c) {
   if (id && type === "Announcement") return `/?annonce=${q(id)}`;
   if (id && type === "CoupDeCoeur") return `/?coeur=${q(id)}`; // 1.4.8 : accueil › Coup de cœur, qui brille
   // 1.4.15 : fonds d'écran, coloriages, mots croisés et question logique ont aussi leur notification.
-  if (type === "Wallpaper") return "/media?cat=fonds";
+  if (type === "Wallpaper") return id ? `/media?cat=fonds&fond=${q(id)}` : "/media?cat=fonds"; // 1.4.16 : le fond visé s'ouvre et brille
   if (type === "Coloriage") return "/kids?vue=jeux&jeu=coloriage";
   if (type === "MotCroise") return "/mots-croises";
   if (type === "QuestionLogique") return "/?question=1";
