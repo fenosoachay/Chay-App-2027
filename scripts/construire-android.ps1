@@ -16,6 +16,10 @@ if (-not (Select-String -Path 'src\api\backendConfig.js' -Pattern "VITE_BACKEND 
   throw "ARRET : src\api\backendConfig.js ne vise plus PocketBase (api.chay.fr) par defaut."
 }
 $env:VITE_BACKEND = 'pocketbase'
+# 1.4.16 : les variables du PC (.env.local, faite pour les essais en local) ne doivent pas entrer dans l'app publiee :
+# sans ces deux lignes, l'app visait http://127.0.0.1:8090 (refuse par publier-membres, heureusement).
+$env:VITE_PB_URL = 'https://api.chay.fr'
+$env:VITE_PUBLIC_APP_URL = 'https://membres.chay.fr'
 
 # 3. Version : build.gradle = premiere entree de src\lib\nouveautes.js
 $gradle = Get-Content 'android\app\build.gradle' -Raw
@@ -33,7 +37,12 @@ try {
   if ($LASTEXITCODE -ne 0) { throw "ARRET : echec de Gradle." }
 } finally { Pop-Location }
 
-# 5. Les deux fichiers doivent etre neufs
+# 5. Aucune adresse de test dans le site de l'app (meme controle que publier-membres)
+$test = Get-ChildItem 'android\app\src\main\assets\public' -Recurse -Include *.js,*.html,*.json |
+  Select-String -Pattern '127\.0\.0\.1:|:8090\b|:8092\b' -List
+if ($test) { throw "ARRET : adresse de test dans l'app : $($test[0].Path). Rien n'est a publier." }
+
+# 6. Les deux fichiers doivent etre neufs
 $apk = 'android\app\build\outputs\apk\release\app-release.apk'
 $aab = 'android\app\build\outputs\bundle\play\app-play.aab'
 foreach ($f in @($apk, $aab)) {
