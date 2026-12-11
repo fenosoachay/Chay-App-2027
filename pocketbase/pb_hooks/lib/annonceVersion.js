@@ -32,9 +32,10 @@ function canaux(settings) {
 
 /** Textes de l'annonce. `mail` = lib/courriel.js (pour l'e-mail). */
 function contenus(v) {
-  // 1.4.0 : les mises à jour sont obligatoires (l'ancienne version ne fonctionne plus).
-  const titre = `Mise à jour obligatoire de l'app Chay : ${v.version_name}`;
-  const corps = 'Chay ne fonctionne plus sans cette mise à jour. Touchez pour l\'installer.';
+  // 1.4.16 : texte exact : l'ancienne version continue de fonctionner (seules les versions d'avant la 1.4.0 sont
+  // refusées par le serveur, lib/versionMin.js). Plus de « obligatoire, ne fonctionne plus ».
+  const titre = `Nouvelle version de l'app Chay : ${v.version_name}`;
+  const corps = 'Une nouvelle version est disponible. Touchez pour découvrir les nouveautés et mettre l\'app à jour.';
   return { titre, corps };
 }
 
@@ -42,9 +43,12 @@ function courriel(mail, v) {
   const { titre } = contenus(v);
   const html = mail.shell(titre,
     mail.paragraph(`La version <strong>${mail.escapeHtml(v.version_name)}</strong> de l'application Android Chay est disponible.`)
-    + mail.paragraph('Téléchargez-la puis ouvrez le fichier pour mettre l\'app à jour : vos données sont conservées.')
+    + mail.paragraph('App installée depuis Google Play : faites la mise à jour depuis l\'app ou le Play Store.')
+    + mail.paragraph('App installée depuis le site : téléchargez-la puis ouvrez le fichier ; vos données sont conservées.')
     + mail.button(APK_URL, 'Télécharger la mise à jour'));
-  const texte = `La version ${v.version_name} de l'application Android Chay est disponible.\n\nTéléchargez-la : ${APK_URL}`;
+  const texte = `La version ${v.version_name} de l'application Android Chay est disponible.\n\n`
+    + `App installée depuis Google Play : mettez-la à jour depuis l'app ou le Play Store.\n`
+    + `App installée depuis le site : ${APK_URL}`;
   return { sujet: titre, html, texte };
 }
 
