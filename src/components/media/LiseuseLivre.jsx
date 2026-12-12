@@ -8,7 +8,8 @@ import { cheminOpf, clePosition, docxEnHtml, formatLivre, lireOpf, odtEnHtml, re
 // 1.4.17 : liseuse des livres recommandés (Multimédia › Article › Livres), « façon Wattpad » : tout le livre en
 // continu, on fait défiler ; taille du texte et fond (sombre, sépia, clair) au choix ; la page reprend là où on
 // s'était arrêté (ce téléphone). EPUB (avec ses images), Word, LibreOffice et texte ; PDF aussi, dans l'app
-// (pages dessinées par pdf.js, copie locale /vendor/pdfjs, seulement quand elles sont à l'écran).
+// (pages dessinées par pdf.js, copie locale /vendor/pdfjs, seulement quand elles sont à l'écran ; wasm/ et
+// standard_fonts/ : images des PDF scannés (JPEG 2000, JBIG2) et polices non incluses, sinon la page reste blanche).
 
 const THEMES = {
   sombre: { fond: "#111014", texte: "#e9e4da", titre: "#f5d37a", nom: "Sombre" },
@@ -61,7 +62,7 @@ function epubEnChapitres(octets, urls) {
 async function chargerPdf(octets, docs) {
   const pdfjs = await import(/* @vite-ignore */ "/vendor/pdfjs/pdf.min.js");
   pdfjs.GlobalWorkerOptions.workerSrc = "/vendor/pdfjs/pdf.worker.min.js";
-  const doc = await pdfjs.getDocument({ data: octets, isEvalSupported: false }).promise;
+  const doc = await pdfjs.getDocument({ data: octets, isEvalSupported: false, wasmUrl: "/vendor/pdfjs/wasm/", standardFontDataUrl: "/vendor/pdfjs/standard_fonts/" }).promise;
   docs.push(doc);
   const premiere = (await doc.getPage(1)).getViewport({ scale: 1 });
   return [{ titre: "", pdf: doc, ratio: premiere.height / premiere.width }];

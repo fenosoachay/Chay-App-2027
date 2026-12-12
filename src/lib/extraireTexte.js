@@ -108,7 +108,7 @@ export function texteZip(format, octets) {
 async function textePdf(octets) {
   const pdfjs = await import(/* @vite-ignore */ "/vendor/pdfjs/pdf.min.js");
   pdfjs.GlobalWorkerOptions.workerSrc = "/vendor/pdfjs/pdf.worker.min.js";
-  const doc = await pdfjs.getDocument({ data: octets, isEvalSupported: false }).promise;
+  const doc = await pdfjs.getDocument({ data: octets, isEvalSupported: false, wasmUrl: "/vendor/pdfjs/wasm/", standardFontDataUrl: "/vendor/pdfjs/standard_fonts/" }).promise;
   const pages = [];
   for (let n = 1; n <= doc.numPages; n++) {
     const page = await doc.getPage(n);
