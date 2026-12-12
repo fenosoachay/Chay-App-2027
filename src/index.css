@@ -679,3 +679,11 @@ html[data-police-grande] .flex:not(.flex-col):not([data-barre-icones]) > .flex-1
 .chay-conseil ul { list-style: disc; }
 .chay-conseil ol { list-style: decimal; }
 .chay-conseil strong { font-weight: 700; }
+
+/* 1.4.17 : liseuse des livres (Multimédia › Article › Livres). */
+.chay-liseuse p { margin: 0 0 1em; text-align: justify; hyphens: auto; }
+.chay-liseuse h1, .chay-liseuse h2, .chay-liseuse h3 { font-family: Poppins, sans-serif; font-weight: 700; color: var(--titre); line-height: 1.3; margin: 1.2em 0 .6em; }
+.chay-liseuse h1 { font-size: 1.5em; } .chay-liseuse h2 { font-size: 1.3em; } .chay-liseuse h3 { font-size: 1.12em; }
+.chay-liseuse img { max-width: 100%; height: auto; margin: 1em auto; display: block; border-radius: .5rem; }
+.chay-liseuse blockquote { border-left: 3px solid var(--titre); padding-left: 1em; font-style: italic; opacity: .9; }
+.chay-liseuse a { color: inherit; text-decoration: underline; }

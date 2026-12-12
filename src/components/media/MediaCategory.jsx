@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Lock, Search, Smartphone, Unlock } from "lucide-react";
+import { ChevronLeft, ChevronRight, Library, Lock, Search, Smartphone, Unlock } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 import ArticleCard from "@/components/media/ArticleCard";
 import RadioPlayer from "@/components/radio/RadioPlayer";
@@ -7,6 +7,7 @@ import PlaylistCategoryView from "@/components/media/PlaylistCategoryView";
 import YouTubeCategoryView from "@/components/media/YouTubeCategoryView";
 import FavoritesView from "@/components/media/FavoritesView";
 import FondsEcran from "@/components/media/FondsEcran";
+import LivresView from "@/components/media/LivresView";
 import TuileGalerie from "@/components/media/TuileGalerie";
 import GalleryViewer from "@/components/media/GalleryViewer";
 import ListeTriable from "@/components/media/ListeTriable";
@@ -35,6 +36,7 @@ const TITLES = {
   gallery: "Galerie",
   playlist: "Votre Playlist",
   fonds: "Fond d'écran",
+  livres: "Livres",
   paroles: "Paroles",
   verset: "Verset",
 };
@@ -232,6 +234,9 @@ export default function MediaCategory({
   // Galerie › Fond d'écran ouvert (le bouton retour du téléphone revient à la Galerie).
   const [fondsOuverts, setFondsOuverts] = useState(false);
   useBackHandler(fondsOuverts, () => setFondsOuverts(false));
+  // 1.4.17 : Article › Livres ouvert (le bouton retour du téléphone revient aux Articles).
+  const [livresOuverts, setLivresOuverts] = useState(false);
+  useBackHandler(livresOuverts, () => setLivresOuverts(false));
 
   const clearTarget = (key) => {
     const next = new URLSearchParams(searchParams);
@@ -440,10 +445,31 @@ export default function MediaCategory({
         </NavigationPlaylists>
       )}
 
-      {cat === "articles" && (
+      {cat === "articles" && livresOuverts && (
+        <div>
+          <h3 className="font-display font-extrabold text-xl mb-4">Livres</h3>
+          <LivresView />
+        </div>
+      )}
+
+      {cat === "articles" && !livresOuverts && (
         <NavigationPlaylists
           {...nav("articles", tousArticles, articles.length, searchParams.get("article"), "Article")}
           vignette={(a) => a.cover_url}
+          avantGrille={(
+            // 1.4.17 : livres recommandés, rangés dans les Articles (comme « Fond d'écran » dans la Galerie).
+            <button
+              type="button"
+              onClick={() => setLivresOuverts(true)}
+              className="mb-5 flex w-full items-center gap-3 rounded-2xl border border-border bg-card p-3 text-left hover:bg-muted"
+            >
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-[#4a2c7a] to-[#c0782e] text-white">
+                <Library className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <span className="min-w-0 flex-1 truncate font-bold">Livres</span>
+              <ChevronRight className="h-5 w-5 shrink-0 text-foreground/40" aria-hidden="true" />
+            </button>
+          )}
           renderContenus={(sp, liste) => (
             <ArticlesGrid
               isAdmin={false}
@@ -608,6 +634,7 @@ export default function MediaCategory({
 
 
       {cat === "fonds" && <FondsEcran />}
+      {cat === "livres" && <LivresView />}
 
       {cat === "paroles" && <ParolesCategoryView titre={libelles.paroles || TITLES.paroles} onBack={handleBack} />}
 

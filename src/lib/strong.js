@@ -1,22 +1,14 @@
 // 1.4.15 : numéros Strong de la Bible Darby (mot français → mot hébreu ou grec d'origine).
 // Fichiers de l'app : /data/strong/darby_strong.json (versets balisés « {mot|H430} ») et /data/strong/lexique.json
-// (Strong 1890, domaine public ; données Open Scriptures, CC-BY-SA). Gardés en cache : hors connexion.
-import { getCachedJson, setCachedJson } from "./offlineCache.js";
+// (Strong 1890, domaine public ; données Open Scriptures, CC-BY-SA). 1.4.17 : lus seulement avec Internet (retirés
+// de l'app Android / iPhone, chargés depuis membres.chay.fr), gardés en mémoire le temps de la session.
+import { chargerJsonEnLigne } from "./enLigne.js";
 
 const memoire = {};
 async function charger(nom) {
   if (memoire[nom]) return memoire[nom];
-  const url = `/data/strong/${nom}.json`;
-  const cle = `strong-v1:${url}`;
-  let data = await getCachedJson(cle).catch(() => null);
-  if (!data) {
-    const r = await fetch(url, { cache: "default" });
-    if (!r.ok) throw new Error(`HTTP ${r.status}`);
-    data = await r.json();
-    setCachedJson(cle, data).catch(() => {});
-  }
-  memoire[nom] = data;
-  return data;
+  memoire[nom] = await chargerJsonEnLigne(`/data/strong/${nom}.json`);
+  return memoire[nom];
 }
 
 export const chargerVersetsStrong = () => charger("darby_strong");

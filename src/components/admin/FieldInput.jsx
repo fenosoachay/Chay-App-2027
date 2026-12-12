@@ -339,6 +339,8 @@ function FileUploadField({ field, value, onChange, onUploadingChange, onChangeCh
         const apercu = await creerApercu(file);
         onChangeChamp?.(field.apercu, apercu ? await uploadToBase44(new File([apercu], "apercu.jpg", { type: "image/jpeg" })) : "");
       }
+      // 1.4.17 : nom d'origine du fichier gardé à côté (ex. livres : « Le Voyage du pèlerin.epub »).
+      if (field.nomField) onChangeChamp?.(field.nomField, file.name);
       onChange(url);
       setStatus("done");
       setFileToRetry(null);

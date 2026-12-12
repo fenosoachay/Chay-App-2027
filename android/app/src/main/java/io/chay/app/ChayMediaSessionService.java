@@ -21,10 +21,10 @@ public class ChayMediaSessionService extends MediaSessionService {
     private static String routeCourante;
     private static ChayMediaSessionService instance;
 
-    // Lecture non-stop (« Votre Playlist ») : fondu enchaîné. Dans les 5 dernières secondes d'un titre, un second
+    // Lecture non-stop (« Votre Playlist ») : fondu enchaîné (1.4.17 : 3 s). Dans les 3 dernières secondes d'un titre, un second
     // lecteur démarre le titre suivant en silence ; le volume du premier baisse pendant que celui du second monte.
     // À la fin, le second lecteur devient le lecteur de la session (notification, boutons) et le premier est libéré.
-    static final long FONDU_MS = 5000;
+    static final long FONDU_MS = 3000;
     private static boolean fonduActif = false;
     private final Handler surveillant = new Handler(Looper.getMainLooper());
     private ExoPlayer suivant;          // lecteur du titre suivant pendant le fondu

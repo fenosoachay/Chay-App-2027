@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Play, Pause, Wand2, Timer, Save, Plus, Trash2, FileText, Search, Upload, Check, X } from "lucide-react";
+import { Play, Pause, Wand2, Timer, Save, Plus, Trash2, FileText, Search, Upload, Check, X, Lock, Unlock, Copy } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useToast } from "@/components/ui/use-toast";
-import { ANIMATIONS_KARAOKE, ANIMATION_DEFAUT, FONDS_KARAOKE, cssFond, depuisMinutes, enMinutes, lireAnimation, lireFond, proposerTemps } from "@/lib/karaoke";
+import { ANIMATIONS_KARAOKE, ANIMATION_DEFAUT, FONDS_KARAOKE, cssFond, depuisMinutes, dupliquerLignes, enMinutes, lireAnimation, lireFond, proposerTemps } from "@/lib/karaoke";
+import ListeTriable from "@/components/media/ListeTriable";
 import ChoixAnimationKaraoke from "@/components/admin/ChoixAnimationKaraoke";
 import { lignesParole } from "@/lib/texteHtml";
 import { FORMATS_PAROLES, chercherPistes, lignesDepuisFichier } from "@/lib/importParoles";
@@ -34,7 +35,11 @@ function ChoixFond({ valeur, onChange }) {
   );
 }
 
-const vide = () => ({ temps: "", texte: "" });
+// 1.4.17 : chaque ligne a une clé stable (glisser-déposer au cadenas, lignes cochées pour la copie).
+let compteur = 0;
+const nouvelleCle = () => `l${Date.now().toString(36)}${(compteur += 1)}`;
+const ligne = (temps = "", texte = "") => ({ cle: nouvelleCle(), temps, texte });
+const vide = () => ligne();
 
 export default function AdminKaraoke() {
   const { toast } = useToast();
@@ -56,6 +61,9 @@ export default function AdminKaraoke() {
   const audio = useRef(null);
   const fichier = useRef(null);
   const [recherche, setRecherche] = useState("");
+  // 1.4.17 : cadenas ouvert = on glisse les lignes pour changer leur place ; lignes cochées = à dupliquer.
+  const [deplacement, setDeplacement] = useState(false);
+  const [choisies, setChoisies] = useState(() => new Set());
 
   useEffect(() => {
     Promise.all([
@@ -88,14 +96,17 @@ export default function AdminKaraoke() {
     setDuree(Number(p?.duration_seconds) || 0);
     let l = [];
     try { l = JSON.parse(k?.lignes || "[]"); } catch { l = []; }
-    setLignes(Array.isArray(l) && l.length ? l.map((x) => ({ temps: x.t === null || x.t === undefined ? "" : enMinutes(x.t), texte: String(x.texte || "") })) : []);
+    setLignes(Array.isArray(l) && l.length ? l.map((x) => ligne(x.t === null || x.t === undefined ? "" : enMinutes(x.t), String(x.texte || ""))) : []);
+    setChoisies(new Set());
+    setDeplacement(false);
   };
 
   const importer = (id) => {
     const p = paroles.find((x) => x.id === id);
     if (!p) return;
     if (lignes.some((l) => l.texte.trim()) && !globalThis.confirm?.("Remplacer les lignes actuelles par cette parole ?")) return;
-    setLignes(lignesParole(p.body).map((texte) => ({ temps: "", texte })));
+    setLignes(lignesParole(p.body).map((texte) => ligne("", texte)));
+    setChoisies(new Set());
   };
   // 1.4.16 : paroles depuis un fichier (.txt, .docx, .odt) : une ligne du fichier = une ligne, l'admin met les temps.
   const importerFichier = async (f) => {
@@ -104,7 +115,8 @@ export default function AdminKaraoke() {
       const l = lignesDepuisFichier(f.name, new Uint8Array(await f.arrayBuffer()));
       if (!l.length) { toast({ title: "Aucune ligne trouvée", description: "Le fichier semble vide.", variant: "destructive" }); return; }
       if (lignes.some((x) => x.texte.trim()) && !globalThis.confirm?.(`Remplacer les lignes actuelles par les ${l.length} lignes du fichier ?`)) return;
-      setLignes(l.map((texte) => ({ temps: "", texte })));
+      setLignes(l.map((texte) => ligne("", texte)));
+      setChoisies(new Set());
       toast({ title: `${l.length} lignes importées`, description: "Il reste à mettre les temps (⏱ pendant l'écoute, ou « Proposer les temps »)." });
     } catch (e) {
       toast({ title: "Import impossible", description: e?.message || "Fichier illisible.", variant: "destructive" });
@@ -119,6 +131,14 @@ export default function AdminKaraoke() {
   const maj = (i, champ, v) => setLignes((ls) => ls.map((l, k) => (k === i ? { ...l, [champ]: v } : l)));
   const inserer = (i) => setLignes((ls) => [...ls.slice(0, i + 1), vide(), ...ls.slice(i + 1)]);
   const retirer = (i) => setLignes((ls) => ls.filter((_, k) => k !== i));
+  const cocher = (cle) => setChoisies((s) => { const n = new Set(s); if (n.has(cle)) n.delete(cle); else n.add(cle); return n; });
+  const dupliquer = () => {
+    const n = lignes.filter((l) => choisies.has(l.cle)).length;
+    if (!n) return;
+    setLignes((ls) => dupliquerLignes(ls, choisies, nouvelleCle));
+    setChoisies(new Set());
+    toast({ title: n > 1 ? `${n} lignes dupliquées` : "Ligne dupliquée", description: "Les copies sont juste après, sans temps : mettez-les pendant l'écoute (⏱)." });
+  };
   const ecouter = (sec) => {
     const a = audio.current;
     if (!a) return;
@@ -281,20 +301,59 @@ export default function AdminKaraoke() {
           <p className="-mt-3 text-xs text-foreground/60">Fichier .txt, Word (.docx) ou LibreOffice (.odt), déjà mis en lignes : chaque ligne devient une ligne du karaoké, les lignes vides sont ignorées.</p>
 
           <p className="text-xs text-foreground/60">
-            Temps en minutes:secondes (ex. 1:05). ⏱ prend le moment de l'écoute, ▶ écoute depuis la ligne.
+            Temps en minutes:secondes (ex. 1:05). ⏱ prend le moment de l'écoute, ▶ écoute depuis la ligne (le même bouton met en pause).
             {erreur >= 0 ? ` Ligne ${erreur + 1} : temps manquant ou avant la ligne précédente.` : ""}
           </p>
 
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" onClick={() => setDeplacement((d) => !d)} disabled={lignes.length < 2}
+              title={deplacement ? "Fermer le cadenas" : "Ouvrir le cadenas pour changer la place des lignes"}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-bold disabled:opacity-40 ${deplacement ? "border-primary bg-primary/10 text-primary" : "border-border"}`}>
+              {deplacement ? <Unlock className="h-4 w-4" /> : <Lock className="h-4 w-4" />} {deplacement ? "Terminé" : "Changer la place"}
+            </button>
+            {!deplacement && (
+              <button type="button" onClick={dupliquer} disabled={!choisies.size}
+                className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-sm font-bold disabled:opacity-40">
+                <Copy className="h-4 w-4" /> Dupliquer{choisies.size ? ` (${choisies.size})` : ""}
+              </button>
+            )}
+            {!deplacement && choisies.size > 0 && (
+              <button type="button" onClick={() => setChoisies(new Set())} className="text-xs font-bold text-foreground/60 underline">Tout décocher</button>
+            )}
+            {!deplacement && !choisies.size && <span className="text-xs text-foreground/55">Cochez une ou plusieurs lignes pour les dupliquer.</span>}
+          </div>
+
+          {deplacement ? (
+            <ListeTriable
+              id="karaoke-lignes"
+              items={lignes.map((l) => ({ ...l, id: l.cle }))}
+              onReorder={(liste) => setLignes(liste.map(({ id, ...l }) => l))}
+              className="space-y-1.5"
+              rowClassName="!rounded-xl !p-1.5"
+              renderRow={(l, i) => (
+                <div className="flex min-w-0 flex-1 items-center gap-2 text-sm">
+                  <span className="w-6 shrink-0 text-right text-xs text-foreground/50">{i + 1}</span>
+                  <span className="w-12 shrink-0 font-mono text-xs text-foreground/60">{l.temps || "—"}</span>
+                  <span className="min-w-0 flex-1 truncate">{l.texte || <em className="text-foreground/40">(vide)</em>}</span>
+                </div>
+              )}
+            />
+          ) : (
           <ol className="space-y-1.5">
             {lignes.map((l, i) => {
               const s = secondes[i];
               const enCours = s !== null && maintenant >= s && (secondes[i + 1] == null || maintenant < secondes[i + 1]);
               return (
-                <li key={i} className={`flex flex-wrap items-center gap-1.5 rounded-xl border px-2 py-1.5 sm:flex-nowrap ${i === erreur ? "border-destructive" : enCours ? "border-primary bg-primary/10" : "border-border"}`}>
+                <li key={l.cle} className={`flex flex-wrap items-center gap-1.5 rounded-xl border px-2 py-1.5 sm:flex-nowrap ${i === erreur ? "border-destructive" : enCours ? "border-primary bg-primary/10" : "border-border"}`}>
+                  <input type="checkbox" checked={choisies.has(l.cle)} onChange={() => cocher(l.cle)} aria-label={`Choisir la ligne ${i + 1} (dupliquer)`}
+                    className="h-4 w-4 shrink-0 accent-[#f5b93a]" />
                   <input value={l.temps} onChange={(e) => maj(i, "temps", e.target.value)} inputMode="decimal" placeholder="0:00" aria-label={`Début de la ligne ${i + 1}`}
                     className="w-[4.5rem] shrink-0 rounded-lg border border-border bg-background px-1.5 py-1 text-center font-mono text-sm" />
                   <button type="button" onClick={() => maj(i, "temps", enMinutes(maintenant))} title="Prendre le moment de l'écoute" aria-label="Maintenant" className="grid h-8 w-8 shrink-0 place-items-center rounded-full hover:bg-muted"><Timer className="h-4 w-4" /></button>
-                  <button type="button" onClick={() => s !== null && ecouter(s)} disabled={s === null} title="Écouter depuis cette ligne" aria-label="Écouter depuis cette ligne" className="grid h-8 w-8 shrink-0 place-items-center rounded-full hover:bg-muted disabled:opacity-30"><Play className="h-4 w-4" /></button>
+                  {/* 1.4.17 : le même bouton met en pause la ligne en cours d'écoute. */}
+                  <button type="button" onClick={() => { if (joue && enCours) ecouter(); else if (s !== null) ecouter(s); }} disabled={s === null}
+                    title={joue && enCours ? "Pause" : "Écouter depuis cette ligne"} aria-label={joue && enCours ? "Pause" : "Écouter depuis cette ligne"}
+                    className="grid h-8 w-8 shrink-0 place-items-center rounded-full hover:bg-muted disabled:opacity-30">{joue && enCours ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}</button>
                   <input value={l.texte} onChange={(e) => maj(i, "texte", e.target.value)} placeholder="Texte de la ligne" aria-label={`Texte de la ligne ${i + 1}`}
                     className="order-last min-w-0 basis-full rounded-lg border border-border bg-background px-2 py-1 text-sm sm:order-none sm:basis-auto sm:flex-1" />
                   <button type="button" onClick={() => inserer(i)} title="Ajouter une ligne en dessous" aria-label="Ajouter une ligne en dessous" className="grid h-8 w-8 shrink-0 place-items-center rounded-full hover:bg-muted"><Plus className="h-4 w-4" /></button>
@@ -303,6 +362,7 @@ export default function AdminKaraoke() {
               );
             })}
           </ol>
+          )}
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={() => setLignes((ls) => [...ls, vide()])} className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-sm font-bold"><Plus className="h-4 w-4" /> Ajouter une ligne</button>
             {existant && <button type="button" onClick={supprimer} disabled={occupe} className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-destructive px-3 py-1.5 text-sm font-bold text-destructive"><Trash2 className="h-4 w-4" /> Supprimer le karaoké</button>}

@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { getCachedJson, setCachedJson } from "@/lib/offlineCache";
+import { versionHorsLigne } from "@/lib/localBible";
 
 import { NIVEAUX_VERSION, VERSION_TOUJOURS, lireAcces, versionVisible } from "@/lib/bibleAccesRegles";
 
@@ -32,6 +33,18 @@ export function useAccesVersions() {
       .catch(() => {});
     return () => { actif = false; };
   }, []);
+  // 1.4.17 : hors connexion, seules les versions gardées dans l'app (Louis Segond, malgache…) sont proposées.
+  const [enLigne, setEnLigne] = useState(() => globalThis.navigator?.onLine !== false);
+  useEffect(() => {
+    const maj = () => setEnLigne(globalThis.navigator?.onLine !== false);
+    globalThis.addEventListener?.("online", maj);
+    globalThis.addEventListener?.("offline", maj);
+    return () => { globalThis.removeEventListener?.("online", maj); globalThis.removeEventListener?.("offline", maj); };
+  }, []);
   const compte = { role: user?.role, niveau: user?.niveau };
-  return { acces, visible: (id, mode) => versionVisible(acces, id, mode, compte) };
+  return {
+    acces,
+    enLigne,
+    visible: (id, mode) => (enLigne || versionHorsLigne(id)) && versionVisible(acces, id, mode, compte),
+  };
 }

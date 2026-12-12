@@ -22,6 +22,7 @@
 // consultable sans Internet.
 
 import { getCachedJson, setCachedJson } from "./offlineCache.js";
+import { chargerJsonEnLigne } from "./enLigne.js";
 
 export const LOCAL_BIBLES = {
   fr: { file: "lsg1910_fr_CORRIGE.json", label: "Louis Segond 1910 (LSG)" },
@@ -35,6 +36,12 @@ export const LOCAL_BIBLES = {
   fr_ostervald: { file: "ostervald_fr.json", label: "Bible Ostervald" },
   fr_pgr: { file: "perret_gentil_fr.json", label: "Bible Perret-Gentil et Rilliet" },
 };
+
+// 1.4.17 : versions lues seulement avec Internet (retirées de l'app Android / iPhone par scripts/alleger-app.mjs,
+// chargées depuis membres.chay.fr, jamais gardées pour le hors-ligne). Hors ligne : Louis Segond et malgache
+// (plus l'anglais et l'espagnol, pour l'assistant biblique).
+export const VERSIONS_EN_LIGNE = new Set(["fr_darby", "fr_martin", "fr_ostervald", "fr_pgr"]);
+export const versionHorsLigne = (lang) => !VERSIONS_EN_LIGNE.has(lang);
 
 const FETCH_CACHE_KEY = "bible-local-json-v2"; // versionné : invalide tout au rechargement
 const IDB_NAME = "chay-bible-local";
@@ -130,6 +137,11 @@ const memoryBooks = {}; // catalogue par langue (par session)
 
 async function fetchAndPersist(lang) {
   const url = bibleUrl(lang);
+  if (VERSIONS_EN_LIGNE.has(lang)) {
+    const data = await chargerJsonEnLigne(url);
+    if (!data?.testament?.OT?.books || !data?.testament?.NT?.books) throw new Error("Structure de fichier biblique inattendue.");
+    return data;
+  }
   const res = await fetch(url, { cache: "default" });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const data = await res.json();
@@ -148,6 +160,10 @@ export async function loadLocalBibleRaw(lang) {
   if (!LOCAL_BIBLES[lang]) throw new Error("Langue biblique inconnue.");
   if (memoryRaw[lang]) return memoryRaw[lang];
   const url = bibleUrl(lang);
+  if (VERSIONS_EN_LIGNE.has(lang)) {
+    memoryRaw[lang] = await fetchAndPersist(lang);
+    return memoryRaw[lang];
+  }
   let data = await getCachedJson(`${FETCH_CACHE_KEY}:${url}`).catch(() => null);
   if (!data?.testament) data = await idbGet(`${FETCH_CACHE_KEY}:${url}`);
   if (!data?.testament) data = await fetchAndPersist(lang);

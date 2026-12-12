@@ -109,15 +109,22 @@ export async function notifyAdminUpload({
       break;
     case "coloriage":
       message = `Nouveau coloriage : « ${title} ». À vos crayons !`;
-      linkPath = "/kids?vue=jeux&jeu=coloriage";
+      linkPath = contentId ? `/kids?vue=jeux&jeu=coloriage&coloriage=${encodeURIComponent(contentId)}` : "/kids?vue=jeux&jeu=coloriage";
       contentType = "autre";
       resourceType = "Coloriage";
       break;
     case "mot_croise":
       message = `Nouvelle grille de mots croisés : « ${title} ».`;
-      linkPath = "/mots-croises";
+      linkPath = "/mots-croises?notif=1";
       contentType = "autre";
       resourceType = "MotCroise";
+      break;
+    // 1.4.17 : Multimédia › Article › Livres.
+    case "livre":
+      message = `Livre recommandé : « ${title} ». Lisez-le dans l'app ou téléchargez-le.`;
+      linkPath = contentId ? `/media?cat=livres&livre=${encodeURIComponent(contentId)}` : "/media?cat=livres";
+      contentType = "article";
+      resourceType = "Livre";
       break;
     case "gallery":
       message = `Une photo a été postée. Visionnez.`;

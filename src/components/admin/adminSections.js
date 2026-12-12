@@ -463,6 +463,23 @@ export const SECTIONS = [
     playlistField: "image_url",
   },
   {
+    // 1.4.17 : Multimédia › Article › « Livres » : livres recommandés par les admins. Les membres les lisent dans
+    // l'app (EPUB, Word, LibreOffice, texte) ou les ouvrent dans la liseuse PDF du téléphone, et les téléchargent.
+    key: "Livre",
+    label: "Livres",
+    icon: Library,
+    sort: "order",
+    listColumns: ["title"],
+    thumbField: "image_url",
+    fields: [
+      { name: "title", label: "Titre", type: "text", required: true },
+      { name: "auteur", label: "Auteur", type: "text" },
+      { name: "image_url", label: "Image (couverture)", type: "file", accept: "image/*" },
+      { name: "pourquoi", label: "Pourquoi c'est recommandé", type: "rich-text" },
+      { name: "fichier_url", label: "Le livre (EPUB, PDF, Word, LibreOffice ou texte)", type: "file", accept: ".epub,.pdf,.docx,.odt,.txt,.md,application/epub+zip,application/pdf", nomField: "fichier_nom" },
+    ],
+  },
+  {
     // Multimédia › « Fond d'écran » : photos de 200 Mo au plus ; vignette (thumb_url) créée à l'envoi.
     key: "Wallpaper",
     label: "Fonds d'écran",

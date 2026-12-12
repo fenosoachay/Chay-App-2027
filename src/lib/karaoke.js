@@ -118,3 +118,13 @@ export function avancementLigne(temps, active, t, dureeDerniere = 4) {
   if (!(fin > debut)) return 1;
   return Math.min(1, Math.max(0, (t - debut) / (fin - debut)));
 }
+
+// 1.4.17 : Admin › Karaoké : dupliquer une ou plusieurs lignes d'un coup (refrain…). Les copies, dans l'ordre,
+// vont juste après la dernière ligne choisie, sans temps (l'admin les met pendant l'écoute).
+export function dupliquerLignes(lignes, choisies, nouvelleCle) {
+  const idx = lignes.map((l, i) => (choisies.has(l.cle) ? i : -1)).filter((i) => i >= 0);
+  if (!idx.length) return lignes;
+  const copies = idx.map((i) => ({ ...lignes[i], temps: "", cle: nouvelleCle() }));
+  const apres = idx[idx.length - 1] + 1;
+  return [...lignes.slice(0, apres), ...copies, ...lignes.slice(apres)];
+}

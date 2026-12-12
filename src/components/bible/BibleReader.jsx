@@ -346,11 +346,11 @@ export default function BibleReader({ onBack, onDemanderAssistant }) {
   useEffect(() => { setSelected([]); setSheetOpen(false); }, [selectedVersion, selectedBookId, selectedChapter]);
 
   // 1.4.16 : version (ou 2e version) plus permise à ce niveau de compte : retour à la Louis Segond / une seule version.
-  const { acces: accesVersions, visible: versionPermise } = useAccesVersions();
+  const { acces: accesVersions, enLigne, visible: versionPermise } = useAccesVersions();
   useEffect(() => {
     if (!versionPermise(selectedVersion, "lecture")) choisirVersion(VERSION_TOUJOURS);
     if (seconde && !versionPermise(seconde, "lecture")) setSeconde(null);
-  }, [accesVersions]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [accesVersions, enLigne]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function choisirVersion(id) {
     setLang(Object.keys(VERSIONS).find((l) => VERSIONS[l].some((v) => v.id === id)) || "fr");

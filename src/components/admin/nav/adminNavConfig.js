@@ -57,7 +57,14 @@ export const ADMIN_NAV = [
                   { key: "Wallpaper", mots: "fond ecran wallpaper", label: "Fonds d'écran", icon: Smartphone, path: "/admin/fonds-ecran" },
                 ],
               },
-              { key: "Article", label: "Article", icon: FileText, path: "/admin/articles" },
+              {
+                id: "app_article", label: "Article", icon: FileText,
+                items: [
+                  { key: "Article", label: "Articles", icon: FileText, path: "/admin/articles" },
+                  // 1.4.17 : livres recommandés (lus dans l'app ou téléchargés).
+                  { key: "Livre", mots: "livre ebook epub pdf lecture recommande", label: "Livres", icon: Library, path: "/admin/livres" },
+                ],
+              },
               { key: "Paroles", mots: "chant lyrics", label: "Parole", icon: Type, path: "/admin/paroles" },
               { key: "karaoke", mots: "karaoke paroles temps synchro chant minutes", label: "Karaoké", icon: Mic2, path: "/admin/karaoke" },
               {
@@ -189,6 +196,7 @@ export const ADMIN_NAV = [
       { key: "membres", mots: "membre vip niveau utilisateur", label: "Gérer les membres", icon: Crown, path: "/admin/membres" },
       { key: "admins", mots: "administrateur role", label: "Gérer les administrateurs", icon: Users, path: "/admin/admins" },
       { key: "app_update", mots: "version apk", label: "Annoncer une mise à jour", icon: Rocket, path: "/admin/mise-a-jour" },
+      { key: "inactivite", mots: "comptes inactifs suppression automatique avertissement", label: "Comptes inactifs", icon: UserSquare, path: "/admin/comptes-inactifs" },
     ],
   },
 ];

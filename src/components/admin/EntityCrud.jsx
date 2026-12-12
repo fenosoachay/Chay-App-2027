@@ -292,7 +292,7 @@ export default function EntityCrud({
   };
 
   const notifyPlaylistUpload = (item, playlistId) => {
-    const kindMap = { MusicTrack: "music", Sermon: "sermon", Video: "film", VideoEnfant: "film_enfant", Article: "article", YouTubeVideo: "youtube", GalleryImage: "gallery", Paroles: "paroles", Verset: "verset", Wallpaper: "wallpaper", Coloriage: "coloriage", MotCroise: "mot_croise" };
+    const kindMap = { MusicTrack: "music", Sermon: "sermon", Video: "film", VideoEnfant: "film_enfant", Article: "article", YouTubeVideo: "youtube", GalleryImage: "gallery", Paroles: "paroles", Verset: "verset", Wallpaper: "wallpaper", Coloriage: "coloriage", MotCroise: "mot_croise", Livre: "livre" };
     // Annonce / réunion : notification qui ouvre l'annonce, si elle est déjà visible (date passée ou du jour).
     if (entity === "Announcement") {
       if (item?.id && annonceVisibleMaintenant(item.date)) {

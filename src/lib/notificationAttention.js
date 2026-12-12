@@ -22,6 +22,8 @@ export const ENTITES_ATTENTION = {
   Wallpaper: { kind: "wallpaper", quoi: "ce fond d'écran" },
   Coloriage: { kind: "coloriage", quoi: "ce coloriage" },
   MotCroise: { kind: "mot_croise", quoi: "cette grille de mots croisés" },
+  // 1.4.17
+  Livre: { kind: "livre", quoi: "ce livre" },
 };
 
 // 1.3.36 : même règle pour « Pédagogie en image(s) » (Galerie).

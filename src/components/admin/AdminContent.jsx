@@ -15,6 +15,7 @@ import MessagesSite from "@/components/admin/MessagesSite";
 import AdminCoupDeCoeur from "@/components/admin/AdminCoupDeCoeur";
 import AdminKaraoke from "@/components/admin/AdminKaraoke";
 import AdminVersionsBible from "@/components/admin/AdminVersionsBible";
+import AdminInactivite from "@/components/admin/AdminInactivite";
 import AdminPetiteHistoire from "@/components/admin/AdminPetiteHistoire";
 import AdminRequetes from "@/components/admin/AdminRequetes";
 import QuestionLogiqueSection from "@/components/home/QuestionLogiqueSection";
@@ -59,6 +60,7 @@ export default function AdminContent({ active, onNavigate, onDonationsChange }) 
   if (active === "signalements") return <SignalementsTechniques />;
   if (active === "jeux_carte") return <AdminJeuxCarte />;
   if (active === "app_update") return <AnnoncerVersion />;
+  if (active === "inactivite") return <AdminInactivite />;
   if (active === "site_visites") return <SiteVisites />;
   if (active === "petite_histoire" || active === "requetes" || active === "question_logique" || active === "coup_de_coeur" || active === "karaoke" || active === "bible_versions") {
     const { item } = findNav(active);

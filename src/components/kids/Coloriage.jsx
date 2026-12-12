@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Loader2, Palette, Trash2 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { confirmFr } from "@/lib/confirmFr";
@@ -6,6 +7,7 @@ import { listerDessins, supprimerDessin } from "@/lib/coloriage";
 import { DESSINS } from "@/components/kids/dessins";
 import AtelierColoriage from "@/components/kids/AtelierColoriage";
 import { useMasques } from "@/lib/jeuxEnfants";
+import { faireBrillerEcran } from "@/lib/ecranBrille";
 
 // Section Enfants › Coloriage : « Dessins à colorier » (dessins intégrés + coloriages ajoutés par l'admin)
 // et « Mes dessins » (dessins commencés, gardés sur ce téléphone, à continuer).
@@ -29,6 +31,11 @@ export default function Coloriage() {
   const [mes, setMes] = useState(null);
   const [ouvert, setOuvert] = useState(null); // { source, reprise }
   const masques = useMasques("coloriage"); // dessins intégrés masqués par l'admin
+  // 1.4.17 : ouvert depuis la notification d'un nouveau coloriage (?coloriage=…) : il clignote en or.
+  const [searchParams] = useSearchParams();
+  const cible = searchParams.get("coloriage");
+  const cibleId = cible ? `admin-${cible}` : "";
+  const dejaBrille = useRef(false);
 
   useEffect(() => {
     let vivant = true;
@@ -47,6 +54,14 @@ export default function Coloriage() {
     ...DESSINS.filter((d) => !masques?.has(d.id)).map((d) => ({ id: d.id, titre: d.titre, sousTitre: d.histoire, svg: d.svg, image: svgEnImage(d.svg) })),
     ...(admin || []).map((c) => ({ id: `admin-${c.id}`, titre: c.title || "Coloriage", image_url: c.image_url, image: c.thumb_url || c.image_url })),
   ], [admin, masques]);
+
+  useEffect(() => {
+    if (!cibleId || dejaBrille.current || !sources.some((s) => s.id === cibleId)) return;
+    dejaBrille.current = true;
+    setOnglet("dessins");
+    faireBrillerEcran();
+    requestAnimationFrame(() => document.getElementById(`coloriage-${cibleId}`)?.scrollIntoView({ behavior: "smooth", block: "center" }));
+  }, [cibleId, sources]);
 
   /** Dessin de « Mes dessins » -> sa source (dessin intégré, ou coloriage de l'admin). */
   const sourceDe = (d) => {
@@ -81,9 +96,10 @@ export default function Coloriage() {
           {sources.map((s) => (
             <button
               key={s.id}
+              id={`coloriage-${s.id}`}
               type="button"
               onClick={() => setOuvert({ source: s })}
-              className="overflow-hidden rounded-2xl border border-border bg-card text-left transition hover:-translate-y-0.5 hover:shadow-md"
+              className={`overflow-hidden rounded-2xl border border-border bg-card text-left transition hover:-translate-y-0.5 hover:shadow-md ${s.id === cibleId ? "chay-brille-tuile" : ""}`}
             >
               <div className="aspect-square bg-white p-2">
                 <img src={s.image} alt="" loading="lazy" className="h-full w-full object-contain" />

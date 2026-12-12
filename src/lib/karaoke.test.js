@@ -53,3 +53,13 @@ test("1.4.16 : animations au choix et avancement de la phrase chantée", async (
   assert.equal(avancementLigne([0, 10, 20], 2, 22), 0.5); // dernière ligne : 4 s par défaut
   assert.equal(avancementLigne([0, 10, 20], -1, 0), 0);
 });
+
+test("1.4.17 : dupliquer des lignes : copies sans temps après la dernière choisie", async () => {
+  const { dupliquerLignes } = await import("./karaoke.js");
+  let n = 0;
+  const l = [{ cle: "a", temps: "0:01", texte: "A" }, { cle: "b", temps: "0:05", texte: "B" }, { cle: "c", temps: "0:09", texte: "C" }];
+  const r = dupliquerLignes(l, new Set(["a", "b"]), () => `n${++n}`);
+  assert.deepEqual(r.map((x) => x.texte), ["A", "B", "A", "B", "C"]);
+  assert.deepEqual(r.slice(2, 4).map((x) => [x.cle, x.temps]), [["n1", ""], ["n2", ""]]);
+  assert.equal(dupliquerLignes(l, new Set(), () => "x"), l);
+});

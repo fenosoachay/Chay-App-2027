@@ -709,9 +709,19 @@ export default function Register() {
               inapproprié et de suspendre les comptes ne respectant pas la
               charte.
             </p>
+            {/* 1.4.17 : suppression automatique des comptes inactifs (pocketbase/pb_hooks/lib/inactivite.js). */}
+            <p>
+              Comptes inactifs : à partir du 11 janvier 2027, un compte dont
+              l'application n'a pas été ouverte pendant 30 jours est supprimé
+              automatiquement, avec ses données, sans avertissement préalable ;
+              un e-mail prévient le membre une fois le compte supprimé. Il
+              suffit d'ouvrir l'application au moins une fois tous les 30 jours
+              pour garder son compte. Les comptes des
+              responsables (administrateurs) ne sont pas concernés.
+            </p>
           </div>
         </DialogContent>
       </Dialog>
     </AuthPageBackground>
   );
-}
+}

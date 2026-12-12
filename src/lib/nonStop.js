@@ -1,10 +1,10 @@
 // « Votre Playlist » › Lecture non-stop : réglage de ce téléphone (localStorage). Quand il est activé, les titres de
-// Votre Playlist s'enchaînent en fondu (les 5 dernières secondes d'un titre, le suivant monte pendant que le
+// Votre Playlist s'enchaînent en fondu (les 3 dernières secondes d'un titre, le suivant monte pendant que le
 // premier baisse) et la playlist recommence au début après le dernier titre.
 import { useEffect, useState } from "react";
 
 export const CLE_NON_STOP = "chay_lecture_non_stop";
-export const DUREE_FONDU_S = 5;
+export const DUREE_FONDU_S = 3; // 1.4.17 : 3 s au lieu de 5
 const EVENEMENT = "chay-non-stop";
 
 export function lireNonStop(storage = globalThis.localStorage) {
@@ -27,7 +27,7 @@ export function useNonStop() {
   return [actif, definirNonStop];
 }
 
-/** Fondu à lancer ? (titre de Votre Playlist, réglage actif, assez long, dans ses 5 dernières secondes). */
+/** Fondu à lancer ? (titre de Votre Playlist, réglage actif, assez long, dans ses 3 dernières secondes). */
 export function doitFondre({ actif, origine, temps, duree, fonduEnCours }) {
   if (!actif || origine !== "favoris" || fonduEnCours) return false;
   if (!(duree > DUREE_FONDU_S * 2)) return false;

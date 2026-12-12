@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import confetti from "canvas-confetti";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, BookOpen, ChevronLeft, ChevronRight, Clock3, Delete, Lightbulb, Loader2, Play, RefreshCw, Trophy } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
+import { faireBrillerEcran } from "@/lib/ecranBrille";
 import { enregistrerScore } from "@/lib/scoreBoard";
 import { jouerSon } from "@/lib/sonsJeu";
 import { chargerProgresJeu, enregistrerProgresJeu } from "@/lib/progresJeu";
@@ -96,6 +97,15 @@ function VersetFin({ mot }) {
 export default function MotsCroises() {
   const navigate = useNavigate();
   const { user } = useAuth();
+  // 1.4.17 : ouvert depuis la notification d'une nouvelle grille (?notif=1) : l'écran brille en or.
+  const [searchParams, setSearchParams] = useSearchParams();
+  useEffect(() => {
+    if (searchParams.get("notif") !== "1") return;
+    faireBrillerEcran();
+    const next = new URLSearchParams(searchParams);
+    next.delete("notif");
+    setSearchParams(next, { replace: true });
+  }, [searchParams, setSearchParams]);
   const [mots, setMots] = useState(null);
   const [progres, setProgres] = useState({ id: null, donnees: {} });
   const [taille, setTaille] = useState(null);

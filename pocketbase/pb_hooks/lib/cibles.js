@@ -28,8 +28,10 @@ function routeContenu(c) {
   if (id && type === 'CoupDeCoeur') return `/?coeur=${q(id)}`; // 1.4.8 : accueil › Coup de cœur, qui brille
   // 1.4.15 : fonds d'écran, coloriages, mots croisés et question logique ont aussi leur notification.
   if (type === 'Wallpaper') return id ? `/media?cat=fonds&fond=${q(id)}` : '/media?cat=fonds'; // 1.4.16 : le fond visé s'ouvre et brille
-  if (type === 'Coloriage') return '/kids?vue=jeux&jeu=coloriage';
-  if (type === 'MotCroise') return '/mots-croises';
+  // 1.4.17 : le coloriage visé brille ; la page des mots croisés brille ; livres recommandés.
+  if (type === 'Coloriage') return id ? `/kids?vue=jeux&jeu=coloriage&coloriage=${q(id)}` : '/kids?vue=jeux&jeu=coloriage';
+  if (type === 'MotCroise') return '/mots-croises?notif=1';
+  if (type === 'Livre') return id ? `/media?cat=livres&livre=${q(id)}` : '/media?cat=livres';
   if (type === 'QuestionLogique') return '/?question=1';
   return c.id ? `/?contenu=${q(c.id)}` : '/media';
 }

@@ -147,7 +147,7 @@ export default function FavoritesView({
 
   return (
     <div>
-      {/* Lecture non-stop : tout en haut. Activée, les titres s'enchaînent en fondu (5 s) et la playlist recommence. */}
+      {/* Lecture non-stop : tout en haut. Activée, les titres s'enchaînent en fondu (3 s) et la playlist recommence. */}
       <button
         type="button"
         role="switch"

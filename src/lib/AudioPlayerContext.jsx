@@ -84,7 +84,7 @@ export function AudioPlayerProvider({ children }) {
   const [shuffle, setShuffle] = useState(false);
   const [loop, setLoop] = useState("off"); // "off" | "all" | "one"
   const mediaControlIdRef = useRef(null);
-  // Lecture non-stop (Votre Playlist) : fondu enchaîné de 5 s et retour au début après le dernier titre.
+  // Lecture non-stop (Votre Playlist) : fondu enchaîné de 3 s et retour au début après le dernier titre.
   const [nonStop] = useNonStop();
   const fonduFavoris = nonStop && currentTrack?.origine === "favoris";
   const fonduRef = useRef(null); // navigateur : { a2 (titre suivant), index, timer, enCours }
@@ -296,7 +296,7 @@ export function AudioPlayerProvider({ children }) {
     if (audioRef.current) audioRef.current.volume = 1;
   }, []);
 
-  // Navigateur : 5 dernières secondes d'un titre de Votre Playlist (non-stop) -> le titre suivant démarre en
+  // Navigateur : 3 dernières secondes d'un titre de Votre Playlist (non-stop) -> le titre suivant démarre en
   // silence et monte pendant que le titre en cours baisse ; à la fin du titre, le suivant prend le relais.
   useEffect(() => {
     if (isNativeAndroidPlayer) return;
