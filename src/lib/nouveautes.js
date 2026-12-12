@@ -21,6 +21,17 @@ const n = (cat, titre, texte = "") => ({ cat, titre, texte });
 /** Historique, la version la plus récente en premier. */
 export const NOUVEAUTES = [
   {
+    version: "1.4.17",
+    date: "déc. 2026",
+    items: [
+      n("multimedia", "Des livres à lire", "Multimédia › Articles › Livres : des livres recommandés par l'Église, rangés sur des étagères, à lire dans l'app (EPUB, PDF, Word…) ou à télécharger."),
+      n("bible", "Bible plus légère", "Hors connexion : LSG et malgache. Les autres versions se chargent avec Internet."),
+      n("multimedia", "Votre Playlist plus fluide", "Le fondu entre deux chants dure 3 secondes."),
+      n("messages", "Notifications plus précises", "Un nouveau livre, coloriage ou mot croisé s'ouvre directement et brille en or."),
+      n("application", "Comptes inactifs", "Un compte qui n'ouvre pas l'application pendant 30 jours est supprimé automatiquement (à partir du 11 janvier 2027)."),
+    ],
+  },
+  {
     version: "1.4.16",
     date: "déc. 2026",
     items: [
