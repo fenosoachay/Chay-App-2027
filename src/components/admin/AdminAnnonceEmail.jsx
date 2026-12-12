@@ -84,7 +84,8 @@ export default function AdminAnnonceEmail() {
 
   if (!etat) return <div className="py-10 text-center"><Loader2 className="mx-auto h-6 w-6 animate-spin text-primary" /></div>;
   if (etat.erreur) return <p className="rounded-2xl border border-destructive/40 p-4 text-sm text-destructive">{etat.erreur}</p>;
-  const b = etat.inactivite?.bilan || {};
+  if (!etat.inactivite || !etat.modele) return <p className="rounded-2xl border border-destructive/40 p-4 text-sm text-destructive">Réponse du serveur inattendue : réinstallez les hooks 1.4.17.</p>;
+  const b = etat.inactivite.bilan || {};
 
   return (
     <div className="space-y-5">

@@ -33,10 +33,11 @@ routerAdd('POST', '/api/fn/annonceEmail', (e) => {
       let destinataires = 0;
       let tous = 0;
       try { destinataires = comptes(false).length; tous = comptes(true).length; } catch (_) { destinataires = 0; }
-      return fn.ok({
+      // Réponse directe (sans l'emballage { failed, value } de fn.ok) : la page admin lit ces champs.
+      return {
         destinataires, tous, envois, modele: ina.modeleAnnonce(),
         inactivite: { debut: new Date(ina.DEBUT).toISOString(), jours: ina.JOURS_INACTIF, bilan: ina.traiter($app, Math.max(Date.now(), ina.DEBUT), true) },
-      });
+      };
     }
 
     const saisie = lib.lireSaisie(body);
@@ -47,7 +48,7 @@ routerAdd('POST', '/api/fn/annonceEmail', (e) => {
       if (!admin.email() || !mail.trySend('annonce_email_essai', admin.email(), `[Essai] ${c.sujet}`, c.html, c.texte)) {
         throw new fn.HttpError(502, 'E-mail d\'essai non envoyé.');
       }
-      return fn.ok({ ok: true, a: admin.email() });
+      return { ok: true, a: admin.email() };
     }
 
     if (action === 'tous') {
@@ -67,7 +68,7 @@ routerAdd('POST', '/api/fn/annonceEmail', (e) => {
       rec.set('statut', ids.length ? 'en_cours' : 'termine');
       rec.set('created_by_id', admin.id);
       $app.save(rec);
-      return fn.ok({ ok: true, destinataires: ids.length });
+      return { ok: true, destinataires: ids.length };
     }
     throw new fn.HttpError(400, 'Action inconnue.');
   });
