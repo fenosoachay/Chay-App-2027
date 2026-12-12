@@ -12,7 +12,7 @@ import { formatLivre, LISIBLE_DANS_APP } from "@/lib/liseuse";
 import LiseuseLivre from "./LiseuseLivre";
 
 // 1.4.17 : Multimédia › Article › Livres : livres recommandés par les admins (Admin › Multimédia › Article › Livres).
-// Une fiche par livre : couverture, pourquoi le lire, « Lire » (liseuse de l'app ; PDF : liseuse du téléphone)
+// Une fiche par livre : couverture, pourquoi le lire, « Lire » (liseuse de l'app, PDF compris)
 // et « Télécharger ». Ouvert depuis une notification (?livre=…) : la fiche s'ouvre et l'écran brille en or.
 
 const NOMS_FORMAT = { epub: "EPUB", docx: "Word", odt: "LibreOffice", txt: "Texte", pdf: "PDF", autre: "Fichier" };
@@ -50,8 +50,10 @@ function Fiche({ livre, onBack, onLire }) {
   useBackHandler(true, onBack);
   const format = formatLivre(livre.fichier_nom || livre.fichier_url);
   const pourquoi = useMemo(() => DOMPurify.sanitize(livre.pourquoi || ""), [livre.pourquoi]);
+  // 1.4.17 : tout se lit dans l'app (PDF compris) ; seul un format inconnu s'ouvre à part.
+  const dansApp = LISIBLE_DANS_APP.has(format) || format === "pdf";
   const lire = () => {
-    if (LISIBLE_DANS_APP.has(format)) onLire(livre);
+    if (dansApp) onLire(livre);
     else openExternal(livre.fichier_url).catch(() => window.open(livre.fichier_url, "_blank", "noopener,noreferrer"));
   };
   return (
@@ -67,7 +69,7 @@ function Fiche({ livre, onBack, onLire }) {
           {livre.fichier_url && (
             <div className="mt-4 flex flex-wrap gap-2">
               <button type="button" onClick={lire} className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#1E90FF] via-[#8A56E2] to-[#FF57B2] px-5 py-2.5 text-sm font-bold text-white shadow-lg">
-                {LISIBLE_DANS_APP.has(format) ? <BookOpen className="h-4 w-4" /> : <ExternalLink className="h-4 w-4" />} Lire
+                {dansApp ? <BookOpen className="h-4 w-4" /> : <ExternalLink className="h-4 w-4" />} Lire
               </button>
               <button type="button" onClick={() => telecharger(livre, toast)} className="inline-flex items-center gap-2 rounded-full border border-border px-5 py-2.5 text-sm font-bold">
                 <Download className="h-4 w-4" /> Télécharger

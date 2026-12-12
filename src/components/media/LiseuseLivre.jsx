@@ -7,7 +7,8 @@ import { cheminOpf, clePosition, docxEnHtml, formatLivre, lireOpf, odtEnHtml, re
 
 // 1.4.17 : liseuse des livres recommandés (Multimédia › Article › Livres), « façon Wattpad » : tout le livre en
 // continu, on fait défiler ; taille du texte et fond (sombre, sépia, clair) au choix ; la page reprend là où on
-// s'était arrêté (ce téléphone). EPUB (avec ses images), Word, LibreOffice et texte.
+// s'était arrêté (ce téléphone). EPUB (avec ses images), Word, LibreOffice et texte ; PDF aussi, dans l'app
+// (pages dessinées par pdf.js, copie locale /vendor/pdfjs, seulement quand elles sont à l'écran).
 
 const THEMES = {
   sombre: { fond: "#111014", texte: "#e9e4da", titre: "#f5d37a", nom: "Sombre" },
@@ -55,11 +56,65 @@ function epubEnChapitres(octets, urls) {
   }).filter((c) => c.html.replace(/<[^>]+>/g, "").trim() || /<img/i.test(c.html));
 }
 
-async function chargerLivre(livre, urls) {
+async function chargerPdf(octets, docs) {
+  const pdfjs = await import(/* @vite-ignore */ "/vendor/pdfjs/pdf.min.js");
+  pdfjs.GlobalWorkerOptions.workerSrc = "/vendor/pdfjs/pdf.worker.min.js";
+  const doc = await pdfjs.getDocument({ data: octets, isEvalSupported: false }).promise;
+  docs.push(doc);
+  const premiere = (await doc.getPage(1)).getViewport({ scale: 1 });
+  return [{ titre: "", pdf: doc, ratio: premiere.height / premiere.width }];
+}
+
+/** Une page de PDF : dessinée quand elle approche de l'écran, effacée quand elle s'en éloigne (mémoire). */
+function PagePdf({ doc, numero, ratio, racine }) {
+  const boite = useRef(null);
+  const toile = useRef(null);
+  const [hauteur, setHauteur] = useState(null); // vraie proportion, une fois la page lue
+  useEffect(() => {
+    const el = boite.current;
+    if (!el) return undefined;
+    let tache = null;
+    let vivant = true;
+    const dessiner = async () => {
+      try {
+        const page = await doc.getPage(numero);
+        if (!vivant || !toile.current) return;
+        const base = page.getViewport({ scale: 1 });
+        setHauteur(base.height / base.width);
+        const largeur = el.clientWidth || 360;
+        const echelle = Math.min(3, (largeur / base.width) * Math.min(2, window.devicePixelRatio || 1));
+        const vue = page.getViewport({ scale: echelle });
+        const c = toile.current;
+        c.width = Math.floor(vue.width);
+        c.height = Math.floor(vue.height);
+        tache = page.render({ canvasContext: c.getContext("2d"), viewport: vue });
+        await tache.promise;
+      } catch { /* page annulée ou illisible */ }
+    };
+    const effacer = () => {
+      try { tache?.cancel(); } catch { /* ignoré */ }
+      tache = null;
+      if (toile.current) { toile.current.width = 0; toile.current.height = 0; }
+    };
+    const obs = new IntersectionObserver(([entree]) => { if (entree.isIntersecting) dessiner(); else effacer(); },
+      { root: racine.current, rootMargin: "150% 0px" });
+    obs.observe(el);
+    return () => { vivant = false; obs.disconnect(); effacer(); };
+  }, [doc, numero, racine]);
+  return (
+    <div ref={boite} className="relative mx-auto mb-3 w-full overflow-hidden rounded-md bg-white shadow-md" style={{ aspectRatio: `1 / ${hauteur || ratio}` }}>
+      <canvas ref={toile} className="absolute inset-0 h-full w-full" aria-label={`Page ${numero}`} />
+      <span className="absolute bottom-1 right-2 text-[10px] text-black/35">{numero}</span>
+    </div>
+  );
+}
+
+async function chargerLivre(livre, urls, docs) {
   const format = formatLivre(livre.fichier_nom || livre.fichier_url);
   const r = await fetch(livre.fichier_url);
   if (!r.ok) throw new Error(`Téléchargement impossible (HTTP ${r.status}).`);
   const octets = new Uint8Array(await r.arrayBuffer());
+  if (format === "pdf") return chargerPdf(octets, docs);
   if (format === "epub") return epubEnChapitres(octets, urls);
   if (format === "docx" || format === "odt") {
     const zip = unzipSync(octets, { filter: (f) => f.name === "word/document.xml" || f.name === "content.xml" });
@@ -83,11 +138,12 @@ export default function LiseuseLivre({ livre, onClose, onTelecharger }) {
 
   useEffect(() => {
     const urls = [];
+    const docs = [];
     let actif = true;
-    chargerLivre(livre, urls)
+    chargerLivre(livre, urls, docs)
       .then((c) => { if (actif) setChapitres(c); })
       .catch((e) => { if (actif) setErreur(e?.message || "Livre illisible."); });
-    return () => { actif = false; urls.forEach((u) => URL.revokeObjectURL(u)); };
+    return () => { actif = false; urls.forEach((u) => URL.revokeObjectURL(u)); docs.forEach((d) => { try { d.destroy(); } catch { /* ignoré */ } }); };
   }, [livre.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Reprendre la lecture là où on s'était arrêté.
@@ -148,11 +204,19 @@ export default function LiseuseLivre({ livre, onClose, onTelecharger }) {
         </div>
       )}
 
-      <div ref={zone} onScroll={surDefilement} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+      <div ref={zone} onScroll={surDefilement} className="min-h-0 flex-1 overflow-auto overscroll-contain">
         {erreur ? (
           <p className="mx-auto max-w-md px-6 py-16 text-center text-sm">{erreur}</p>
         ) : !chapitres ? (
           <div className="py-24 text-center"><Loader2 className="mx-auto h-7 w-7 animate-spin" /><p className="mt-3 text-sm opacity-70">Ouverture du livre…</p></div>
+        ) : chapitres[0]?.pdf ? (
+          // PDF : pages en continu ; « A » agrandit la page (on la fait glisser sur le côté si elle dépasse).
+          <div key={reglages.taille} className="mx-auto px-2 pb-24 pt-3" style={{ width: `${Math.round(reglages.taille * 100)}%`, maxWidth: `${Math.round(reglages.taille * 56)}rem` }}>
+            {Array.from({ length: chapitres[0].pdf.numPages }, (_, i) => (
+              <PagePdf key={i} doc={chapitres[0].pdf} numero={i + 1} ratio={chapitres[0].ratio} racine={zone} />
+            ))}
+            <p className="mt-8 text-center font-[Poppins] text-xs opacity-60">— Fin —</p>
+          </div>
         ) : (
           <article className="chay-liseuse mx-auto max-w-2xl px-5 pb-24 pt-4 font-lecture leading-[1.85]" style={{ fontSize: `${1.06 * reglages.taille}rem`, "--titre": theme.titre }}>
             {chapitres.map((c, i) => (

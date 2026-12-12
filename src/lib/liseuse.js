@@ -1,6 +1,6 @@
 // 1.4.17 : Multimédia › Article › Livres : liseuse « façon Wattpad » (texte en continu, on fait défiler).
-// Lus dans l'app : EPUB, Word (.docx), LibreOffice (.odt), texte (.txt, .md). Les PDF s'ouvrent dans la liseuse PDF
-// du téléphone (ou un onglet du navigateur) ; tout livre reste téléchargeable.
+// Lus dans l'app : EPUB, Word (.docx), LibreOffice (.odt), texte (.txt, .md) en texte continu, et PDF (pages
+// dessinées dans l'app, voir LiseuseLivre.jsx) ; tout livre reste téléchargeable.
 // Fonctions pures ici (testées) ; la mise en page et les images de l'EPUB sont dans LiseuseLivre.jsx.
 
 const ENTITES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: "\u00a0" };

@@ -63,7 +63,6 @@ function courrielAnnonce(mail) {
     mail.paragraph('Bonjour,')
     + mail.paragraph(`Les conditions d'utilisation de l'application Chay évoluent : à partir du <strong>${debut}</strong>, un compte qui n'est pas utilisé pendant <strong>${JOURS_INACTIF} jours</strong> (application jamais ouverte) sera <strong>supprimé automatiquement</strong>, avec ses données.`)
     + mail.paragraph('Il n\'y aura <strong>pas d\'avertissement avant la suppression</strong> : un e-mail vous préviendra une fois le compte supprimé. Pour garder votre compte, il suffit d\'ouvrir l\'application Chay au moins une fois tous les 30 jours.')
-    + mail.paragraph('Les comptes des responsables (administrateurs) ne sont pas concernés.')
     + mail.button(mail.appUrl(), 'Ouvrir Chay'));
   const texte = `Bonjour,\n\nLes conditions d'utilisation de l'application Chay évoluent : à partir du ${debut}, `
     + `un compte qui n'est pas utilisé pendant ${JOURS_INACTIF} jours (application jamais ouverte) sera supprimé automatiquement, avec ses données.\n\n`
