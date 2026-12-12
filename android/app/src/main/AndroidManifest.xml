@@ -43,6 +43,15 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!-- 1.4.17 : lien vérifié https://membres.chay.fr/ouvrir (bouton « Ouvrir Chay » des e-mails) : ouvre
+                 l'application installée ; sans l'application, le site s'ouvre (voir public/.well-known/assetlinks.json). -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="membres.chay.fr" android:pathPrefix="/ouvrir" />
+            </intent-filter>
+
         </activity>
 
         <!-- Fenêtre de bulle d'un message privé (Android 11+) : intégrable, redimensionnable, une par conversation. -->

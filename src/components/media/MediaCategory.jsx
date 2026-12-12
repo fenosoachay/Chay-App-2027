@@ -448,7 +448,7 @@ export default function MediaCategory({
       {cat === "articles" && livresOuverts && (
         <div>
           <h3 className="font-display font-extrabold text-xl mb-4">Livres</h3>
-          <LivresView />
+          <LivresView playlists={playlists} playlistTracks={playlistTracks} />
         </div>
       )}
 
@@ -634,7 +634,7 @@ export default function MediaCategory({
 
 
       {cat === "fonds" && <FondsEcran />}
-      {cat === "livres" && <LivresView />}
+      {cat === "livres" && <LivresView playlists={playlists} playlistTracks={playlistTracks} />}
 
       {cat === "paroles" && <ParolesCategoryView titre={libelles.paroles || TITLES.paroles} onBack={handleBack} />}
 
@@ -653,4 +653,4 @@ export default function MediaCategory({
       )}
     </div>
   );
-}
+}

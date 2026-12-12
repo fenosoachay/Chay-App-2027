@@ -1,4 +1,5 @@
 import React, { cloneElement, useId, useState, useEffect } from "react";
+import TexteConditions from "@/components/TexteConditions";
 import { Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { saveLocalSession } from '@/lib/localSession';
@@ -594,15 +595,17 @@ export default function Register() {
               </span>
             </ConsentRow>
             <ConsentRow checked={acceptCgu} onChange={setAcceptCgu}>
-              J'accepte les conditions d'utilisation.
+              J'accepte les{" "}
+              {/* 1.4.17 : le lien ouvre toutes les conditions (sans cocher ni décocher la case). */}
+              <button
+                type="button"
+                onClick={(e) => { e.preventDefault(); e.stopPropagation(); setShowCgu(true); }}
+                className="font-semibold text-[#0C447C] underline underline-offset-2 dark:text-[#6FB3FF]"
+              >
+                conditions d'utilisation
+              </button>
+              .
             </ConsentRow>
-            <button
-              type="button"
-              onClick={() => setShowCgu(true)}
-              className="text-sm text-[#0C447C] dark:text-[#6FB3FF] font-medium hover:underline"
-            >
-              Lire les conditions d'utilisation
-            </button>
 
             <div className="pt-2 border-t border-border space-y-3">
               <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-foreground/50">
@@ -684,42 +687,7 @@ export default function Register() {
               Conditions d'utilisation de l'Application Chay.
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-3 text-sm text-foreground/80 selectable">
-            <p>
-              En créant un compte sur l'Application Chay, vous acceptez les
-              présentes conditions d'utilisation.
-            </p>
-            <p>
-              Vous vous engagez à publier des commentaires respectueux, à ne
-              pas diffuser de contenu injurieux, diffamatoire ou contraire à
-              l'esprit de la communauté chrétienne de l'Église Chay.
-            </p>
-            <p>
-              Les informations de profil et contenus que vous fournissez sont
-              traités par les services techniques utilisés pour faire
-              fonctionner l'application et ses notifications. La position
-              précise est facultative et n'est enregistrée que si vous
-              l'autorisez. N'ajoutez pas d'informations sensibles que vous ne
-              souhaitez pas partager avec les personnes autorisées à consulter
-              votre profil. Pour demander l'accès ou la suppression de vos
-              données, contactez l'équipe CHAY.
-            </p>
-            <p>
-              La modération se réserve le droit de retirer tout contenu
-              inapproprié et de suspendre les comptes ne respectant pas la
-              charte.
-            </p>
-            {/* 1.4.17 : suppression automatique des comptes inactifs (pocketbase/pb_hooks/lib/inactivite.js). */}
-            <p>
-              Comptes inactifs : à partir du 11 janvier 2027, un compte dont
-              l'application n'a pas été ouverte pendant 30 jours est supprimé
-              automatiquement, avec ses données, sans avertissement préalable ;
-              un e-mail prévient le membre une fois le compte supprimé. Il
-              suffit d'ouvrir l'application au moins une fois tous les 30 jours
-              pour garder son compte. Les comptes des
-              responsables (administrateurs) ne sont pas concernés.
-            </p>
-          </div>
+          <TexteConditions />
         </DialogContent>
       </Dialog>
     </AuthPageBackground>

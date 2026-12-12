@@ -12,7 +12,6 @@ const JOURS_INACTIF = 30;
 const DEBUT = Date.parse('2027-01-11T00:00:00+01:00');
 const SUIVI = Date.parse('2026-12-12T00:00:00+01:00');
 const MAX_SUPPRESSIONS = 50; // au plus par jour : une erreur ne peut pas vider la base d'un coup
-const LOT_EMAILS = 40;
 
 function quand(v) {
   const t = Date.parse(String(v || '').replace(' ', 'T'));
@@ -48,27 +47,21 @@ function courrielSuppression(mail, nom) {
     mail.paragraph(`Bonjour${nom ? ` ${mail.escapeHtml(nom)}` : ''},`)
     + mail.paragraph(`Votre compte Chay n'a pas été utilisé depuis plus de ${JOURS_INACTIF} jours : comme annoncé, il a été supprimé automatiquement avec ses données, conformément aux conditions d'utilisation.`)
     + mail.paragraph('Vous êtes toujours le bienvenu : vous pouvez créer un nouveau compte à tout moment.')
-    + mail.button(mail.appUrl(), 'Revenir sur Chay'));
+    + mail.button(`${mail.appUrl()}/ouvrir`, 'Revenir sur Chay'));
   const texte = `Bonjour${nom ? ` ${nom}` : ''},\n\nVotre compte Chay n'a pas été utilisé depuis plus de ${JOURS_INACTIF} jours : `
     + `comme annoncé, il a été supprimé automatiquement avec ses données, conformément aux conditions d'utilisation.\n\n`
     + `Vous pouvez créer un nouveau compte à tout moment : ${mail.appUrl()}`;
   return { sujet, html, texte };
 }
 
-/** Annonce de la règle, envoyée à tous les comptes. */
-function courrielAnnonce(mail) {
-  const sujet = 'Chay : nouvelle règle pour les comptes inactifs';
+/** Modèle d'annonce de la règle (Admin › Annonce par e-mail › « Modèle : comptes inactifs ») : texte modifiable. */
+function modeleAnnonce() {
   const debut = dateFr(DEBUT);
-  const html = mail.shell(sujet,
-    mail.paragraph('Bonjour,')
-    + mail.paragraph(`Les conditions d'utilisation de l'application Chay évoluent : à partir du <strong>${debut}</strong>, un compte qui n'est pas utilisé pendant <strong>${JOURS_INACTIF} jours</strong> (application jamais ouverte) sera <strong>supprimé automatiquement</strong>, avec ses données.`)
-    + mail.paragraph('Il n\'y aura <strong>pas d\'avertissement avant la suppression</strong> : un e-mail vous préviendra une fois le compte supprimé. Pour garder votre compte, il suffit d\'ouvrir l\'application Chay au moins une fois tous les 30 jours.')
-    + mail.button(mail.appUrl(), 'Ouvrir Chay'));
-  const texte = `Bonjour,\n\nLes conditions d'utilisation de l'application Chay évoluent : à partir du ${debut}, `
-    + `un compte qui n'est pas utilisé pendant ${JOURS_INACTIF} jours (application jamais ouverte) sera supprimé automatiquement, avec ses données.\n\n`
-    + 'Il n\'y aura pas d\'avertissement avant la suppression : un e-mail vous préviendra une fois le compte supprimé. '
-    + `Pour garder votre compte, il suffit d'ouvrir l'application Chay au moins une fois tous les 30 jours : ${mail.appUrl()}`;
-  return { sujet, html, texte };
+  return {
+    sujet: 'Chay : nouvelle règle pour les comptes inactifs',
+    message: `Bonjour,\n\nLes conditions d'utilisation de l'application Chay évoluent : à partir du **${debut}**, un compte qui n'est pas utilisé pendant **${JOURS_INACTIF} jours** (application jamais ouverte) sera **supprimé automatiquement**, avec ses données.\n\n`
+      + `Il n'y aura **pas d'avertissement avant la suppression** : un e-mail vous préviendra une fois le compte supprimé. Pour garder votre compte, il suffit d'ouvrir l'application Chay au moins une fois tous les ${JOURS_INACTIF} jours.`,
+  };
 }
 
 function lireUtilisateur(r) {
@@ -126,6 +119,6 @@ function noterActivite(app, r) {
 
 module.exports = {
   noterActivite,
-  JOUR, JOURS_INACTIF, DEBUT, SUIVI, MAX_SUPPRESSIONS, LOT_EMAILS,
-  reference, decision, dateFr, courrielSuppression, courrielAnnonce, traiter,
+  JOUR, JOURS_INACTIF, DEBUT, SUIVI, MAX_SUPPRESSIONS,
+  reference, decision, dateFr, courrielSuppression, modeleAnnonce, traiter,
 };

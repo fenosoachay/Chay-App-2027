@@ -196,7 +196,8 @@ export const ADMIN_NAV = [
       { key: "membres", mots: "membre vip niveau utilisateur", label: "Gérer les membres", icon: Crown, path: "/admin/membres" },
       { key: "admins", mots: "administrateur role", label: "Gérer les administrateurs", icon: Users, path: "/admin/admins" },
       { key: "app_update", mots: "version apk", label: "Annoncer une mise à jour", icon: Rocket, path: "/admin/mise-a-jour" },
-      { key: "inactivite", mots: "comptes inactifs suppression automatique avertissement", label: "Comptes inactifs", icon: UserSquare, path: "/admin/comptes-inactifs" },
+      // 1.4.17 : e-mails à tous les comptes en un clic (dont l'annonce des comptes inactifs).
+      { key: "annonce_email", mots: "annonce email e-mail courriel envoi masse tous comptes inactifs newsletter", label: "Annonce par e-mail", icon: Mail, path: "/admin/annonce-email" },
     ],
   },
 ];

@@ -11,6 +11,7 @@ export const CATEGORIE_PLAYLIST = {
   YouTubeVideo: "youtube",
   Article: "articles",
   GalleryImage: "gallery",
+  Livre: "livres", // 1.4.17 : étagères de la bibliothèque (Article › Livres)
 };
 
 /** Sections où tout contenu doit être rangé dans une sous-playlist (formulaire admin + alerte). */

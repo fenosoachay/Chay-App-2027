@@ -30,6 +30,7 @@ const LocalAccessNotice = lazy(() => import('@/components/LocalAccessNotice'));
 homeImport();
 const PageNotFound = lazy(() => import("./lib/PageNotFound"));
 const Login = lazy(() => import("@/pages/Login"));
+const Conditions = lazy(() => import("@/pages/Conditions"));
 const Register = lazy(() => import("@/pages/Register"));
 const ForgotPassword = lazy(() => import("@/pages/ForgotPassword"));
 const ResetPassword = lazy(() => import("@/pages/ResetPassword"));
@@ -88,6 +89,8 @@ const AuthenticatedApp = () => {
   if (isLocalMode) {
     return <Suspense fallback={<AppLoader />}><Routes>
       <Route path="/login" element={navigator.onLine ? <Login /> : <Navigate to="/" replace />} />
+      <Route path="/ouvrir" element={<Navigate to="/" replace />} />
+      <Route path="/conditions" element={<Conditions />} />
       <Route path="/register" element={navigator.onLine && Capacitor.isNativePlatform() ? <Register /> : <Navigate to={navigator.onLine ? "/login" : "/"} replace />} />
       <Route path="/forgot-password" element={navigator.onLine ? <ForgotPassword /> : <Navigate to="/" replace />} />
       <Route path="/reset-password" element={navigator.onLine ? <ResetPassword /> : <Navigate to="/" replace />} />
@@ -124,6 +127,9 @@ const AuthenticatedApp = () => {
     <Suspense fallback={<AppLoader />}>
     <Routes>
       <Route path="/login" element={<Login />} />
+      {/* 1.4.17 : bouton « Ouvrir Chay » des e-mails (ouvre l'application si elle est installée, sinon ici). */}
+      <Route path="/ouvrir" element={<Navigate to="/" replace />} />
+      <Route path="/conditions" element={<Conditions />} />
       {/* 1.3.35 : sur le site, l'inscription renvoie à la connexion (on s'inscrit dans l'application). */}
       <Route path="/register" element={Capacitor.isNativePlatform() ? <Register /> : <Navigate to="/login" replace />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />

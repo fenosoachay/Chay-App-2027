@@ -40,7 +40,9 @@ function epubEnChapitres(octets, urls) {
   const parseur = new DOMParser();
   return chapitres.map(({ chemin }) => {
     const brut = zip[chemin] ? strFromU8(zip[chemin]) : "";
-    const doc = parseur.parseFromString(brut, /\.x?html?$/i.test(chemin) && !/^<\?xml/.test(brut.trim()) ? "text/html" : "application/xhtml+xml");
+    // XHTML strict ; s'il est mal formé (ex. « &nbsp; »), lecture en HTML, plus tolérante.
+    let doc = parseur.parseFromString(brut, "application/xhtml+xml");
+    if (doc.querySelector("parsererror") || !doc.querySelector("body")) doc = parseur.parseFromString(brut, "text/html");
     const corps = doc.body || doc.querySelector("body");
     if (!corps) return { titre: "", html: "" };
     corps.querySelectorAll("img").forEach((img) => { img.setAttribute("src", imageUrl(resoudre(chemin, img.getAttribute("src")))); });
@@ -109,6 +111,12 @@ function PagePdf({ doc, numero, ratio, racine }) {
   );
 }
 
+function verifierContenu(chapitres) {
+  const vide = !chapitres.length || chapitres.every((c) => !c.pdf && !String(c.html || "").replace(/<[^>]+>/g, "").trim() && !/<img/i.test(c.html || ""));
+  if (vide) throw new Error("Ce livre semble vide ou dans un format illisible. Utilisez « Télécharger » pour l'ouvrir dans une autre application.");
+  return chapitres;
+}
+
 async function chargerLivre(livre, urls, docs) {
   const format = formatLivre(livre.fichier_nom || livre.fichier_url);
   const r = await fetch(livre.fichier_url);
@@ -141,6 +149,7 @@ export default function LiseuseLivre({ livre, onClose, onTelecharger }) {
     const docs = [];
     let actif = true;
     chargerLivre(livre, urls, docs)
+      .then(verifierContenu)
       .then((c) => { if (actif) setChapitres(c); })
       .catch((e) => { if (actif) setErreur(e?.message || "Livre illisible."); });
     return () => { actif = false; urls.forEach((u) => URL.revokeObjectURL(u)); docs.forEach((d) => { try { d.destroy(); } catch { /* ignoré */ } }); };

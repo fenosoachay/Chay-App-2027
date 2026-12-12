@@ -28,7 +28,7 @@ function audienceChaine(id, lire) {
 // Ressource d'un titre de playlist selon la section de la playlist.
 const RESSOURCE_PAR_CATEGORIE = { music: 'MusicTrack', sermons: 'Sermon', films: 'Video' };
 // Collections qui ont « C'est pour » (migration 1.3.21) : la nouveauté hérite de leur audience.
-const AVEC_AUDIENCE = ['MusicTrack', 'Sermon', 'Video', 'YouTubeVideo', 'GalleryImage', 'Article', 'PlaylistTrack', 'Content', 'CoupDeCoeur'];
+const AVEC_AUDIENCE = ['MusicTrack', 'Sermon', 'Video', 'YouTubeVideo', 'GalleryImage', 'Article', 'PlaylistTrack', 'Content', 'CoupDeCoeur', 'Livre']; // 1.4.17 : Livre
 
 // ── Utilisé par les hooks (audience_heritee.pb.js). PocketBase exécute chaque handler à part : il ne voit PAS les
 //    fonctions déclarées en haut du fichier .pb.js (bug 1.4.8 : « Failed to create record. » à chaque playlist).

@@ -31,12 +31,13 @@ test('activité inconnue : on compte à partir du 12 décembre 2026 (pas de supp
   assert.equal(lib.decision({ role: 'user', created: '2027-01-05 00:00:00.000Z' }, t('2027-01-11T09:15:00Z')), 'actif');
 });
 
-test('e-mails : annonce (date, 30 jours, pas d’avertissement) et suppression', () => {
-  const n = lib.courrielAnnonce(mail);
-  assert.match(n.texte, /11 janvier 2027/);
-  assert.match(n.texte, /30 jours/);
-  assert.match(n.texte, /pas d'avertissement/);
-  assert.doesNotMatch(n.texte, /7 jours/);
-  assert.match(lib.courrielSuppression(mail, '').texte, /plus de 30 jours/);
-  assert.match(lib.courrielSuppression(mail, '').texte, /nouveau compte/);
+test('modèle d’annonce (modifiable par l’admin) et e-mail de suppression', () => {
+  const n = lib.modeleAnnonce();
+  assert.match(n.message, /11 janvier 2027/);
+  assert.match(n.message, /30 jours/);
+  assert.match(n.message, /pas d'avertissement/);
+  assert.doesNotMatch(n.message, /7 jours|administrateur|responsable/);
+  const s = lib.courrielSuppression(mail, '');
+  assert.match(s.texte, /plus de 30 jours/);
+  assert.match(s.texte, /nouveau compte/);
 });
