@@ -1,5 +1,6 @@
-import React, { useEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Music2, X } from "lucide-react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { ChevronLeft, ChevronRight, Maximize2, Minimize2, Music2, X } from "lucide-react";
 import { useBackHandler } from "@/hooks/useBackHandler";
 import TexteRiche from "@/components/media/TexteRiche";
 import AccordsParole from "@/components/media/AccordsParole";
@@ -11,12 +12,18 @@ import { couleurChant } from "@/lib/chants";
 // termine, on passe tout seul au suivant et sa musique démarre : personne n'a à chercher la chanson suivante.
 const CLE_NOTES = "chay_paroles_notes";
 const lireNotes = () => { try { return localStorage.getItem(CLE_NOTES) === "1"; } catch { return false; } };
+// « Tout voir » : la chanson entière tient dans l'écran (texte réduit, jusqu'à la moitié), retenu sur ce téléphone.
+const CLE_ENTIER = "chay_chants_entier";
+const lireEntier = () => { try { return localStorage.getItem(CLE_ENTIER) !== "0"; } catch { return true; } };
 
 export default function ChantsStories({ chants, depart = 0, onClose }) {
   const [i, setI] = useState(depart);
   const [enchainer, setEnchainer] = useState(false); // la musique du chant précédent s'est finie : lancer la suivante
   const [notes, setNotes] = useState(lireNotes);
   const zone = useRef(null);
+  const contenu = useRef(null);
+  const [entier, setEntier] = useState(lireEntier);
+  const [echelle, setEchelle] = useState(1);
   const toucher = useRef(null);
   useBackHandler(true, onClose);
 
@@ -29,6 +36,24 @@ export default function ChantsStories({ chants, depart = 0, onClose }) {
     setI(k);
   };
   useEffect(() => { zone.current?.scrollTo({ top: 0 }); }, [i]);
+  // Mesure à taille normale, puis réduit juste assez pour que toute la chanson soit visible.
+  useLayoutEffect(() => {
+    const ajuster = () => {
+      const z = zone.current;
+      const c = contenu.current;
+      if (!z || !c) return;
+      if (!entier) { setEchelle(1); return; }
+      const avant = c.style.zoom;
+      c.style.zoom = "1";
+      const h = c.scrollHeight;
+      const dispo = z.clientHeight - 24;
+      c.style.zoom = avant;
+      setEchelle(h > dispo ? Math.max(0.5, dispo / h) : 1);
+    };
+    ajuster();
+    window.addEventListener("resize", ajuster);
+    return () => window.removeEventListener("resize", ajuster);
+  }, [i, entier, notes]);
   useEffect(() => {
     const touche = (e) => {
       if (e.key === "ArrowRight") aller(i + 1);
@@ -60,7 +85,9 @@ export default function ChantsStories({ chants, depart = 0, onClose }) {
     if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) aller(dx < 0 ? i + 1 : i - 1);
   };
 
-  return (
+  // 1.4.18 : affiché directement dans la page (portail) : l'animation de l'accueil (transform) enfermait l'écran des
+  // chants dans la carte de la réunion ; il prend maintenant tout l'écran et montre la chanson en entier.
+  return createPortal(
     <div className="fixed inset-0 z-[70] flex flex-col bg-background text-foreground" role="dialog" aria-label="Les chants">
       <div className="px-3" style={{ paddingTop: "max(0.6rem, var(--sa-top, 0px))" }}>
         <div className="flex gap-1" aria-hidden="true">
@@ -80,6 +107,12 @@ export default function ChantsStories({ chants, depart = 0, onClose }) {
               <Music2 className="h-5 w-5" />
             </button>
           )}
+          <button type="button" onClick={() => { const v = !entier; setEntier(v); try { localStorage.setItem(CLE_ENTIER, v ? "1" : "0"); } catch { /* ignoré */ } }}
+            aria-pressed={entier} title={entier ? "Texte en grand (faire défiler)" : "Voir toute la chanson"}
+            aria-label={entier ? "Texte en grand" : "Voir toute la chanson"}
+            className={`grid h-10 w-10 place-items-center rounded-full transition ${entier ? "bg-primary text-primary-foreground" : "bg-muted text-foreground/60"}`}>
+            {entier ? <Minimize2 className="h-5 w-5" /> : <Maximize2 className="h-5 w-5" />}
+          </button>
           {p.musique_id && (
             <LecteurParole key={chant.id} musiqueId={p.musique_id} titreParole={p.title} lancer={enchainer}
               onFin={suivant ? () => aller(i + 1, true) : undefined} />
@@ -88,7 +121,7 @@ export default function ChantsStories({ chants, depart = 0, onClose }) {
       </div>
 
       <div ref={zone} onTouchStart={debut} onTouchEnd={fin} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-6 pt-2">
-        <div className="mx-auto max-w-2xl">
+        <div ref={contenu} className="mx-auto max-w-2xl" style={echelle < 1 ? { zoom: echelle } : undefined}>
           <h2 className="font-display text-3xl font-extrabold leading-tight" style={{ color: couleurChant(i) }}>{p.title || "Sans titre"}</h2>
           <div className="my-4 h-px bg-border" />
           {voirNotes ? <AccordsParole texte={p} /> : p.body ? <TexteRiche html={p.body} /> : (
@@ -114,6 +147,7 @@ export default function ChantsStories({ chants, depart = 0, onClose }) {
           <button type="button" onClick={onClose} className="flex-1 rounded-2xl bg-muted px-4 py-3.5 font-bold">C'était le dernier chant · Fermer</button>
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
