@@ -179,12 +179,12 @@ export default function BibleReader({ onBack, onDemanderAssistant }) {
 
   // Livres du catalogue, avec leur rang canonique (order 1..39 = Ancienne
   // Alliance, 40..66 = Nouvelle Alliance).
-  const booksWithTestament = useMemo(
-    () => books.map((b) => ({ ...b, testament: b.order <= 39 ? "OT" : "NT" })),
+  const livresAvecAlliance = useMemo(
+    () => books.map((b) => ({ ...b, alliance: b.order <= 39 ? "OT" : "NT" })),
     [books]
   );
-  const otBooks = useMemo(() => booksWithTestament.filter((b) => b.testament === "OT"), [booksWithTestament]);
-  const ntBooks = useMemo(() => booksWithTestament.filter((b) => b.testament === "NT"), [booksWithTestament]);
+  const otBooks = useMemo(() => livresAvecAlliance.filter((b) => b.alliance === "OT"), [livresAvecAlliance]);
+  const ntBooks = useMemo(() => livresAvecAlliance.filter((b) => b.alliance === "NT"), [livresAvecAlliance]);
   const filteredBookLists = useMemo(() => {
     const query = normalizeBookSearch(bookSearch.trim());
     const filterBooks = (list) => list
@@ -350,7 +350,7 @@ export default function BibleReader({ onBack, onDemanderAssistant }) {
   useEffect(() => {
     if (!versionPermise(selectedVersion, "lecture")) choisirVersion(VERSION_TOUJOURS);
     if (seconde && !versionPermise(seconde, "lecture")) setSeconde(null);
-  }, [accesVersions, enLigne]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [accesVersions, enLigne, user?.id, isLocalMode]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function choisirVersion(id) {
     setLang(Object.keys(VERSIONS).find((l) => VERSIONS[l].some((v) => v.id === id)) || "fr");

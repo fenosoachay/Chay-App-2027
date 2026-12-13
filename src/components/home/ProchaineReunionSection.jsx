@@ -27,6 +27,7 @@ import PeriodPlanner from "@/components/home/PeriodPlanner";
 import useStagedPublish from "@/hooks/useStagedPublish";
 import { confirmFr } from "@/lib/confirmFr";
 import { meetingDateOf, upcomingEvents, HEURE_RE, heureReunion, formatHeure } from "@/lib/upcomingEvents";
+import ChantsSection from "./ChantsSection";
 
 // Les réunions sont espacées : 500 annonces de type « event » couvrent
 // plusieurs années d'historique.
@@ -66,7 +67,7 @@ export default function ProchaineReunionSection({ refreshKey = 0, adminOnly = fa
     // Nouvelle réunion publiée pour aujourd'hui (ou avant) : notification qui ouvre l'annonce de réunion.
     onCreated: (created, payload) => {
       if (created?.id && annonceVisibleMaintenant(payload.date)) {
-        notifyAdminUpload({ kind: "reunion", title: payload.title, contentId: created.id });
+        notifyAdminUpload({ kind: "reunion", title: payload.title, contentId: created.id, heure: formatHeure(payload.event_time || "") });
       }
     },
     build: (p) => {
@@ -368,6 +369,8 @@ export default function ProchaineReunionSection({ refreshKey = 0, adminOnly = fa
             Aucune réunion annoncée pour le moment.
           </p>
         )}
+        {/* 1.4.18 : les chants à chanter, liés aux Paroles. */}
+        <ChantsSection refreshKey={refreshKey} />
       </div>
 
       <Dialog open={editing} onOpenChange={closeDialog}>

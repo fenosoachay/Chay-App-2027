@@ -14,6 +14,7 @@ import HomeSocialLinks from "@/components/home/HomeSocialLinks";
 import RequestsSection from "@/components/home/RequestsSection";
 import CibleNotificationAccueil from "@/components/home/CibleNotificationAccueil";
 import DirectYoutubeBanniere from "@/components/home/DirectYoutubeBanniere";
+import Cascade, { CascadeAccueil } from "@/components/home/Cascade";
 
 export default function Home() {
   // 1.4.9 : « /#reunions » (bouton du message de bienvenue) descend jusqu'aux prochaines réunions,
@@ -43,8 +44,11 @@ export default function Home() {
         {/* 1.3.35 : fond « Aube dorée » plein écran (FondSection, dans Layout) à la place des taches de couleur. */}
         <div className="relative z-10 mx-auto max-w-6xl px-6 md:px-8 py-4 md:py-12">
 
+          {/* 1.4.18 : une chose à la fois, de haut en bas (Cascade). */}
+          <CascadeAccueil>
           {/* 1. Welcome Header */}
-          <section className="animate-float-in flex items-center justify-center gap-4 text-center">
+          <Cascade rang={0}>
+          <section className="flex items-center justify-center gap-4 text-center">
             <div>
               <h1 className="font-display font-extrabold text-4xl md:text-6xl text-foreground">
                 <span className="brand-gradient-text">ÉGLISE CHAY</span>
@@ -55,59 +59,63 @@ export default function Home() {
               </p>
             </div>
           </section>
+          </Cascade>
 
           {/* Texte d'accueil malgache */}
-          <p className="mt-3 text-center text-sm md:text-xl text-foreground/60 max-w-xl mx-auto font-body animate-float-in" style={{ animationDelay: "0.05s" }}>
+          <Cascade rang={1}>
+          <p className="mt-3 text-center text-sm md:text-xl text-foreground/60 max-w-xl mx-auto font-body">
             Tongasoa eto amin'ny Fiangonana Chay izay mitory ny Fanjakan'Andriamanitra.
           </p>
+          </Cascade>
 
           {/* Direct YouTube : bandeau « EN DIRECT » au-dessus du verset (comme le site, au-dessus du texte qui défile). */}
-          {!isLocalMode && <DirectYoutubeBanniere />}
+          {!isLocalMode && <Cascade rang={2}><DirectYoutubeBanniere /></Cascade>}
 
           {/* 2. Verset du jour (utilisateurs connectés uniquement) */}
           {!isLocalMode && isAuthenticated && (
-            <div className="animate-float-in mt-6" style={{ animationDelay: "0.12s" }}>
+            <Cascade rang={3} className="mt-6">
               <VersetDuJourSection refreshKey={refreshKey} />
-            </div>
+            </Cascade>
           )}
 
-          {/* 3. Prochaine réunion */}
-          <div className="animate-float-in mt-6" style={{ animationDelay: "0.15s" }}>
+          {/* 3. Prochaine réunion (et « Les chants ») */}
+          <Cascade rang={4} className="mt-6">
             {!isLocalMode && <ProchaineReunionSection refreshKey={refreshKey} />}
-          </div>
-          
+          </Cascade>
+
           {/* 4. Requêtes */}
-          <div className="animate-float-in mt-6" style={{ animationDelay: "0.23s" }}>
+          <Cascade rang={5} className="mt-6">
             {!isLocalMode && <RequestsSection refreshKey={refreshKey} />}
-          </div>
-          
+          </Cascade>
+
           {/* 5. Question Logique */}
-          <div className="animate-float-in mt-6" style={{ animationDelay: "0.20s" }}>
+          <Cascade rang={6} className="mt-6">
             {!isLocalMode && <QuestionLogiqueSection refreshKey={refreshKey} />}
-          </div>
+          </Cascade>
 
           {/* 6. Nouveautés (Préc. / Nouv.) */}
-          <div className="animate-float-in mt-6" style={{ animationDelay: "0.26s" }}>
+          <Cascade rang={7} className="mt-6">
             {!isLocalMode && <NouveauteWidget />}
-          </div>
+          </Cascade>
 
           {/* 6 bis. Coup de cœur de ce mois (1.4.1) : entre Nouveautés et Accès rapide, s'il y en a un d'affiché. */}
           {!isLocalMode && isAuthenticated && (
-            <div className="animate-float-in" style={{ animationDelay: "0.28s" }}>
+            <Cascade rang={8}>
               <CoupDeCoeurSection refreshKey={refreshKey} />
-            </div>
+            </Cascade>
           )}
 
           {/* 7. Accès rapide */}
-          <div className="animate-float-in mt-6" style={{ animationDelay: "0.30s" }}>
+          <Cascade rang={9} className="mt-6">
             {isLocalMode ? <LocalBibleAccess /> : <QuickAccess />}
-          </div>
+          </Cascade>
 
           {/* 8. Connexion / création de compte (invités uniquement) */}
-          {!isAuthenticated && <AuthButtons />}
+          {!isAuthenticated && <Cascade rang={10}><AuthButtons /></Cascade>}
 
           {/* 9. Liens sociaux */}
-          <HomeSocialLinks />
+          <Cascade rang={11}><HomeSocialLinks /></Cascade>
+          </CascadeAccueil>
 
           {/* Notification ouverte : verset, annonce, réunion ou contenu visé (?verset= / ?annonce= / ?contenu=) */}
           {!isLocalMode && isAuthenticated && <CibleNotificationAccueil />}

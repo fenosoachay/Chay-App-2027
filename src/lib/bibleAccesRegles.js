@@ -32,3 +32,8 @@ export function versionVisible(acces, versionId, mode, { role, niveau } = {}) {
   if (n === "vip") return niveau === "vip";
   return true;
 }
+
+// 1.4.18 : sans Internet, ou sans compte connecté (déconnexion, mode local) : seulement Louis Segond et malgache.
+// (Avant : le filtre comparait l'identifiant de version au nom de fichier et laissait passer les autres versions.)
+export const VERSIONS_TOUJOURS_LA = new Set(["fra_lsg", "mg"]);
+export const versionProposee = (id, { enLigne, connecte }) => VERSIONS_TOUJOURS_LA.has(id) || Boolean(enLigne && connecte);

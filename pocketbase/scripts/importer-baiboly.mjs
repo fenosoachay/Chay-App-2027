@@ -5,7 +5,7 @@
 //   node pocketbase/scripts/importer-baiboly.mjs --telecharger --autoriser-post
 //        télécharge les chapitres manquants dans le cache (reprise possible : un chapitre en cache n'est
 //        plus redemandé ; pause entre les requêtes). La source n'accepte QUE des POST en lecture
-//        (/api/public/versets/<testament>, même appel que la fonction Base44 syncBibleTranslation) :
+//        (/api/public/versets/<testameta_taloha|testameta_vaovao>, même appel que la fonction Base44 syncBibleTranslation) :
 //        d'où l'option explicite --autoriser-post.
 //   node pocketbase/scripts/importer-baiboly.mjs --appliquer        insère depuis le cache (sans réseau),
 //        puis vérifie et met à jour BibleTranslation (status "ready" seulement si la traduction est complète).
@@ -46,8 +46,8 @@ export function parseArgs(argv) {
 /** Catalogue des 66 livres (ordre = bookOrder), lu dans base44/shared/malagasyBooks.ts. */
 export function catalog() {
   const src = fs.readFileSync(path.join(ROOT, 'base44', 'shared', 'malagasyBooks.ts'), 'utf8');
-  return [...src.matchAll(/\{ slug: "([^"]+)", name: "([^"]+)", chapters: (\d+), testament: "(ot|nt)" \}/g)]
-    .map((m, i) => ({ order: i + 1, slug: m[1], name: m[2], chapters: Number(m[3]), testament: m[4] }));
+  return [...src.matchAll(/\{ slug: "([^"]+)", name: "([^"]+)", chapters: (\d+), [a-z]+: "(ot|nt)" \}/g)]
+    .map((m, i) => ({ order: i + 1, slug: m[1], name: m[2], chapters: Number(m[3]), alliance: m[4] }));
 }
 
 /** Même normalisation que base44/shared/bibleNormalize.ts pour le malgache. */
@@ -74,7 +74,7 @@ const cacheFile = (book, ch) => path.join(CACHE, `${String(book.order).padStart(
 const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
 async function download(book, ch) {
-  const res = await fetch(`${SOURCE}/versets/${book.testament === 'ot' ? 'testameta_taloha' : 'testameta_vaovao'}`, {
+  const res = await fetch(`${SOURCE}/versets/${book.alliance === 'ot' ? 'testameta_taloha' : 'testameta_vaovao'}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'User-Agent': 'chay-import/1.0 (lecture seule)' },
     body: JSON.stringify({ book: book.slug, chapter: ch, start: 1, end: 300 }),

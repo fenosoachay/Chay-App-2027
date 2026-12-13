@@ -25,7 +25,7 @@ async function getLsgCatalog() {
 }
 
 function getMalagasyCatalog() {
-  return MALAGASY_BOOKS.map((b, i) => ({ id: b.slug, name: b.name, order: i + 1, chapters: b.chapters, testament: b.testament }));
+  return MALAGASY_BOOKS.map((b, i) => ({ id: b.slug, name: b.name, order: i + 1, chapters: b.chapters, alliance: b.alliance }));
 }
 
 // Récupère les versets d'un chapitre pour une traduction donnée.
@@ -40,8 +40,8 @@ async function fetchChapter(translation, book, chapter) {
       .map((i) => ({ number: Number(i.number), text: String(i.text || '').replace(/\s+/g, ' ').trim() }))
       .filter((v) => v.text);
   }
-  const testament = book.testament === 'ot' ? 'testameta_taloha' : 'testameta_vaovao';
-  const res = await fetch(`${MALAGASY_API}/versets/${testament}`, {
+  const partie = book.alliance === 'ot' ? 'testameta_taloha' : 'testameta_vaovao';
+  const res = await fetch(`${MALAGASY_API}/versets/${partie}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ book: book.id, chapter, start: 1, end: 300 }),

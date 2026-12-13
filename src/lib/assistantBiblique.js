@@ -28,8 +28,8 @@ const MOTS_VIDES = {
 // Mots de consigne (« compare », « explique », « différence entre »…) : ce ne sont pas des sujets à chercher.
 const CONSIGNES = {
   fr: "compare comparer comparaison comparez difference differences entre rapport lien liens relation explique expliquez expliquer explication resume resumer parle parlez dis donne donnez liste montre montrez cite citez verset versets passage passages trouve trouver cherche chercher enseigne enseignement enseignements nouveau ancien testament plus autre autres encore davantage details detail developpe continue suite exemple",
-  en: "compare comparison contrast difference differences between relation relationship link explain summarize summary tell show give list cite verse verses passage passages find search teach teaches teaching new old testament more another other details detail continue rest example",
-  es: "compara comparar comparacion diferencia diferencias entre relacion explica explicar explicacion resume resumir dime muestra muestrame da dame lista cita versiculo versiculos pasaje pasajes encuentra busca ensena ensenanza nuevo antiguo testamento mas otro otros detalles continua sigue resto ejemplo",
+  en: "compare comparison contrast difference differences between relation relationship link explain summarize summary tell show give list cite verse verses passage passages find search teach teaches teaching new old testament covenant more another other details detail continue rest example",
+  es: "compara comparar comparacion diferencia diferencias entre relacion explica explicar explicacion resume resumir dime muestra muestrame da dame lista cita versiculo versiculos pasaje pasajes encuentra busca ensena ensenanza nuevo antiguo testamento pacto mas otro otros detalles continua sigue resto ejemplo",
 };
 for (const l of Object.keys(MOTS_VIDES)) MOTS_VIDES[l] += ` ${CONSIGNES[l]}`;
 const VIDES = Object.fromEntries(Object.entries(MOTS_VIDES).map(([l, m]) => [l, new Set(m.split(" "))]));
@@ -120,7 +120,7 @@ function textesSonores(index) {
 
 /** Index des versets d'une Bible (format des fichiers public/data/bibles) : [{ livre, nomLivre, chapitre, verset, texte, plie }]. */
 export function indexerBible(brut) {
-  const livres = [...(brut?.testament?.OT?.books || []), ...(brut?.testament?.NT?.books || [])];
+  const livres = [...(brut?.alliance?.OT?.books || []), ...(brut?.alliance?.NT?.books || [])];
   const out = [];
   for (const b of livres) {
     for (const c of b.chapters || []) {
@@ -206,7 +206,7 @@ export function motif(r) {
 export const LIVRES_NT = new Set(["MAT", "MRK", "LUK", "JHN", "ACT", "ROM", "1CO", "2CO", "GAL", "EPH", "PHP", "COL", "1TH", "2TH", "1TI", "2TI", "TIT", "PHM", "HEB", "JAS", "1PE", "2PE", "1JN", "2JN", "3JN", "JUD", "REV"]);
 
 /**
- * Verset le plus parlant pour un mot (comparaisons) : dans le livre qui en parle le plus — le Nouveau Testament
+ * Verset le plus parlant pour un mot (comparaisons) : dans le livre qui en parle le plus — la Nouvelle Alliance
  * d'abord s'il en parle assez (grâce, foi, loi : Romains…) —, un verset ni trop court ni trop long.
  */
 export function exempleRepresentatif(index, mot) {
@@ -537,8 +537,8 @@ const PHRASES = {
     dicoPassage: (mot) => `Un mot du passage, « ${mot} », est expliqué ainsi par le dictionnaire de Westphal :`,
     suitePassage: (r) => `Voici la suite, ${r} :`,
     finChapitre: "C'est la fin du chapitre. Vous pouvez ouvrir le chapitre suivant dans la Bible.",
-    testament: (nt, mot, n, livres) => `Dans ${nt ? "la Nouvelle" : "l'Ancienne"} Alliance, « ${mot} » revient dans ${n} verset${n > 1 ? "s" : ""}${livres ? `, surtout dans ${livres}` : ""}.`,
-    testamentRien: (nt, mot) => `« ${mot} » n'apparaît pas dans ${nt ? "la Nouvelle" : "l'Ancienne"} Alliance.`,
+    alliance: (nt, mot, n, livres) => `Dans ${nt ? "la Nouvelle" : "l'Ancienne"} Alliance, « ${mot} » revient dans ${n} verset${n > 1 ? "s" : ""}${livres ? `, surtout dans ${livres}` : ""}.`,
+    allianceRien: (nt, mot) => `« ${mot} » n'apparaît pas dans ${nt ? "la Nouvelle" : "l'Ancienne"} Alliance.`,
     plus: (mot) => `Voici d'autres passages sur « ${mot} ».`,
     autre: (r) => `Voici un autre verset, ${r} :`,
     plusRien: "Je n'ai pas d'autre verset à vous proposer sur ce sujet.",
@@ -598,8 +598,8 @@ const PHRASES = {
     dicoPassage: (mot) => `A word of the passage, “${mot}”, is explained this way:`,
     suitePassage: (r) => `Here is what follows, ${r}:`,
     finChapitre: "This is the end of the chapter. You can open the next chapter in the Bible.",
-    testament: (nt, mot, n, livres) => `In the ${nt ? "New" : "Old"} Testament, “${mot}” appears in ${n} verse${n > 1 ? "s" : ""}${livres ? `, mostly in ${livres}` : ""}.`,
-    testamentRien: (nt, mot) => `“${mot}” does not appear in the ${nt ? "New" : "Old"} Testament.`,
+    alliance: (nt, mot, n, livres) => `In the ${nt ? "New" : "Old"} Covenant, “${mot}” appears in ${n} verse${n > 1 ? "s" : ""}${livres ? `, mostly in ${livres}` : ""}.`,
+    allianceRien: (nt, mot) => `“${mot}” does not appear in the ${nt ? "New" : "Old"} Covenant.`,
     plus: (mot) => `Here are more passages about “${mot}”.`,
     autre: (r) => `Here is another verse, ${r}:`,
     plusRien: "I have no other verse to suggest on this topic.",
@@ -648,8 +648,8 @@ const PHRASES = {
     dicoPassage: (mot) => `Una palabra del pasaje, «${mot}», se explica así:`,
     suitePassage: (r) => `Esto es lo que sigue, ${r}:`,
     finChapitre: "Es el final del capítulo. Puedes abrir el capítulo siguiente en la Biblia.",
-    testament: (nt, mot, n, livres) => `En el ${nt ? "Nuevo" : "Antiguo"} Testamento, «${mot}» aparece en ${n} versículo${n > 1 ? "s" : ""}${livres ? `, sobre todo en ${livres}` : ""}.`,
-    testamentRien: (nt, mot) => `«${mot}» no aparece en el ${nt ? "Nuevo" : "Antiguo"} Testamento.`,
+    alliance: (nt, mot, n, livres) => `En el ${nt ? "Nuevo" : "Antiguo"} Pacto, «${mot}» aparece en ${n} versículo${n > 1 ? "s" : ""}${livres ? `, sobre todo en ${livres}` : ""}.`,
+    allianceRien: (nt, mot) => `«${mot}» no aparece en el ${nt ? "Nuevo" : "Antiguo"} Pacto.`,
     plus: (mot) => `Aquí hay otros pasajes sobre «${mot}».`,
     autre: (r) => `Aquí hay otro versículo, ${r}:`,
     plusRien: "No tengo otro versículo que proponer sobre este tema.",
@@ -678,7 +678,7 @@ const clesPliees = new WeakMap();
  * Compte d'un mot dans la concordance : { mot, total, parLivre: [{ nomLivre, n }] } (livres du plus au moins
  * fréquent), ou null si le mot n'y est pas. `mot` est le mot tel que la Bible l'écrit (« grace » → « grâce »).
  */
-export function compterConcordance(conc, motCle, testament = null) {
+export function compterConcordance(conc, motCle, alliance = null) {
   if (!conc?.index || !Array.isArray(conc.verses) || !motCle) return null;
   let carte = clesPliees.get(conc);
   if (!carte) {
@@ -693,7 +693,7 @@ export function compterConcordance(conc, motCle, testament = null) {
   const cles = carte.get(plier(motCle));
   if (!cles?.length) return null;
   const versets = new Set();
-  const garder = testament ? (i) => (testament === "nt") === LIVRES_NT.has(conc.books?.[conc.verses[i]?.[0]]?.id) : () => true;
+  const garder = alliance ? (i) => (alliance === "nt") === LIVRES_NT.has(conc.books?.[conc.verses[i]?.[0]]?.id) : () => true;
   for (const k of cles) for (const i of conc.index[k] || []) if (garder(i)) versets.add(i);
   if (!versets.size) return null;
   const parLivre = new Map();
@@ -714,10 +714,10 @@ export function compterConcordance(conc, motCle, testament = null) {
 }
 
 /** Comptes de la concordance pour les mots-clés : { motPlie: compte } (seulement ceux trouvés). */
-export function concordancePour(conc, mots, testament = null) {
+export function concordancePour(conc, mots, alliance = null) {
   const out = {};
   for (const m of (mots || []).slice(0, 3)) {
-    const c = compterConcordance(conc, m, testament);
+    const c = compterConcordance(conc, m, alliance);
     if (c) out[plier(m)] = c;
   }
   return out;
@@ -764,10 +764,10 @@ export function rediger(r, definition = null) {
       const nt = t === "nt";
       const cc = concordanceDe(r, r.mots?.[0]);
       const total = cc ? cc.total : r.total;
-      if (!total) paragraphes.push([L.testamentRien(nt, cc ? cc.mot : motBase)]);
+      if (!total) paragraphes.push([L.allianceRien(nt, cc ? cc.mot : motBase)]);
       else {
         const livres = enumerer((cc ? cc.parLivre : r.parLivre).slice(0, 3).map((b) => b.nomLivre), L.et);
-        const p = [L.testament(nt, cc ? cc.mot : motBase, total, livres)];
+        const p = [L.alliance(nt, cc ? cc.mot : motBase, total, livres)];
         if (cc) p.push({ source: source("concordance", L.srcConc(cc.mot, cc.total)) });
         r.versets.slice(0, 2).forEach((v, i) => {
           p.push(" ", i === 0 ? L.exemple(g, refDe(v)) : L.ajoute(refDe(v)), " ", { citation: citer(v.texte) }, { source: srcVerset(v) });
@@ -984,9 +984,10 @@ export function motsDuPassage(passage, langue = "fr", frequence = () => 0) {
 
 // Questions de suite : courtes, sans nouveau sujet.
 const SUITES = {
+  // Reconnaissance de ce que tape l'utilisateur : l'ancienne formulation est encore comprise (réponses : « Alliance »).
   fr: { nt: /nouveau testament|nouvelle alliance/, at: /ancien testament|ancienne alliance/, autre: /autres? (verset|passage|exemple)|encore un verset/, plus: /(explique|dis|raconte|developpe)\b.*\b(plus|davantage|encore)\b|plus de details|en savoir plus|la suite|continue|^plus$/ },
-  en: { nt: /new testament/, at: /old testament/, autre: /(another|other) (verse|passage|example)|one more verse/, plus: /(tell|explain|say)\b.*\bmore\b|more details|the rest|go on|continue/ },
-  es: { nt: /nuevo testamento/, at: /antiguo testamento/, autre: /otro (versiculo|pasaje|ejemplo)/, plus: /(explica|dime|cuentame)\b.*\bmas\b|mas detalles|el resto|continua|sigue/ },
+  en: { nt: /new (testament|covenant)/, at: /old (testament|covenant)/, autre: /(another|other) (verse|passage|example)|one more verse/, plus: /(tell|explain|say)\b.*\bmore\b|more details|the rest|go on|continue/ },
+  es: { nt: /nuevo (testamento|pacto)/, at: /antiguo (testamento|pacto)/, autre: /otro (versiculo|pasaje|ejemplo)/, plus: /(explica|dime|cuentame)\b.*\bmas\b|mas detalles|el resto|continua|sigue/ },
 };
 /**
  * Question de suite ? { type: "nt" | "at" | "autre" | "plus", sujet } ou null. `sujet` : la question apporte
@@ -1009,8 +1010,8 @@ export function detecterSuite(question, langue = "fr") {
 /** Libellés des questions de suite proposées sous une réponse (chacun est reconnu par detecterSuite). */
 export const SUITES_LIBELLES = {
   fr: { plus: "Explique plus", passage: "La suite du passage", nt: "Dans la Nouvelle Alliance", at: "Dans l'Ancienne Alliance", autre: "Un autre verset", chapitre: "Lire tout le chapitre" },
-  en: { plus: "Explain more", passage: "The rest of the passage", nt: "In the New Testament", at: "In the Old Testament", autre: "Another verse", chapitre: "Read the whole chapter" },
-  es: { plus: "Explica más", passage: "El resto del pasaje", nt: "En el Nuevo Testamento", at: "En el Antiguo Testamento", autre: "Otro versículo", chapitre: "Leer todo el capítulo" },
+  en: { plus: "Explain more", passage: "The rest of the passage", nt: "In the New Covenant", at: "In the Old Covenant", autre: "Another verse", chapitre: "Read the whole chapter" },
+  es: { plus: "Explica más", passage: "El resto del pasaje", nt: "En el Nuevo Pacto", at: "En el Antiguo Pacto", autre: "Otro versículo", chapitre: "Leer todo el capítulo" },
 };
 
 /** Suites proposées sous une réponse : [{ type, libelle }] (« chapitre » : ouvrir la Bible). */

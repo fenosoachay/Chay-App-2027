@@ -97,15 +97,7 @@ export default function SplashScreen({ onSkip, instantane = false }) {
         </motion.p>
       </div>
 
-      {/* Indication discrète */}
-      <motion.p
-        className="absolute bottom-[calc(var(--sa-bottom)+1.5rem)] left-0 right-0 text-center text-xs text-white/70"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 1.2, duration: 0.8 }}
-      >
-        Touchez l'écran pour passer
-      </motion.p>
+      {/* 1.4.18 : plus d'indication « Touchez l'écran pour passer » (toucher l'écran passe toujours). */}
 
       {/* Overlay Final pour vignette cinématique subtile (assombrit juste les bords extrêmes) */}
       <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(circle_at_center,transparent_60%,rgba(0,0,0,0.3)_100%)]" />

@@ -7,9 +7,8 @@ import { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { getCachedJson, setCachedJson } from "@/lib/offlineCache";
-import { versionHorsLigne } from "@/lib/localBible";
 
-import { NIVEAUX_VERSION, VERSION_TOUJOURS, lireAcces, versionVisible } from "@/lib/bibleAccesRegles";
+import { NIVEAUX_VERSION, VERSION_TOUJOURS, lireAcces, versionProposee, versionVisible } from "@/lib/bibleAccesRegles";
 
 export { NIVEAUX_VERSION, VERSION_TOUJOURS, lireAcces, versionVisible };
 const CLE = "versions";
@@ -23,7 +22,7 @@ export async function chargerAcces() {
 
 /** Réglage courant (gardé hors connexion) + compte connecté. */
 export function useAccesVersions() {
-  const { user } = useAuth();
+  const { user, isLocalMode } = useAuth();
   const [acces, setAcces] = useState({});
   useEffect(() => {
     let actif = true;
@@ -33,7 +32,7 @@ export function useAccesVersions() {
       .catch(() => {});
     return () => { actif = false; };
   }, []);
-  // 1.4.17 : hors connexion, seules les versions gardées dans l'app (Louis Segond, malgache…) sont proposées.
+  // 1.4.17 : hors connexion (et 1.4.18 : sans compte connecté), seules Louis Segond et malgache sont proposées.
   const [enLigne, setEnLigne] = useState(() => globalThis.navigator?.onLine !== false);
   useEffect(() => {
     const maj = () => setEnLigne(globalThis.navigator?.onLine !== false);
@@ -45,6 +44,6 @@ export function useAccesVersions() {
   return {
     acces,
     enLigne,
-    visible: (id, mode) => (enLigne || versionHorsLigne(id)) && versionVisible(acces, id, mode, compte),
+    visible: (id, mode) => versionProposee(id, { enLigne, connecte: Boolean(user?.id) && !isLocalMode }) && versionVisible(acces, id, mode, compte),
   };
 }

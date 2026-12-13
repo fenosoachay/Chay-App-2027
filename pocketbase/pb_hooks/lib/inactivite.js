@@ -94,7 +94,7 @@ function traiter(app, maintenant, essai) {
       bilan.a_supprimer += 1;
       if (essai || bilan.supprimes >= MAX_SUPPRESSIONS) continue;
       try {
-        app.runInTransaction((tx) => acc.deleteAccount(tx, u.id));
+        app.runInTransaction((tx) => acc.deleteAccount(tx, u.id, 'inactif'));
         bilan.supprimes += 1;
         const c = courrielSuppression(mail, u.nom);
         if (u.email) mail.trySend('inactivite_suppression', u.email, c.sujet, c.html, c.texte);

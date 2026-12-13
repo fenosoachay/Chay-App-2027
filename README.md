@@ -1,5 +1,13 @@
 # Base44 Project
 
+## Vocabulaire de l'Église Chay (règle permanente)
+
+- On écrit **« Ancienne Alliance »** et **« Nouvelle Alliance »**, jamais l'ancien terme, partout : textes de l'app, contenus, données, code (noms de variables, clés, commentaires), anciens fichiers comme nouveaux.
+- Autres langues : *Old / New Covenant* (anglais), *Antiguo / Nuevo Pacto* (espagnol), *Fanekena Taloha / Vaovao* (malgache).
+- Seules exceptions : le texte même des Écritures (une traduction de la Bible qui emploie ce mot), la reconnaissance de ce que tape un utilisateur (assistant biblique), et l'outil de conversion `src/lib/alliance.js`.
+- Données : `node scripts/renommer-alliance.mjs` (fichiers de `public/data`) ; base : migration `pocketbase/scripts/migrer-1-4-18.mjs`.
+
+
 Use this repository to run and edit the app locally, then publish changes back through Base44.
 
 Any change pushed to the repo will also be reflected in the Base44 Builder.

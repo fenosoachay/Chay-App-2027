@@ -30,7 +30,7 @@ export default function FicheStrong({ strong, mot, onOpenChange, books, onAller 
             <span>« {mot} »</span>
             <span className="font-chiffres text-sm text-primary">{strong}</span>
           </DrawerTitle>
-          <DrawerDescription>{hebreu ? "Mot hébreu (Ancien Testament)" : "Mot grec (Nouveau Testament)"} · Bible Darby</DrawerDescription>
+          <DrawerDescription>{hebreu ? "Mot hébreu (Ancienne Alliance)" : "Mot grec (Nouvelle Alliance)"} · Bible Darby</DrawerDescription>
         </DrawerHeader>
         <div className="space-y-4 overflow-y-auto px-4 pb-[calc(var(--sa-bottom)+1rem)]">
           {entree === null && <p className="flex items-center gap-2 text-sm text-foreground/60"><Loader2 className="h-4 w-4 animate-spin" /> Chargement…</p>}

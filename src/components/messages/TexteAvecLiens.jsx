@@ -3,7 +3,7 @@ import { confirmFr } from "@/lib/confirmFr";
 import { openExternal } from "@/lib/openExternal";
 
 // Texte d'un message : les liens (http://, https://, www.) deviennent cliquables ; au toucher, on demande
-// d'abord « Ouvrir ce lien dans le navigateur ? », puis le lien s'ouvre dans le navigateur du téléphone.
+// d'abord « Ouvrir ce lien ? », puis le lien s'ouvre dans l'app (onglet intégré, 1.4.18).
 export const LIEN = /((?:https?:\/\/|www\.)[^\s<>"]+)/gi;
 // Ponctuation collée à la fin d'un lien dans une phrase (« voir https://x.fr. ») : pas dans le lien.
 const FIN = /[.,;:!?)»\]]+$/;
@@ -32,7 +32,7 @@ export default function TexteAvecLiens({ texte, clair = false }) {
             e.preventDefault();
             e.stopPropagation();
             const ok = await confirmFr({
-              title: "Ouvrir ce lien dans le navigateur ?",
+              title: "Ouvrir ce lien ?",
               message: url,
               confirmLabel: "Ouvrir",
             });

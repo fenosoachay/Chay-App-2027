@@ -80,7 +80,11 @@ function remainingAdmins(app, userId) {
 }
 
 /** Supprime / anonymise toutes les données du membre, puis le compte. Renvoie un résumé (nombres seulement). */
-function deleteAccount(app, userId) {
+// 1.4.18 : chaque suppression est comptée (CompteSupprime : date et raison, aucune donnée personnelle) pour le
+// compteur du tableau de bord. raison : 'lui_meme' | 'admin' | 'inactif'.
+const RAISONS = ['lui_meme', 'admin', 'inactif'];
+
+function deleteAccount(app, userId, raison) {
   const summary = { supprimes: 0, anonymises: 0 };
   const p = { u: userId, q: `"${userId}"` };
 
@@ -161,7 +165,13 @@ function deleteAccount(app, userId) {
   }
 
   app.delete(app.findRecordById('users', userId));
+  if (existe(app, 'CompteSupprime')) {
+    const rec = new Record(app.findCollectionByNameOrId('CompteSupprime'));
+    rec.set('raison', RAISONS.indexOf(raison) !== -1 ? raison : 'admin');
+    rec.set('date', new Date().toISOString());
+    app.save(rec);
+  }
   return summary;
 }
 
-module.exports = { ANCIEN, DELETED_ID, DELETE_ROWS, ANONYMIZE, ARRAY_FIELDS, CLEAR_FIELDS, remainingAdmins, deleteAccount };
+module.exports = { ANCIEN, DELETED_ID, DELETE_ROWS, ANONYMIZE, ARRAY_FIELDS, CLEAR_FIELDS, remainingAdmins, deleteAccount, RAISONS };

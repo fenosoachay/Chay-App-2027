@@ -1,5 +1,5 @@
 // La vie de David › Étape 3 : L'héritage de David (2 Samuel 23 – 24, 1 Rois 1 – 2 et 8, 1 Chroniques 21 – 29,
-// Psaumes, prophètes et Nouveau Testament). Questions avancées : connaissance biblique, leçons, prophéties, royaume.
+// Psaumes, prophètes et Nouvelle Alliance). Questions avancées : connaissance biblique, leçons, prophéties, royaume.
 const VF = ["Vrai", "Faux"];
 
 export default {

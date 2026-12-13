@@ -36,7 +36,7 @@ export default function InfosConversation({ titre, avatar, autreId, messages, no
   }, [messages, recherche]);
 
   const ouvrirLien = async (url) => {
-    if (await confirmFr({ title: "Ouvrir ce lien dans le navigateur ?", message: url, confirmLabel: "Ouvrir" })) {
+    if (await confirmFr({ title: "Ouvrir ce lien ?", message: url, confirmLabel: "Ouvrir" })) {
       openExternal(url).catch(() => {});
     }
   };

@@ -61,7 +61,7 @@ routerAdd('POST', '/api/fn/deleteMyAccount', (e) => {
       if (me.getString('role') === 'admin' && acc.remainingAdmins(txApp, me.id) < 1) {
         return fn.fail(409, 'Impossible de supprimer le dernier administrateur.');
       }
-      const summary = acc.deleteAccount(txApp, me.id);
+      const summary = acc.deleteAccount(txApp, me.id, 'lui_meme');
       return fn.ok(Object.assign({ ok: true }, summary));
     });
   });
@@ -84,7 +84,7 @@ routerAdd('POST', '/api/fn/deleteUserAccount', (e) => {
       if (target.getString('role') === 'admin' && acc.remainingAdmins(txApp, userId) < 1) {
         return fn.fail(409, 'Impossible de supprimer le dernier administrateur.');
       }
-      const summary = acc.deleteAccount(txApp, userId);
+      const summary = acc.deleteAccount(txApp, userId, 'admin');
       return fn.ok(Object.assign({ ok: true }, summary));
     });
   });

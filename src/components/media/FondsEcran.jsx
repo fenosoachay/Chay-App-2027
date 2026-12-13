@@ -29,7 +29,8 @@ export default function FondsEcran() {
     return () => { actif = false; };
   }, []);
 
-  // 1.4.16 : ouvert depuis une notification (?fond=…) : le fond visé s'ouvre et l'écran brille en or, comme une photo.
+  // Ouvert depuis une notification (?fond=…) : 1.4.18 : toute la grille des fonds s'affiche (plus d'ouverture
+  // directe), le fond visé clignote en or et vient à l'écran ; l'écran brille.
   const [searchParams, setSearchParams] = useSearchParams();
   const cible = searchParams.get("fond");
   const dejaBrille = useRef(null);
@@ -38,8 +39,8 @@ export default function FondsEcran() {
     const f = liste.find((x) => x.id === cible);
     if (!f) return;
     dejaBrille.current = cible;
-    setViewerItem(f);
     faireBrillerEcran();
+    requestAnimationFrame(() => document.getElementById(`fond-${cible}`)?.scrollIntoView({ behavior: "smooth", block: "center" }));
   }, [cible, liste]);
   const fermer = () => {
     setViewerItem(null);
@@ -93,9 +94,10 @@ export default function FondsEcran() {
         {liste.map((f) => (
           <button
             key={f.id}
+            id={`fond-${f.id}`}
             type="button"
             onClick={() => setViewerItem(f)}
-            className="block aspect-[9/16] overflow-hidden rounded-2xl bg-muted shadow-sm"
+            className={`block aspect-[9/16] overflow-hidden rounded-2xl bg-muted shadow-sm ${f.id === cible ? "chay-brille-tuile" : ""}`}
             aria-label={`Fond d'écran ${f.title || ""}`.trim()}
           >
             <img src={vignetteFond(f)} alt="" loading="lazy" className="h-full w-full object-cover" />
@@ -127,4 +129,4 @@ export default function FondsEcran() {
       />
     </>
   );
-}
+}

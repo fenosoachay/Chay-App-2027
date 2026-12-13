@@ -71,7 +71,7 @@ export default function ParolesCategoryView({ titre = "Paroles", onBack }) {
 
   useEffect(() => {
     let actif = true;
-    base44.entities.Paroles.list("-created_date", 500)
+    base44.entities.Paroles.list("-created_date", 2000)
       .then((rows) => { if (actif) setItems(Array.isArray(rows) ? rows : []); })
       .catch(() => { if (actif) setItems([]); });
     return () => { actif = false; };
@@ -93,6 +93,7 @@ export default function ParolesCategoryView({ titre = "Paroles", onBack }) {
   }, [items, recherche]);
 
   const presentes = new Set(groupes.map(([l]) => l));
+  const nbAffichees = groupes.reduce((n, [, l]) => n + l.length, 0);
   const allerA = (l) => sectionsRef.current[l]?.scrollIntoView({ behavior: "smooth", block: "start" });
 
   return (
@@ -103,7 +104,7 @@ export default function ParolesCategoryView({ titre = "Paroles", onBack }) {
         Vous trouverez ici les paroles de toutes les chansons chantées à l'Église. Bonne lecture !
       </p>
 
-      <label className="mb-5 flex items-center gap-2 rounded-full border border-border bg-card px-4 py-2.5">
+      <label className="mb-1.5 flex items-center gap-2 rounded-full border border-border bg-card px-4 py-2.5">
         <Search className="h-4 w-4 shrink-0 text-foreground/40" aria-hidden="true" />
         <input
           ref={champRef}
@@ -115,6 +116,12 @@ export default function ParolesCategoryView({ titre = "Paroles", onBack }) {
           className="min-w-0 flex-1 bg-transparent outline-none"
         />
       </label>
+      {/* 1.4.18 : nombre de chansons (ou de résultats pendant une recherche). */}
+      <p className="mb-5 px-4 text-xs text-foreground/55" aria-live="polite">
+        {items === null ? "\u00a0" : recherche.trim()
+          ? `${nbAffichees} résultat${nbAffichees > 1 ? "s" : ""} sur ${items.length} chanson${items.length > 1 ? "s" : ""}`
+          : `${items.length} chanson${items.length > 1 ? "s" : ""}`}
+      </p>
 
       {items === null ? (
         <Loader2 className="h-6 w-6 animate-spin text-primary" />

@@ -38,7 +38,7 @@
     },
     "category": {
       "type": "string",
-      "description": "ex : ancien_testament, jesus, prophetes"
+      "description": "ex : ancienne_alliance, jesus, prophetes"
     },
     "explanation": {
       "type": "string",

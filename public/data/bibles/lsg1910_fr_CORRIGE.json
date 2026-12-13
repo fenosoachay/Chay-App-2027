@@ -4,9 +4,9 @@
   "language": "fr",
   "license": "Public Domain",
   "source": "eBible.org (fraLSG)",
-  "testament": {
+  "alliance": {
     "OT": {
-      "name": "Ancien Testament",
+      "name": "Ancienne Alliance",
       "books": [
         {
           "book_id": "GEN",
@@ -97470,7 +97470,7 @@
       ]
     },
     "NT": {
-      "name": "Nouveau Testament",
+      "name": "Nouvelle Alliance",
       "books": [
         {
           "book_id": "MAT",

@@ -21,6 +21,22 @@ export const plier = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g,
 /** Filtre « un des champs contient le texte » (traduit par l'adaptateur en `champ ~ "%texte%"`). */
 export const filtreContient = (texte, champs) => ({ $or: champs.map((c) => ({ [c]: { $regex: texte } })) });
 
+/**
+ * 1.4.18 : recherche sans accents (« priere » trouve « Prière », et l'inverse). Le serveur compare avec LIKE, qui
+ * ne connaît pas les accents : chaque lettre qui peut en porter devient « _ » (un caractère quelconque), puis
+ * `correspond` garde ici seulement les vrais résultats. "" si le texte est trop court (motif trop large).
+ */
+export function motifSansAccents(texte) {
+  const p = plier(texte).trim();
+  return p.length >= 3 && /[aeiouy]/.test(p) ? p.replace(/[aeiouy]/g, "_") : "";
+}
+
+/** Une fiche contient-elle le texte cherché (sans accents ni majuscules, balises HTML ignorées) ? */
+export const correspond = (source, fiche, texte) => {
+  const t = plier(texte).trim();
+  return source.champs.some((c) => plier(String(fiche?.[c] || "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ")).includes(t));
+};
+
 const premiereLigne = (html, max = 90) =>
   String(html || "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
 
@@ -54,6 +70,9 @@ export const SOURCES = [
   { entite: "Verset", groupe: "Versets", icone: "verset", champs: ["title", "reference", "body"],
     titre: (r) => r.reference || r.title, sousTitre: (r) => premiereLigne(r.body, 80), image: () => "",
     route: (r) => `/media?cat=verset&verset=${q(r.id)}` },
+  { entite: "Livre", groupe: "Livres", icone: "article", champs: ["title", "auteur"],
+    titre: (r) => r.title, sousTitre: (r) => r.auteur, image: (r) => r.image_url,
+    route: (r) => `/media?cat=livres&livre=${q(r.id)}` },
   { entite: "Article", groupe: "Articles", icone: "article", champs: ["title", "excerpt", "author"],
     titre: (r) => r.title, sousTitre: (r) => premiereLigne(r.excerpt, 70), image: (r) => r.cover_url,
     route: (r) => `/media?cat=articles&article=${q(r.id)}` },

@@ -60,15 +60,15 @@ test('statistiques : connectés, nouveaux, part, sections, temps moyen, carte', 
   ];
   const s = act.statistiques({ membres, lignes, positions, jour: '2026-11-24' });
   assert.equal(s.total, 4);
-  assert.deepEqual(s.aujourdhui, { connectes: 2, nouveaux: 1, part: 50 });
-  assert.deepEqual(s.semaine, { connectes: 2, nouveaux: 2, part: 50 });
-  assert.deepEqual(s.mois, { connectes: 3, nouveaux: 3, part: 75 });
+  assert.deepEqual(s.aujourdhui, { connectes: 2, nouveaux: 1, supprimes: 0, part: 50 });
+  assert.deepEqual(s.semaine, { connectes: 2, nouveaux: 2, supprimes: 0, part: 50 });
+  assert.deepEqual(s.mois, { connectes: 3, nouveaux: 3, supprimes: 0, part: 75 });
   assert.deepEqual(s.sections.map((x) => [x.id, x.visites]), [['jeux', 5], ['accueil', 4], ['bible', 3]]);
   assert.equal(s.sections[0].nom, 'Jeux');
   assert.equal(s.tempsMoyenSecondes, 400); // (600 + 300 + 300) / 3 journées avec du temps
   assert.deepEqual(s.carte, [{ id: 'a', nom: 'Anja', photo: 'https://x/a.jpg', lat: 48.85, lon: 2.35, maj: '2026-11-24' }]);
   const vide = act.statistiques({ membres: [], lignes: [], positions: [], jour: '2026-11-24' });
-  assert.deepEqual(vide.aujourdhui, { connectes: 0, nouveaux: 0, part: 0 });
+  assert.deepEqual(vide.aujourdhui, { connectes: 0, nouveaux: 0, supprimes: 0, part: 0 });
   assert.equal(vide.tempsMoyenSecondes, 0);
 });
 
@@ -125,4 +125,15 @@ test('schéma : statistiques réservées au serveur, histoire visible quand elle
   assert.equal(par.LienAccueil.listRule, '');
   assert.equal(par.LienAccueil.updateRule, '@request.auth.role = "admin"');
   for (const c of COLLECTIONS) assert.ok(c.fields.some((f) => f.name === 'created' && f.type === 'autodate'), c.name);
+});
+
+test('1.4.18 : comptes supprimés par période et par raison', () => {
+  const s = act.statistiques({ membres: [], lignes: [], positions: [], jour: '2026-11-24', suppressions: [
+    { jour: '2026-11-24', raison: 'inactif' }, { jour: '2026-11-23', raison: 'lui_meme' }, { jour: '2026-10-02', raison: 'admin' },
+  ] });
+  assert.equal(s.aujourdhui.supprimes, 1);
+  assert.equal(s.semaine.supprimes, 2); // lundi 23 novembre
+  assert.equal(s.mois.supprimes, 2);
+  assert.deepEqual(s.supprimes, { total: 3, inactifs: 1, eux_memes: 1, admins: 1 });
+  assert.equal(act.statistiques({ membres: [], lignes: [], positions: [], jour: '2026-11-24' }).supprimes.total, 0);
 });

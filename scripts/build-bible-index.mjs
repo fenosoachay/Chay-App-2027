@@ -43,7 +43,7 @@ export function keyOf(word) {
 
 function buildFor({ lang, file }) {
   const raw = JSON.parse(readFileSync(join(ROOT, "public/data/bibles", file), "utf8"));
-  const booksFlat = [...raw.testament.OT.books, ...raw.testament.NT.books];
+  const booksFlat = [...raw.alliance.OT.books, ...raw.alliance.NT.books];
 
   const books = booksFlat.map((b) => ({
     id: b.book_id,

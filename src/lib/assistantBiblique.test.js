@@ -146,8 +146,9 @@ test("concordance : compte exact et source citée", async () => {
 // 1.4.13 : conversation (questions de suite), passages expliqués, partage, question du jour.
 test("questions de suite : reconnues dans les trois langues, avec ou sans nouveau sujet", async () => {
   const { detecterSuite, SUITES_LIBELLES } = await import("./assistantBiblique.js");
+  // Ancienne formulation tapée par l'utilisateur : encore comprise.
   assert.deepEqual(detecterSuite("et dans le Nouveau Testament ?", "fr"), { type: "nt", sujet: false });
-  assert.deepEqual(detecterSuite("Que dit le Nouveau Testament sur la grâce ?", "fr"), { type: "nt", sujet: true });
+  assert.deepEqual(detecterSuite("Que dit la Nouvelle Alliance sur la grâce ?", "fr"), { type: "nt", sujet: true });
   assert.deepEqual(detecterSuite("et dans la Nouvelle Alliance ?", "fr"), { type: "nt", sujet: false });
   assert.deepEqual(detecterSuite("Dans l'Ancienne Alliance", "fr"), { type: "at", sujet: false });
   assert.deepEqual(detecterSuite("Que dit l'Ancienne Alliance sur le sabbat ?", "fr"), { type: "at", sujet: true });
@@ -162,11 +163,11 @@ test("questions de suite : reconnues dans les trois langues, avec ou sans nouvea
   }
 });
 
-test("suite d'un thème : Nouveau Testament seulement, puis d'autres versets jamais redonnés", async () => {
+test("suite d'un thème : Nouvelle Alliance seulement, puis d'autres versets jamais redonnés", async () => {
   const { repondreSuite, rediger, versetsCites, LIVRES_NT } = await import("./assistantBiblique.js");
   const r = repondre({ question: "Qu'est-ce que la grâce ?", langue: "fr", index: FR, notes: [] });
   r.cites = versetsCites(rediger(r));
-  const nt = repondreSuite({ type: "nt", prec: r, index: FR, question: "et dans le Nouveau Testament ?" });
+  const nt = repondreSuite({ type: "nt", prec: r, index: FR, question: "et dans la Nouvelle Alliance ?" });
   assert.ok(nt.versets.length && nt.versets.every((v) => LIVRES_NT.has(v.livre)));
   assert.ok(String(rediger(nt).paragraphes[0][0]).startsWith("Dans la Nouvelle Alliance"));
   const plus = repondreSuite({ type: "plus", prec: r, index: FR, question: "Explique plus" });

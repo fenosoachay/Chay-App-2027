@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/dialog";
 import ContentDetailDialog from "./ContentDetailDialog";
 import { cibleAccueil, libelleAnnonce, reunionPassee } from "@/lib/cibleAccueil";
+import { formatHeure, heureReunion } from "@/lib/upcomingEvents";
 import { toast } from "@/components/ui/use-toast";
 import { routeContenu } from "@/lib/routesNotification";
 import BadgeNotification from "@/components/BadgeNotification";
@@ -113,7 +114,9 @@ export default function CibleNotificationAccueil() {
   } else if (fiche && cible.collection === "Announcement") {
     titre = fiche.title || libelleAnnonce(fiche);
     const quand = dateFr(fiche.event_date || fiche.date);
-    sousTitre = `${libelleAnnonce(fiche)}${quand ? ` · ${quand}` : ""}`;
+    // 1.4.18 : l'heure de la réunion aussi (« 10:30 » -> « à 10 h 30 »).
+    const heure = heureReunion(fiche) ? ` à ${formatHeure(heureReunion(fiche))}` : "";
+    sousTitre = `${libelleAnnonce(fiche)}${quand ? ` · ${quand}` : ""}${heure}`;
     corps = fiche.body ? (
       <div className="prose prose-sm dark:prose-invert max-w-none">
         <ReactMarkdown>{fiche.body}</ReactMarkdown>

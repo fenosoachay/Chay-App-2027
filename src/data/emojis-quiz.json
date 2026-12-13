@@ -166,7 +166,7 @@
       "options": ["Jésus", "Pierre", "Paul", "Jean-Baptiste"],
       "hint": "Ses disciples l’appelaient aussi le Messie.",
       "difficulty": "easy",
-      "category": "nouveau testament"
+      "category": "nouvelle alliance"
     },
     {
       "emojis": "👶🕊️⭐️👩",
@@ -174,7 +174,7 @@
       "options": ["Marthe", "Marie", "Élisabeth", "Anne"],
       "hint": "Elle est la mère de Jésus.",
       "difficulty": "easy",
-      "category": "nouveau testament"
+      "category": "nouvelle alliance"
     },
     {
       "emojis": "🎣🐟🗝️🐓",
@@ -188,7 +188,7 @@
       "emojis": "📜✉️⛓️🌍",
       "answer": "Paul",
       "options": ["Barnabas", "Paul", "Luc", "Étienne"],
-      "hint": "Ancien persécuteur des chrétiens, il a écrit de nombreuses lettres du Nouveau Testament.",
+      "hint": "Ancien persécuteur des chrétiens, il a écrit de nombreuses lettres de la Nouvelle Alliance.",
       "difficulty": "hard",
       "category": "apôtres"
     },
@@ -214,7 +214,7 @@
       "options": ["Marie de Béthanie", "Marthe", "Marie de Magdala", "Salomé"],
       "hint": "Sœur de Marie et de Lazare, elle a accueilli Jésus chez elle.",
       "difficulty": "medium",
-      "category": "nouveau testament"
+      "category": "nouvelle alliance"
     },
     {
       "emojis": "🌳🪙👨‍💼👀",
@@ -222,7 +222,7 @@
       "options": ["Nicodème", "Zachée", "Matthieu", "Philippe"],
       "hint": "Petit de taille, il est monté dans un arbre pour voir Jésus.",
       "difficulty": "easy",
-      "category": "nouveau testament"
+      "category": "nouvelle alliance"
     },
     {
       "emojis": "🪦🧍🗣️✨",
@@ -230,7 +230,7 @@
       "options": ["Lazare", "Étienne", "Jaïrus", "Joseph"],
       "hint": "Jésus l’a fait sortir du tombeau après quatre jours.",
       "difficulty": "medium",
-      "category": "nouveau testament"
+      "category": "nouvelle alliance"
     },
     {
       "emojis": "🫙🌹🪦✨",
@@ -238,7 +238,7 @@
       "options": ["Marie, mère de Jésus", "Marthe", "Marie de Magdala", "Salomé"],
       "hint": "Elle a été parmi les premières à découvrir le tombeau vide.",
       "difficulty": "hard",
-      "category": "nouveau testament"
+      "category": "nouvelle alliance"
     }
   ]
 }

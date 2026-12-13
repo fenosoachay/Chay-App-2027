@@ -92,6 +92,10 @@ Si l'information est déjà connue et toujours valide, ne la recherche pas à no
 
 Ne sacrifie cependant jamais la fiabilité du code ou la sécurité au seul bénéfice de l'économie de tokens.
 
+# VOCABULAIRE (règle permanente, 1.4.18)
+
+Toujours « Ancienne Alliance » / « Nouvelle Alliance » (en : Old/New Covenant ; es : Antiguo/Nuevo Pacto ; mg : Fanekena Taloha/Vaovao), jamais l'ancien terme : textes, contenus, données, noms dans le code, commentaires. Exceptions : texte même des Écritures, reconnaissance de ce que tape l'utilisateur, outil `src/lib/alliance.js`. Détails : README.md.
+
 # CONTEXTE DU PROJET (résumé pour reprendre vite)
 
 - Application « Église Chay » : React + Vite + Tailwind, Capacitor (Android). Backend PocketBase sur api.chay.fr (VPS OVH, alias SSH `chay`), hooks dans `/opt/pocketbase/pb_hooks` (copie : scp vers /tmp, puis sudo cp + `sudo systemctl restart pocketbase`).

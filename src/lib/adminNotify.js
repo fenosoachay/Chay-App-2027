@@ -24,6 +24,7 @@ export async function notifyAdminUpload({
   contentId,
   audience,
   attention,
+  heure, // 1.4.18 : réunion, « 10 h 30 »
 }) {
   let message = "";
   let linkPath = "/media";
@@ -70,7 +71,7 @@ export async function notifyAdminUpload({
       resourceType = "Article";
       break;
     case "reunion":
-      message = `Nouvelle réunion : « ${title} ».`;
+      message = `Nouvelle réunion : « ${title} »${heure ? ` à ${heure}` : ""}.`;
       linkPath = `/`;
       contentType = "evenement";
       resourceType = "Announcement";

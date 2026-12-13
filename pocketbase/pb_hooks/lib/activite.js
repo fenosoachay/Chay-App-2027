@@ -92,9 +92,10 @@ function bornes(jour) {
  *  - membres : [{ id, cree (jour de Paris AAAA-MM-JJ), nom, photo }] (comptes actifs, hors comptes système) ;
  *  - lignes  : [{ user, jour, secondes, sections }] (ActiviteJour depuis le plus ancien des débuts) ;
  *  - positions : [{ user, lat, lon, maj }] ;
- *  - jour : jour de Paris d'aujourd'hui.
+ *  - jour : jour de Paris d'aujourd'hui ;
+ *  - suppressions : [{ jour, raison }] (1.4.18 : comptes supprimés, CompteSupprime).
  */
-function statistiques({ membres, lignes, positions, jour }) {
+function statistiques({ membres, lignes, positions, jour, suppressions = [] }) {
   const b = bornes(jour);
   const ids = new Set((membres || []).map((m) => m.id));
   const total = ids.size;
@@ -102,8 +103,10 @@ function statistiques({ membres, lignes, positions, jour }) {
     const actifs = new Set();
     for (const l of lignes || []) if (ids.has(l.user) && l.jour >= debut && l.jour <= jour) actifs.add(l.user);
     const nouveaux = (membres || []).filter((m) => m.cree >= debut && m.cree <= jour).length;
-    return { connectes: actifs.size, nouveaux, part: total ? Math.round((actifs.size / total) * 100) : 0 };
+    const supprimes = suppressions.filter((s) => s.jour >= debut && s.jour <= jour).length;
+    return { connectes: actifs.size, nouveaux, supprimes, part: total ? Math.round((actifs.size / total) * 100) : 0 };
   };
+  const parRaison = (r) => suppressions.filter((s) => s.raison === r).length;
 
   // Sections et temps moyen : sur le mois en cours.
   const visites = {};
@@ -137,6 +140,7 @@ function statistiques({ membres, lignes, positions, jour }) {
     sections,
     tempsMoyenSecondes: journees ? Math.round(secondes / journees) : 0,
     carte,
+    supprimes: { total: suppressions.length, inactifs: parRaison('inactif'), eux_memes: parRaison('lui_meme'), admins: parRaison('admin') },
   };
 }
 

@@ -784,7 +784,7 @@ export default function AssistantBiblique({ onBack, onOpenVerse, expliquer = "" 
       // 3. Réponse rédigée : fiche de l'Église, puis la Bible et le dictionnaire si les admins le permettent.
       r = repondre({ question, langue: l, index, notes, contenus: reglages.strict ? [] : stockContenus?.docs || [] });
       if (reglages.sans_bible) { r.versets = []; r.total = 0; r.comparaison = null; r.suggestions = []; }
-      // « Que dit la Nouvelle Alliance sur la grâce ? » : la même chose, limitée à ce testament.
+      // « Que dit la Nouvelle Alliance sur la grâce ? » : la même chose, limitée à cette Alliance.
       if (suite?.sujet && (suite.type === "nt" || suite.type === "at") && !r.passage.length && !r.note && r.mots.length) {
         const limite = repondreSuite({ type: suite.type, prec: { ...r, cites: [] }, index, question });
         if (limite) r = { ...limite, suggestions: r.suggestions };

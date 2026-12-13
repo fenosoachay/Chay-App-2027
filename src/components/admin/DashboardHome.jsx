@@ -1,5 +1,5 @@
 import React, { lazy, Suspense, useEffect, useState } from "react";
-import { Clock, Loader2, MapPin, RefreshCw, Sparkles, TrendingUp, UserPlus, Users } from "lucide-react";
+import { Clock, Loader2, MapPin, RefreshCw, Sparkles, TrendingUp, UserMinus, UserPlus, Users } from "lucide-react";
 import { appelChay } from "@/api/chayApi";
 import { AlerteJeuxNonClasses } from "@/components/admin/JeuxCategoriesAdmin";
 import { dureeLisible } from "@/lib/statsApp";
@@ -96,10 +96,31 @@ export default function DashboardHome({ onNavigate }) {
                     <span className="font-bold tabular-nums">{p.nouveaux.toLocaleString("fr-FR")}</span>
                     <span className="text-foreground/60">nouveau{p.nouveaux > 1 ? "x" : ""} membre{p.nouveaux > 1 ? "s" : ""}</span>
                   </div>
+                  {/* 1.4.18 : comptes supprimés sur la période */}
+                  <div className="mt-1.5 flex items-center gap-2 text-sm">
+                    <UserMinus className="h-4 w-4 text-red-500" />
+                    <span className="font-bold tabular-nums">{(p.supprimes || 0).toLocaleString("fr-FR")}</span>
+                    <span className="text-foreground/60">compte{p.supprimes > 1 ? "s" : ""} supprimé{p.supprimes > 1 ? "s" : ""}</span>
+                  </div>
                 </Carte>
               );
             })}
           </div>
+
+          {stats.supprimes && (
+            <Carte>
+              <div className="flex items-center gap-2 text-sm font-semibold text-foreground/70">
+                <UserMinus className="h-4 w-4 text-red-500" /> Comptes supprimés
+                <span className="ml-auto text-xs font-normal text-foreground/50">comptés depuis la version 1.4.18</span>
+              </div>
+              <div className="mt-2 font-display text-3xl font-extrabold tabular-nums">{stats.supprimes.total.toLocaleString("fr-FR")}</div>
+              <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-foreground/65">
+                <span><b className="tabular-nums">{stats.supprimes.inactifs}</b> inactif{stats.supprimes.inactifs > 1 ? "s" : ""} (30 jours)</span>
+                <span><b className="tabular-nums">{stats.supprimes.eux_memes}</b> par le membre lui-même</span>
+                <span><b className="tabular-nums">{stats.supprimes.admins}</b> par un admin</span>
+              </div>
+            </Carte>
+          )}
 
           <Carte className="p-3 md:p-4">
             <div className="flex items-center gap-2 px-2 pb-3 text-sm font-semibold text-foreground/70">

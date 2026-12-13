@@ -37,3 +37,15 @@ test("rubriques de l'app trouvées sans accents ni majuscules", () => {
 test("verset de la Bible -> lecteur", () => {
   assert.equal(routeVersetBible("fra_lsg", "JHN", 3, 16), "/bible?view=reader&translation=fra_lsg&ref=JHN%203&verse=16");
 });
+
+test("1.4.18 : recherche sans accents (motif large côté serveur, vérifié ici)", async () => {
+  const { motifSansAccents, correspond, SOURCES: S } = await import("./rechercheGlobale.js");
+  assert.equal(motifSansAccents("Prière"), "pr__r_");
+  assert.equal(motifSansAccents("priere"), "pr__r_");
+  assert.equal(motifSansAccents("ny"), ""); // trop court
+  assert.equal(motifSansAccents("grâce"), "gr_c_"); // « _ » n'est pas un métacaractère : accepté par l'adaptateur
+  const paroles = S.find((s) => s.entite === "Paroles");
+  assert.ok(correspond(paroles, { title: "Ny Fitiavanao", body: "<p>Ô <b>Prière</b> sainte</p>" }, "priere"));
+  assert.ok(correspond(paroles, { title: "Prière du soir" }, "PRIÈRE"));
+  assert.ok(!correspond(paroles, { title: "Praire" }, "priere"));
+});

@@ -4,9 +4,9 @@
   "language": "mg",
   "license": "Public Domain",
   "source": "github.com/RaveloMevaSoavina/baiboly-json",
-  "testament": {
+  "alliance": {
     "OT": {
-      "name": "Testamenta Taloha",
+      "name": "Fanekena Taloha",
       "books": [
         {
           "book_id": "GEN",
@@ -97470,7 +97470,7 @@
       ]
     },
     "NT": {
-      "name": "Testamenta Vaovao",
+      "name": "Fanekena Vaovao",
       "books": [
         {
           "book_id": "MAT",

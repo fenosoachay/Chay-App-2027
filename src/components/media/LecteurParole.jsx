@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Pause, Play } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useAudioPlayer } from "@/lib/AudioPlayerContext";
@@ -6,7 +6,8 @@ import { useAudioPlayer } from "@/lib/AudioPlayerContext";
 // Parole liée à une musique (1.3.25) : petit rond lecture/pause, en haut à droite de la parole (comme le bouton de
 // la Webradio du site). La musique passe par le lecteur de l'app : barre de notification pendant la lecture, et
 // elle continue si on ferme la parole. Pas de plein écran (piste « discrète »).
-export default function LecteurParole({ musiqueId, titreParole }) {
+// 1.4.18 (Les chants) : `onFin` appelé quand la musique se termine ; `lancer` = démarrer dès qu'elle est prête.
+export default function LecteurParole({ musiqueId, titreParole, onFin, lancer = false }) {
   const { currentTrack, isPlaying, play, toggle } = useAudioPlayer();
   const [piste, setPiste] = useState(null);
 
@@ -19,12 +20,22 @@ export default function LecteurParole({ musiqueId, titreParole }) {
     return () => { vivant = false; };
   }, [musiqueId]);
 
+  const finRef = useRef(onFin);
+  finRef.current = onFin;
+  const jouer = (p) => play({ ...p, discret: true, subtitle: p.artist || titreParole || "Paroles", ...(onFin ? { onEnded: () => finRef.current?.() } : {}) });
+  const dejaLance = useRef(false);
+  useEffect(() => {
+    if (!lancer || !piste || dejaLance.current) return;
+    dejaLance.current = true;
+    jouer(piste);
+  }, [lancer, piste]); // eslint-disable-line react-hooks/exhaustive-deps
+
   if (!piste) return null;
   const actuelle = currentTrack?.id === piste.id;
   const joue = actuelle && isPlaying;
   const appuyer = () => {
     if (actuelle) toggle();
-    else play({ ...piste, discret: true, subtitle: piste.artist || titreParole || "Paroles" });
+    else jouer(piste);
   };
 
   return (

@@ -8,6 +8,7 @@ import SplashScreen from "@/components/SplashScreen";
 import { SPLASH_DURATION_MS, removeBootSplash } from "@/lib/splash";
 import { ChayConversation, estNatif } from "@/lib/chayConversation";
 import { suivreBarresSysteme } from "@/lib/barresSysteme";
+import { ouvrirLiensDansApp } from "@/lib/liensDansApp";
 import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
@@ -200,6 +201,7 @@ function App() {
     CapacitorSplashScreen.hide().catch(() => {});
     // Android 16 : couleur de l'heure / batterie selon le fond de l'appli (src/lib/barresSysteme.js).
     suivreBarresSysteme();
+    ouvrirLiensDansApp(); // 1.4.18 : liens vers d'autres sites lus dans l'app (onglet intégré)
     if (!showSplash) {
       // Pas d'animation (déjà vue dans cette session) : retirer tout de suite le fond de démarrage.
       removeBootSplash();

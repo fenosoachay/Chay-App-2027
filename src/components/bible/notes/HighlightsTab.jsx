@@ -31,7 +31,7 @@ const dateOf = (a) => {
 // biblique local (OT puis NT, dans l'ordre des livres).
 async function buildCanonicalBookOrder() {
   const raw = await loadLocalBibleRaw("fr");
-  const flat = [...(raw?.testament?.OT?.books || []), ...(raw?.testament?.NT?.books || [])];
+  const flat = [...(raw?.alliance?.OT?.books || []), ...(raw?.alliance?.NT?.books || [])];
   const order = {};
   flat.forEach((b, i) => {
     if (b.book_id && !(b.book_id in order)) order[b.book_id] = i + 1;

@@ -5,8 +5,8 @@ export const QUIZ_LEVELS = [
 ];
 
 export const QUIZ_CATEGORIES = [
-  { value: "ancien_testament", label: "Ancien Testament" },
-  { value: "nouveau_testament", label: "Nouveau Testament" },
+  { value: "ancienne_alliance", label: "Ancienne Alliance" },
+  { value: "nouvelle_alliance", label: "Nouvelle Alliance" },
   { value: "jesus", label: "Jésus" },
   { value: "prophetes", label: "Prophètes" },
   { value: "personnages", label: "Personnages" },
@@ -26,6 +26,6 @@ export const EMPTY_QUESTION = {
   option_d: "",
   correct_answer: "A",
   difficulty: "easy",
-  category: "ancien_testament",
+  category: "ancienne_alliance",
   explanation: "",
 };

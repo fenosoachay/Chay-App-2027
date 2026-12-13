@@ -4,7 +4,7 @@
 //   - /data/bibles/lsg1910_fr_CORRIGE.json  (Louis Segond 1910, français)
 //   - /data/bibles/malagasy_complete.json   (Baiboly Malagasy 1865)
 // Structure réelle de ces fichiers :
-//   { version, title, language, testament: { OT: { name, books: [...] },
+//   { version, title, language, alliance: { OT: { name, books: [...] },
 //     NT: { name, books: [...] } } }
 //   livre    : { book_id, book_name, chapters: [...] }
 //   chapitre : { chapter: N, verses: [{ verse: N, text }] }
@@ -43,7 +43,7 @@ export const LOCAL_BIBLES = {
 export const VERSIONS_EN_LIGNE = new Set(["fr_darby", "fr_martin", "fr_ostervald", "fr_pgr"]);
 export const versionHorsLigne = (lang) => !VERSIONS_EN_LIGNE.has(lang);
 
-const FETCH_CACHE_KEY = "bible-local-json-v2"; // versionné : invalide tout au rechargement
+const FETCH_CACHE_KEY = "bible-local-json-v3"; // versionné : invalide tout au rechargement (v3 : clé « alliance », 1.4.18)
 const IDB_NAME = "chay-bible-local";
 const IDB_STORE = "json";
 
@@ -102,7 +102,7 @@ async function idbPut(key, value) {
 // Catalogue des livres d'une langue, trié dans l'ordre canonique.
 // `order` = rang canonique 1..66 (identique FR/MG, mêmes book_id).
 export function normalizeLocalBooks(raw) {
-  const flat = [...(raw?.testament?.OT?.books || []), ...(raw?.testament?.NT?.books || [])];
+  const flat = [...(raw?.alliance?.OT?.books || []), ...(raw?.alliance?.NT?.books || [])];
   return flat
     .map((b, i) => ({
       id: b.book_id,
@@ -117,7 +117,7 @@ export function normalizeLocalBooks(raw) {
 
 // Versets d'un chapitre : [{ number, text }] — texte original préservé.
 export function normalizeLocalChapter(raw, bookId, chapter) {
-  const flat = [...(raw?.testament?.OT?.books || []), ...(raw?.testament?.NT?.books || [])];
+  const flat = [...(raw?.alliance?.OT?.books || []), ...(raw?.alliance?.NT?.books || [])];
   const book = flat.find((b) => b.book_id === bookId);
   const ch = book?.chapters?.find((c) => Number(c.chapter) === Number(chapter));
   if (!Array.isArray(ch?.verses)) return [];
@@ -139,13 +139,13 @@ async function fetchAndPersist(lang) {
   const url = bibleUrl(lang);
   if (VERSIONS_EN_LIGNE.has(lang)) {
     const data = await chargerJsonEnLigne(url);
-    if (!data?.testament?.OT?.books || !data?.testament?.NT?.books) throw new Error("Structure de fichier biblique inattendue.");
+    if (!data?.alliance?.OT?.books || !data?.alliance?.NT?.books) throw new Error("Structure de fichier biblique inattendue.");
     return data;
   }
   const res = await fetch(url, { cache: "default" });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const data = await res.json();
-  if (!data?.testament?.OT?.books || !data?.testament?.NT?.books) {
+  if (!data?.alliance?.OT?.books || !data?.alliance?.NT?.books) {
     throw new Error("Structure de fichier biblique inattendue.");
   }
   // Persistance best-effort : Cache Storage puis IndexedDB.
@@ -165,8 +165,8 @@ export async function loadLocalBibleRaw(lang) {
     return memoryRaw[lang];
   }
   let data = await getCachedJson(`${FETCH_CACHE_KEY}:${url}`).catch(() => null);
-  if (!data?.testament) data = await idbGet(`${FETCH_CACHE_KEY}:${url}`);
-  if (!data?.testament) data = await fetchAndPersist(lang);
+  if (!data?.alliance) data = await idbGet(`${FETCH_CACHE_KEY}:${url}`);
+  if (!data?.alliance) data = await fetchAndPersist(lang);
   memoryRaw[lang] = data;
   return data;
 }

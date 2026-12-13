@@ -79,7 +79,14 @@ routerAdd('GET', '/api/chay/admin/stats', (e) => {
       const p = fn.plain(r);
       return { user: p.user, lat: Number(p.lat), lon: Number(p.lon), maj: p.jour };
     });
-    return act.statistiques({ membres, lignes, positions, jour });
+    let suppressions = [];
+    try {
+      suppressions = $app.findRecordsByFilter('CompteSupprime', 'id != ""', '', 0, 0)
+        .map((r) => ({ ms: Date.parse(r.getString('date').replace(' ', 'T')), raison: r.getString('raison') }))
+        .filter((s) => Number.isFinite(s.ms))
+        .map((s) => ({ jour: site.jourParis(s.ms), raison: s.raison }));
+    } catch (_) { suppressions = []; } // avant la migration 1.4.18
+    return act.statistiques({ membres, lignes, positions, jour, suppressions });
   });
 });
 

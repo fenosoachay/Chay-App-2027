@@ -43,7 +43,7 @@ export default function ApercuLien({ texte, clair = false, className = "" }) {
   const ouvrir = async (e) => {
     e.preventDefault();
     e.stopPropagation();
-    const ok = await confirmFr({ title: "Ouvrir ce lien dans le navigateur ?", message: url, confirmLabel: "Ouvrir" });
+    const ok = await confirmFr({ title: "Ouvrir ce lien ?", message: url, confirmLabel: "Ouvrir" });
     if (ok) openExternal(url).catch(() => {});
   };
   return (
