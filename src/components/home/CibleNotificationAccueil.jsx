@@ -115,8 +115,14 @@ export default function CibleNotificationAccueil() {
     titre = fiche.title || libelleAnnonce(fiche);
     const quand = dateFr(fiche.event_date || fiche.date);
     // 1.4.18 : l'heure de la réunion aussi (« 10:30 » -> « à 10 h 30 »).
-    const heure = heureReunion(fiche) ? ` à ${formatHeure(heureReunion(fiche))}` : "";
-    sousTitre = `${libelleAnnonce(fiche)}${quand ? ` · ${quand}` : ""}${heure}`;
+    const heure = heureReunion(fiche) ? `à ${formatHeure(heureReunion(fiche))}` : "";
+    // 1.4.18 : l'heure sur sa propre ligne, sous la date.
+    sousTitre = (
+      <>
+        {libelleAnnonce(fiche)}{quand ? ` · ${quand}` : ""}
+        {heure && <span className="mt-1 block font-semibold text-foreground">{heure}</span>}
+      </>
+    );
     corps = fiche.body ? (
       <div className="prose prose-sm dark:prose-invert max-w-none">
         <ReactMarkdown>{fiche.body}</ReactMarkdown>

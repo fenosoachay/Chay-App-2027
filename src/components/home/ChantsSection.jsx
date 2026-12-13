@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Loader2, Lock, Music, Pencil, Plus, Search, Trash2, Unlock } from "lucide-react";
+import { ChevronRight, Loader2, Lock, Music, Pencil, Plus, Search, Trash2, Unlock } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { useToast } from "@/components/ui/use-toast";
@@ -10,7 +10,7 @@ import { plier } from "@/lib/rechercheGlobale";
 import ChantsStories from "./ChantsStories";
 
 // 1.4.18 : sous-section « Les chants » de la carte Prochaine réunion (accueil) : les chants à chanter, dans l'ordre,
-// liés aux Paroles. Cartes de couleur côte à côte ; on touche une carte et les chants se lisent comme des stories.
+// liés aux Paroles. Liste numérotée ; on touche un chant et les chants se lisent comme des stories.
 // Les admins choisissent les chants et leur ordre (« Modifier les chants »).
 
 async function chargerChants() {
@@ -156,16 +156,19 @@ export default function ChantsSection({ refreshKey }) {
         )}
       </div>
       {chants.length > 0 ? (
-        <div className="-mx-1 flex snap-x gap-2.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
+        // 1.4.18 : liste numérotée ; on touche une ligne, les chants se lisent ensuite l'un après l'autre.
+        <ol className="overflow-hidden rounded-2xl border border-border">
           {chants.map((c, k) => (
-            <button key={c.id} type="button" onClick={() => setLecture(k)} aria-label={`Chant ${k + 1} : ${c.parole.title}`}
-              className="flex h-32 w-24 shrink-0 snap-start flex-col justify-between rounded-2xl p-2.5 text-left text-white shadow-md transition active:scale-95 sm:w-28"
-              style={{ background: couleurChant(k) }}>
-              <span className="text-lg font-extrabold leading-none opacity-90">{k + 1}</span>
-              <span className="line-clamp-3 font-display text-sm font-bold leading-snug">{c.parole.title}</span>
-            </button>
+            <li key={c.id} className={k ? "border-t border-border" : ""}>
+              <button type="button" onClick={() => setLecture(k)} aria-label={`Chant ${k + 1} : ${c.parole.title}`}
+                className="flex w-full items-center gap-3 px-3 py-3 text-left transition hover:bg-muted/50 active:bg-muted">
+                <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-bold text-white" style={{ background: couleurChant(k) }}>{k + 1}</span>
+                <span className="min-w-0 flex-1 truncate font-semibold">{c.parole.title}</span>
+                <ChevronRight className="h-5 w-5 shrink-0 text-foreground/40" aria-hidden="true" />
+              </button>
+            </li>
           ))}
-        </div>
+        </ol>
       ) : (
         <p className="text-sm text-foreground/50">Aucun chant choisi : touchez « Ajouter ».</p>
       )}
