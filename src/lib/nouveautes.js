@@ -21,6 +21,19 @@ const n = (cat, titre, texte = "") => ({ cat, titre, texte });
 /** Historique, la version la plus récente en premier. */
 export const NOUVEAUTES = [
   {
+    version: "1.4.18",
+    date: "déc. 2026",
+    items: [
+      n("accueil", "Les chants", "Sous la prochaine réunion : les chants à chanter, dans l'ordre. On glisse pour passer au suivant, et quand la musique se termine, le chant suivant s'ouvre tout seul."),
+      n("accueil", "Un accueil plus doux", "Les éléments apparaissent l'un après l'autre, de haut en bas."),
+      n("application", "Recherche sans accents", "« priere » trouve aussi « Prière »."),
+      n("application", "Les liens s'ouvrent dans l'app", "On en sort avec « Ouvrir dans le navigateur »."),
+      n("bible", "Ancienne et Nouvelle Alliance", "Partout dans l'app ; hors connexion ou déconnecté : Louis Segond et malgache."),
+      n("multimedia", "Paroles", "Le nombre de chansons s'affiche sous la recherche."),
+      n("application", "Sur les télés Android", "Chay apparaît dans l'écran d'accueil de la télé et y reste après les mises à jour."),
+    ],
+  },
+  {
     version: "1.4.17",
     date: "déc. 2026",
     items: [
