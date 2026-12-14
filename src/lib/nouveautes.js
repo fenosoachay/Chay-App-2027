@@ -26,6 +26,7 @@ export const NOUVEAUTES = [
     items: [
       n("messages", "Appels en plein écran", "Un appel allume l'écran et s'affiche en grand, même téléphone verrouillé ou app fermée."),
       n("messages", "Boutons animés", "Touchez ou glissez vers le haut pour accepter ou refuser ; son de fin quand on raccroche."),
+      n("multimedia", "Votre Playlist", "En fin de chant, le son baisse doucement jusqu'au silence (3 s), puis le chant suivant monte doucement (3 s)."),
     ],
   },
   {
