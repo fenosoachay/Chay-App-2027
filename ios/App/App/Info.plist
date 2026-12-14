@@ -76,9 +76,9 @@
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Chay enregistre les fonds d'écran et les photos que vous choisissez de télécharger.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Chay utilise l'appareil photo pour prendre une photo à envoyer ou pour votre profil.</string>
+	<string>Chay utilise l'appareil photo pour prendre une photo à envoyer, pour votre profil et pour les appels vidéo.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Chay utilise le micro pour enregistrer les messages vocaux que vous envoyez.</string>
+	<string>Chay utilise le micro pour les messages vocaux et les appels.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 </dict>

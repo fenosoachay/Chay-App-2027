@@ -24,7 +24,10 @@ import {
   Info,
   Plus,
   RotateCw,
+  Phone,
+  Video,
 } from "lucide-react";
+import { lancerAppel } from "@/lib/appels";
 import MenuPlus from "@/components/messages/MenuPlus";
 import PieceJointeBulle from "@/components/messages/PieceJointeBulle";
 import { BarreEnregistrement, BoutonMicro, EnvoyerVocal, useEnregistreur } from "@/components/messages/EnregistreurVocal";
@@ -509,6 +512,25 @@ image_url: uploadedUrl,
             <StatutEnTete ecrit={typing} statut={statusText} />
           </div>
         </div>
+        {/* 1.4.19 : appels vocal / vidéo (pas avec soi-même ni avec le compte automatique Chay). */}
+        {!soi && !automatique && (
+          <>
+            <button
+              onClick={() => lancerAppel(conversation.id, "audio")}
+              className="h-9 w-9 grid place-items-center rounded-full hover:bg-muted shrink-0 text-primary"
+              aria-label="Appel vocal"
+            >
+              <Phone className="h-5 w-5" />
+            </button>
+            <button
+              onClick={() => lancerAppel(conversation.id, "video")}
+              className="h-9 w-9 grid place-items-center rounded-full hover:bg-muted shrink-0 text-primary"
+              aria-label="Appel vidéo"
+            >
+              <Video className="h-5 w-5" />
+            </button>
+          </>
+        )}
         {/* i : infos de la conversation (profil, recherche, photos, liens), façon Messenger */}
         <button
           onClick={() => setInfosOuvertes(true)}
@@ -1022,4 +1044,4 @@ image_url: uploadedUrl,
     </div>,
     document.body
   );
-}
+}

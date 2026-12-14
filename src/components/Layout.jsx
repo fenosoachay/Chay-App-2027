@@ -23,6 +23,7 @@ import { useUnreadNotifications } from "@/hooks/useUnreadNotifications";
 import { usePushNotifications } from "@/hooks/usePushNotifications";
 import { syncWebPush, disableWebPush, onWebPushNotificationClick } from "@/lib/webPush";
 import NotificationBanner from "@/components/NotificationBanner";
+import AppelsGestionnaire from "@/components/appels/AppelsGestionnaire";
 import MenuEglise from "@/components/MenuEglise";
 import { useOuvrirDepuisLecture } from "@/hooks/useOuvrirDepuisLecture";
 import { useCompteurVues } from "@/hooks/useCompteurVues";
@@ -152,6 +153,8 @@ export default function Layout() {
     <div className="min-h-screen bg-background overflow-x-clip">
       <FondSection cle={section} sombre={sombre} />
       <NotificationBanner />
+      {/* 1.4.19 : appels audio / vidéo (entrants et sortants), partout dans l'app. */}
+      {isAuthenticated && user && <AppelsGestionnaire user={user} />}
       {/* 1.4.1 (Android 16, bord à bord) : bande opaque sous l'heure et la batterie, pour que la page qui défile
           ne passe jamais dessous (tablettes surtout, dont l'en-tête flotte). */}
       {isNativeAndroid && (
@@ -327,4 +330,4 @@ export default function Layout() {
       <UniversalMediaSurface />
       </div>
   );
-}
+}

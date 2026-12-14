@@ -1,0 +1,39 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { chargerLib } from './charger-cjs.mjs';
+import { collectionAppel, LECTURE_APPELS } from '../scripts/migrer-1-4-19.mjs';
+
+const ap = chargerLib('appels.js');
+
+test('durée lisible', () => {
+  assert.equal(ap.duree(35), '35 s');
+  assert.equal(ap.duree(240), '4 min');
+  assert.equal(ap.duree(3900), '1 h 05');
+});
+
+test('message de fin d\'appel', () => {
+  assert.equal(ap.resume('audio', 'termine', 240), '📞 Appel vocal · 4 min');
+  assert.equal(ap.resume('video', 'manque', 0), '🎥 Appel vidéo manqué');
+  assert.equal(ap.resume('audio', 'refuse', 0), '📞 Appel vocal refusé');
+});
+
+test('jeton LiveKit : salle seule, identité = id utilisateur', () => {
+  const j = ap.contenuJeton('APIx', 'u1', 'Marie R.', 'salle1');
+  assert.equal(j.iss, 'APIx');
+  assert.equal(j.sub, 'u1');
+  assert.deepEqual(j.video, { room: 'salle1', roomJoin: true, canPublish: true, canSubscribe: true, canPublishData: true });
+  assert.equal(j.video.roomAdmin, undefined);
+});
+
+test('sonnerie : manqué après 50 s', () => {
+  assert.equal(ap.sonneTropLongtemps(0, 49000), false);
+  assert.equal(ap.sonneTropLongtemps(0, 51000), true);
+});
+
+test('collection Appel : lecture participants, écriture serveur seulement', () => {
+  const c = collectionAppel();
+  assert.equal(c.listRule, LECTURE_APPELS);
+  assert.equal(c.createRule, null);
+  assert.equal(c.updateRule, null);
+  assert.equal(c.deleteRule, null);
+});
