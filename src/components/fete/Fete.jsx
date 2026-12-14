@@ -8,10 +8,19 @@ import { decorationsA, texteA } from "@/lib/fetes";
 import DecorationsFete from "@/components/fete/DecorationsFete";
 import TexteFete from "@/components/fete/TexteFete";
 
+/** 1.4.20 — Hauteur (px) occupée en haut par une guirlande ou des boules suspendues, pour ne pas cacher le texte. */
+function hauteurSuspendue(types) {
+  if (types.includes("boules")) return 50;
+  if (types.includes("guirlande")) return 34;
+  return 0;
+}
+
 export function FeteTexte({ position, className = "" }) {
   const fete = useFete();
   if (!texteA(fete, position)) return null;
-  return <TexteFete fete={fete} className={className} />;
+  const lieu = position === "connexion" ? "connexion" : "accueil";
+  const decale = position === "haut" || position === "connexion" ? hauteurSuspendue(decorationsA(fete, lieu)) : 0;
+  return <TexteFete fete={fete} className={className} style={decale ? { marginTop: decale } : undefined} />;
 }
 
 export function FeteDecorations({ lieu }) {

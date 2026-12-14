@@ -4,7 +4,7 @@ import { lignesTexte } from "@/lib/fetes";
 
 const DUREES = { lente: 60, normale: 40, rapide: 24 }; // secondes pour une moitié de la piste
 
-export default function TexteFete({ fete, className = "" }) {
+export default function TexteFete({ fete, className = "", style: styleExterne }) {
   const lignes = lignesTexte(fete);
   if (!lignes.length) return null;
   const style = fete.style_texte || "or";
@@ -15,7 +15,7 @@ export default function TexteFete({ fete, className = "" }) {
     </span>
   );
   return (
-    <div className={`chay-fete-texte chay-fete-${style} ${className}`} role="marquee" aria-label={lignes.join(" · ")}>
+    <div className={`chay-fete-texte chay-fete-${style} ${className}`} style={styleExterne} role="marquee" aria-label={lignes.join(" · ")}>
       <div className="chay-fete-piste" style={{ animationDuration: `${DUREES[fete.vitesse] || DUREES.normale}s` }}>
         {piste("a")}{piste("b")}
       </div>
