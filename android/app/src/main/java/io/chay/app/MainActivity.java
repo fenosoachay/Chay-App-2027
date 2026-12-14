@@ -58,6 +58,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(ChayVoixPlugin.class); // 1.4.13 : lecture à voix haute (assistant biblique)
         registerPlugin(ChayAppelAudioPlugin.class); // 1.4.18 : son des appels (haut-parleur / écouteur)
         ouvertPourAppel(getIntent());
+        if (savedInstanceState == null) PartageRecu.recevoir(this, getIntent()); // 1.4.20 : partage reçu d'une autre app
         // Android 16 (API 36) : l'appli s'affiche toujours bord à bord. Capacitor 8 (SystemBars, insetsHandling
         // « native ») garde la page sous les barres ou lui donne les bons env(safe-area-inset-*).
         EdgeToEdge.enable(this);
@@ -192,5 +193,6 @@ public class MainActivity extends BridgeActivity {
     public void onNewIntent(android.content.Intent intent) {
         super.onNewIntent(intent);
         ouvertPourAppel(intent);
+        PartageRecu.recevoir(this, intent);
     }
 }

@@ -2,6 +2,7 @@ package io.chay.app;
 
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
@@ -13,6 +14,26 @@ import com.getcapacitor.annotation.CapacitorPlugin;
  */
 @CapacitorPlugin(name = "ChayPartage")
 public class ChayPartagePlugin extends Plugin {
+    private static ChayPartagePlugin instance;
+
+    @Override
+    public void load() {
+        instance = this;
+    }
+
+    /** 1.4.20 : un partage reçu d'une autre app est prêt (PartageRecu) ; l'app vient le lire. */
+    static void signalerPartage() {
+        ChayPartagePlugin p = instance;
+        if (p != null) p.notifyListeners("partageRecu", new JSObject());
+    }
+
+    /** 1.4.20 : { texte, fichiers: [{ chemin, nom, type, taille }], refuses } ou {} ; lu une seule fois. */
+    @PluginMethod
+    public void partageEnAttente(PluginCall call) {
+        JSObject p = PartageRecu.prendre();
+        call.resolve(p != null ? p : new JSObject());
+    }
+
     @PluginMethod
     public void partager(PluginCall call) {
         String texte = call.getString("texte", "");

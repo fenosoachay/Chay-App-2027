@@ -7,7 +7,8 @@ import { usePresenceHeartbeat, useProfiles } from "@/hooks/usePresence";
 import { usePreferences } from "@/lib/PreferencesContext";
 import { setActiveChat } from "@/lib/activeChat";
 import { hasNavigationOrigin } from "@/lib/backNavigation";
-import { Loader2, MessageCircle } from "lucide-react";
+import { Loader2, MessageCircle, Share2, X } from "lucide-react";
+import { abonnerPartage, annulerPartage, partageEnCours, resumePartage } from "@/lib/partageEntrant";
 import { reprendreConversation } from "@/lib/conversationReprise";
 import ConversationList from "@/components/messages/ConversationList";
 import ConversationView from "@/components/messages/ConversationView";
@@ -21,6 +22,9 @@ export default function Messages() {
   const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
+  // 1.4.20 : contenu partagé depuis une autre app, en attente du choix de la conversation.
+  const [partage, setPartage] = useState(partageEnCours);
+  useEffect(() => abonnerPartage(setPartage), []);
   const activeId = searchParams.get("c");
   const [conversations, setConversations] = useState([]);
   const [messagesByConv, setMessagesByConv] = useState({});
@@ -175,7 +179,19 @@ export default function Messages() {
 
   return (
     <div className="mx-auto max-w-3xl px-4 md:px-6 py-4 md:py-8">
-      {!activeId && !bannerDismissed && (
+      {!activeId && partage && (
+        <div className="chay-bandeau-attente mb-4 flex items-center gap-3 rounded-2xl border border-primary/40 bg-primary/10 p-4" role="status">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full brand-gradient text-white"><Share2 className="h-5 w-5" /></span>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-bold text-foreground">Envoyer {resumePartage(partage) || "le partage"}</p>
+            <p className="text-xs text-foreground/70">Touchez la conversation où l'envoyer, ou créez-en une.</p>
+          </div>
+          <button type="button" onClick={annulerPartage} aria-label="Annuler le partage" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-foreground/10 text-foreground/80 transition active:scale-90">
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
+      {!activeId && !bannerDismissed && !partage && (
         <div className="mb-4 rounded-2xl border border-primary/30 bg-primary/5 p-4 flex items-start gap-3">
           <MessageCircle className="h-5 w-5 text-primary shrink-0 mt-0.5" />
           <p className="text-sm text-foreground/80 flex-1">
@@ -246,4 +262,4 @@ export default function Messages() {
       />
     </div>
   );
-}
+}

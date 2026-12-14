@@ -59,6 +59,18 @@
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
 
+            <!-- 1.4.20 : Chay dans la fenêtre « Partager » des autres apps (texte, lien, photo, vidéo, audio, fichier). -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
+
             <!-- 1.4.17 : lien vérifié https://membres.chay.fr/ouvrir (bouton « Ouvrir Chay » des e-mails) : ouvre
                  l'application installée ; sans l'application, le site s'ouvre (voir public/.well-known/assetlinks.json). -->
             <intent-filter android:autoVerify="true">

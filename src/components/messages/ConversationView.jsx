@@ -40,6 +40,7 @@ import { appliquer as appliquerReaction, lecteursReactions, resume as resumeReac
 import FondSection from "@/components/FondSection";
 import useSombre from "@/hooks/useSombre";
 import { apercuPiece, aPieceJointe, genreFichier, MAX_PIECE_OCTETS } from "@/lib/piecesJointes";
+import { prendrePartage } from "@/lib/partageEntrant";
 import Avatar from "@/components/messages/Avatar";
 import MessageAvatar from "@/components/messages/MessageAvatar";
 import MemberName from "@/components/messages/MemberName";
@@ -388,6 +389,19 @@ image_url: uploadedUrl,
       else envoyerPiece(f);
     });
   };
+
+  // 1.4.20 : partage reçu d'une autre app -> le texte va dans la zone de saisie, les fichiers partent ici.
+  useEffect(() => {
+    if (!conversation?.id) return;
+    const p = prendrePartage();
+    if (!p) return;
+    if (p.texte) setDraft((d) => (d ? `${d}\n${p.texte}` : p.texte));
+    if (p.fichiers?.length) surFichiers(p.fichiers);
+    if (p.refuses) {
+      toast({ title: "Partage incomplet", description: `${p.refuses} fichier(s) n'ont pas pu être joints (plus de 500 Mo, plus de 10 fichiers ou illisibles).`, variant: "destructive" });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [conversation?.id]);
 
   const enr = useEnregistreur({
     onTermine: (fichier, duree) => envoyerPiece(fichier, { vocal: true, duree }),

@@ -6,7 +6,7 @@ import { registerPlugin } from "@capacitor/core";
 import { estNatif } from "./chayConversation.js";
 import { APK_URL } from "./apkRelease.js";
 
-const ChayPartage = registerPlugin("ChayPartage");
+export const ChayPartage = registerPlugin("ChayPartage");
 
 /** Texte d'un verset à partager : référence [LSG], ligne vide, « N. texte », ligne vide, lien de l'APK. */
 export function texteVerset(reference, texte) {
