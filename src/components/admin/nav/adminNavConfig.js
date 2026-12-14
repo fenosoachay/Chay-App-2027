@@ -7,7 +7,7 @@ import {
   Type, Palette, Baby, Crown, Wrench, BarChart3, PanelBottom, Copyright, Heading,
   Layers, Home, Menu as MenuIcon, Sparkles, Link2, Lightbulb, HandHeart, Target, Flag, ScrollText,
   Images, Film, PanelsTopLeft, Phone,
-  Mic2, PartyPopper,
+  Mic2, PartyPopper, UserCheck,
 } from "lucide-react";
 
 // Hiérarchie de la navigation admin : 3 grandes parties (Application, Site chay.fr, Équipe), chacune avec ses
@@ -195,6 +195,8 @@ export const ADMIN_NAV = [
     id: "team", label: "Équipe", icon: Shield,
     items: [
       { key: "invite", label: "Inviter un admin", icon: UserPlus, path: "/admin/invite" },
+      // 1.4.20 : chaque inscription est validée par un admin (pastille : nombre en attente).
+      { key: "inscriptions", mots: "inscription inscriptions valider refuser attente nouveau compte", label: "Inscriptions à valider", icon: UserCheck, path: "/admin/inscriptions" },
       { key: "membres", mots: "membre vip niveau utilisateur", label: "Gérer les membres", icon: Crown, path: "/admin/membres" },
       { key: "admins", mots: "administrateur role", label: "Gérer les administrateurs", icon: Users, path: "/admin/admins" },
       { key: "app_update", mots: "version apk", label: "Annoncer une mise à jour", icon: Rocket, path: "/admin/mise-a-jour" },

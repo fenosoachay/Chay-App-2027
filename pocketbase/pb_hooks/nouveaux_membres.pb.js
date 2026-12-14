@@ -37,6 +37,29 @@ onRecordUpdateRequest((e) => {
 
   if (!nm.inscriptionTerminee(avant, apres)) return;
 
+  // 1.4.20 : inscription à valider -> les admins sont prévenus (« Inscription à valider ») ; le message de
+  // bienvenue part seulement quand un admin valide (inscriptions.pb.js, deciderInscription).
+  const ins = require(`${__hooks}/lib/inscriptions.js`);
+  if (ins.enAttente(u.getString('approbation'))) {
+    try {
+      const notif = require(`${__hooks}/lib/notifications.js`);
+      const n = ins.notificationInscription(u.id, nom);
+      if (notif.notificationExists(n.notification_id)) return;
+      const admins = $app.findRecordsByFilter('users', "role = 'admin' && disabled != true && systeme != true", '', 0, 0)
+        .map((a) => a.id)
+        .filter((id) => id !== u.id);
+      if (!admins.length) return;
+      notif.createNotifications(admins.map((id) => ({
+        user_id: id, notification_id: n.notification_id, type: 'inscription', content_type: 'inscription',
+        content_id: u.id, title: n.title, message: n.body, is_read: false,
+      })), 'inscriptionAValider');
+      notif.pushToAllowed(admins, { title: n.title, body: n.body, target_type: 'inscription', target_id: u.id, route: n.route }, 'inscriptionAValider');
+    } catch (_) {
+      $app.logger().error('[inscriptions] notification des admins impossible', 'user', u.id);
+    }
+    return;
+  }
+
   // 1.4.9 : message de bienvenue de « Chay » au nouveau membre (push comme un message ordinaire).
   try {
     const b = require(`${__hooks}/lib/bienvenue.js`);

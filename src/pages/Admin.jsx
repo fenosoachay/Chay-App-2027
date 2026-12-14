@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { Loader2, Menu } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
 import { useDonationAlerts } from "@/hooks/useDonationAlerts";
+import { useInscriptionsEnAttente } from "@/hooks/useInscriptionsEnAttente";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import AdminSidebarNav from "@/components/admin/nav/AdminSidebarNav";
 import AdminBreadcrumb from "@/components/admin/nav/AdminBreadcrumb";
@@ -17,6 +18,7 @@ export default function Admin() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
   const { unread, refresh: refreshDonations } = useDonationAlerts(user?.role === "admin");
+  const { nombre: inscriptions, refresh: refreshInscriptions } = useInscriptionsEnAttente(user?.role === "admin");
 
   if (!user) {
     return (
@@ -45,7 +47,7 @@ export default function Admin() {
     navigate(PATH_BY_KEY[key] || "/admin");
   };
 
-  const nav = <AdminSidebarNav active={active} onSelect={select} donationsUnread={unread} />;
+  const nav = <AdminSidebarNav active={active} onSelect={select} donationsUnread={unread} inscriptions={inscriptions} />;
 
   return (
     <div className="mx-auto max-w-7xl px-4 md:px-8 py-6 md:py-10">
@@ -53,9 +55,10 @@ export default function Admin() {
         <button
           onClick={() => setMenuOpen(true)}
           aria-label="Ouvrir le menu"
-          className="lg:hidden h-11 w-11 grid place-items-center rounded-full border border-border bg-card hover:bg-muted transition"
+          className="relative lg:hidden h-11 w-11 grid place-items-center rounded-full border border-border bg-card hover:bg-muted transition"
         >
           <Menu className="h-5 w-5" />
+          {unread + inscriptions > 0 && <span className="absolute -right-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-pink-500 px-1 text-[11px] font-bold text-white">{unread + inscriptions}</span>}
         </button>
         <div>
           <h1 className="display-fluid"><span className="brand-gradient-text">Administration</span></h1>
@@ -71,7 +74,7 @@ export default function Admin() {
         <main className="min-w-0">
           <AdminBreadcrumb active={active} onHome={() => navigate("/admin")} />
           <div key={active} className="animate-float-in">
-            <AdminContent active={active} onNavigate={select} onDonationsChange={refreshDonations} />
+            <AdminContent active={active} onNavigate={select} onDonationsChange={refreshDonations} onInscriptionsChange={refreshInscriptions} />
           </div>
         </main>
       </div>
@@ -86,4 +89,4 @@ export default function Admin() {
       <InviteAdminDialog open={inviteOpen} onOpenChange={setInviteOpen} />
     </div>
   );
-}
+}

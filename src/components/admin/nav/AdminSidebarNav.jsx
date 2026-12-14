@@ -17,7 +17,9 @@ const contient = (entry, key) => (entry.items || []).some((i) => i.key === key |
 
 // Menu à accordéons sur plusieurs niveaux (Application › Contenu › Accueil › …) : à chaque niveau, une seule
 // rubrique ouverte à la fois ; la branche de la page affichée s'ouvre d'elle-même.
-export default function AdminSidebarNav({ active, onSelect, donationsUnread = 0 }) {
+export default function AdminSidebarNav({ active, onSelect, donationsUnread = 0, inscriptions = 0 }) {
+  // Pastilles par page (1.4.20 : + inscriptions à valider).
+  const pastilles = { donations: donationsUnread, inscriptions };
   const brancheActive = findNav(active).parents.map((g) => g.id);
   const cleBranche = brancheActive.join("/");
   const [ouverts, setOuverts] = useState(brancheActive);
@@ -84,7 +86,7 @@ export default function AdminSidebarNav({ active, onSelect, donationsUnread = 0 
                 <span className="block truncate">{item.label}</span>
                 {groupe && <span className="block truncate text-xs font-semibold text-foreground/50">{groupe}</span>}
               </span>
-              {item.key === "donations" && <Badge n={donationsUnread} />}
+              <Badge n={pastilles[item.key]} />
             </button>
           );
         })}
@@ -104,13 +106,13 @@ export default function AdminSidebarNav({ active, onSelect, donationsUnread = 0 
             className={`${linkBase} ${profondeur ? "gap-2 px-2 py-2 font-semibold" : ""} ${active === entry.key ? linkActive : linkIdle}`}
           >
             <Icon className="h-4 w-4 shrink-0" /> <span className="min-w-0 leading-tight">{entry.label}</span>
-            {entry.key === "donations" && <Badge n={donationsUnread} />}
+            <Badge n={pastilles[entry.key]} />
           </button>
         );
       }
       const open = ouverts[profondeur] === entry.id;
       const dansBranche = contient(entry, active);
-      const groupBadge = contient(entry, "donations") ? donationsUnread : 0;
+      const groupBadge = Object.keys(pastilles).reduce((t, k) => t + (contient(entry, k) ? pastilles[k] || 0 : 0), 0);
       const partie = profondeur === 0; // Application, Site chay.fr, Équipe
       return (
         <div key={entry.id} className={partie ? "rounded-2xl" : ""}>

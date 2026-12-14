@@ -107,10 +107,11 @@ routerAdd('POST', '/api/fn/inviteUser', (e) => {
     try { user = $app.findAuthRecordByEmail('users', email); } catch (_) { user = null; }
     if (user) {
       user.set('role', role);
+      user.set('approbation', 'valide'); // 1.4.20 : invité par un admin = validé
       $app.save(user);
       return { ok: true, invited: false };
     }
-    user = fn.newRecord($app, 'users', { email, role, verified: false, emailVisibility: false });
+    user = fn.newRecord($app, 'users', { email, role, verified: false, emailVisibility: false, approbation: 'valide' });
     user.setPassword($security.randomString(40));
     $app.save(user);
     $mails.sendRecordPasswordReset($app, user);

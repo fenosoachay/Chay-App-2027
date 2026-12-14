@@ -267,8 +267,11 @@ export default function Register() {
         accepte_cgu: acceptCgu,
         consents_accepted: true,
       });
-      saveLocalSession(await base44.auth.me());
-      toast({ title: "Bienvenue sur CHAY", description: "Votre compte a été créé." });
+      const moi = await base44.auth.me();
+      saveLocalSession(moi);
+      // 1.4.20 : chaque inscription est validée par un admin avant de donner accès à l'app.
+      if (moi?.approbation === "en_attente") toast({ title: "Inscription envoyée", description: "Elle sera vérifiée par l'équipe de l'Église Chay." });
+      else toast({ title: "Bienvenue sur CHAY", description: "Votre compte a été créé." });
       window.location.href = safeReturnTo();
     } catch (err) {
       setError(err?.message || "Code de vérification invalide");

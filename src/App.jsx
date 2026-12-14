@@ -33,6 +33,7 @@ const PageNotFound = lazy(() => import("./lib/PageNotFound"));
 const Login = lazy(() => import("@/pages/Login"));
 const Conditions = lazy(() => import("@/pages/Conditions"));
 const Register = lazy(() => import("@/pages/Register"));
+const InscriptionEnAttente = lazy(() => import("@/components/auth/InscriptionEnAttente")); // 1.4.20
 const ForgotPassword = lazy(() => import("@/pages/ForgotPassword"));
 const ResetPassword = lazy(() => import("@/pages/ResetPassword"));
 const Settings = lazy(() => import("@/pages/Settings"));
@@ -82,7 +83,7 @@ import MiseAJourObligatoire from '@/components/MiseAJourObligatoire';
 import QuoiDeNeuf from '@/components/nouveautes/QuoiDeNeuf';
 
 const AuthenticatedApp = () => {
-  const { isLocalMode, isLoggingOut, isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin, checkAppState } = useAuth();
+  const { user, isLocalMode, isLoggingOut, isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin, checkAppState } = useAuth();
 
   // Déconnexion en cours : écran neutre jusqu'au rechargement sur l'accueil.
   if (isLoggingOut) return <AppLoader />;
@@ -121,6 +122,11 @@ const AuthenticatedApp = () => {
       // unknown — généralement un problème de connexion
       return <AppLoader offline retry={checkAppState} />;
     }
+  }
+
+  // 1.4.20 : inscription pas encore validée par un admin -> écran d'attente (le serveur bloque le reste).
+  if (user?.approbation === "en_attente") {
+    return <Suspense fallback={<AppLoader />}><InscriptionEnAttente /></Suspense>;
   }
 
   // Render the main app

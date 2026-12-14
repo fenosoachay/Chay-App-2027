@@ -767,3 +767,17 @@ html[data-police-grande] .flex:not(.flex-col):not([data-barre-icones]) > .flex-1
 .chay-tuile-or { background: rgba(255, 194, 26, .1); border: 1px solid rgba(255, 194, 26, .28); backdrop-filter: blur(2px); }
 .chay-tuile-or:hover { border-color: rgba(255, 194, 26, .6); }
 :root:not(.dark) .chay-tuile-or { background: rgba(255, 194, 26, .14); }
+
+/* 1.4.20 — Petite histoire « Parchemin doré » : le cadre jaune clignote trois fois à l'ouverture. */
+.chay-histoire { animation: chay-histoire-clignote 1.6s ease-out .15s; }
+@keyframes chay-histoire-clignote {
+  0%, 100% { box-shadow: 0 20px 50px -20px rgba(0,0,0,.5), 0 0 0 0 rgba(255,194,26,0); }
+  15%, 45%, 75% { box-shadow: 0 20px 50px -20px rgba(0,0,0,.5), 0 0 0 6px rgba(255,210,77,.95), 0 0 30px 6px rgba(255,194,26,.6); }
+  30%, 60% { box-shadow: 0 20px 50px -20px rgba(0,0,0,.5), 0 0 0 0 rgba(255,194,26,0); }
+}
+@media (prefers-reduced-motion: reduce) { .chay-histoire { animation: none; } }
+
+/* 1.4.20 — Inscription en attente : le sablier se retourne doucement. */
+.chay-sablier { animation: chay-sablier 3s ease-in-out infinite; }
+@keyframes chay-sablier { 0%, 40% { transform: rotate(0); } 50%, 90% { transform: rotate(180deg); } 100% { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .chay-sablier { animation: none; } }

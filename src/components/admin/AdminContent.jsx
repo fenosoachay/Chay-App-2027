@@ -31,6 +31,7 @@ const PanelFallback = () => (
 );
 import AdminListPanel from "@/components/admin/AdminListPanel";
 import GererMembres from "@/components/admin/GererMembres";
+import AdminInscriptions from "@/components/admin/AdminInscriptions";
 import SignalementsTechniques from "@/components/admin/SignalementsTechniques";
 import AdminJeuxCarte from "@/components/admin/AdminJeuxCarte";
 import DessinsIntegres from "@/components/admin/DessinsIntegres";
@@ -41,7 +42,7 @@ import AdminAssistant from "@/components/admin/AdminAssistant";
 import { findNav } from "@/components/admin/nav/adminNavConfig";
 
 // Contenu principal : choisit le panneau selon la page active.
-export default function AdminContent({ active, onNavigate, onDonationsChange }) {
+export default function AdminContent({ active, onNavigate, onDonationsChange, onInscriptionsChange }) {
   const [announcementsKey, setAnnouncementsKey] = useState(0);
 
   if (active === "overview") return <DashboardHome onNavigate={onNavigate} />;
@@ -57,6 +58,7 @@ export default function AdminContent({ active, onNavigate, onDonationsChange }) 
   if (active === "puzzles") return <Suspense fallback={<PanelFallback />}><PuzzleAdminPanel /></Suspense>;
   if (active === "blockblast") return <Suspense fallback={<PanelFallback />}><BlockBlastMessagesAdminPanel /></Suspense>;
   if (active === "admins") return <AdminListPanel />;
+  if (active === "inscriptions") return <AdminInscriptions onChange={onInscriptionsChange} />;
   if (active === "membres") return <GererMembres />;
   if (active === "signalements") return <SignalementsTechniques />;
   if (active === "jeux_carte") return <AdminJeuxCarte />;

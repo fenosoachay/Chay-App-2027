@@ -52,6 +52,7 @@ function routeCible(type, id) {
     case 'priere_nouvelle': return '/requests?tab=prayer';
     case 'mission_request': return '/admin/missions';
     case 'donation_request': return '/admin/donations';
+    case 'inscription': return '/admin/inscriptions'; // 1.4.20 : inscription à valider
     case 'nouveau_membre': return id ? `/admin/membres?membre=${q(id)}` : '/admin/membres';
     case 'content': return null;
     default: return '/';
