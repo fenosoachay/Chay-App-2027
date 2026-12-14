@@ -26,7 +26,7 @@ routerAdd('POST', '/api/fn/sendFcmPush', (e) => {
     if (!userIds.length) return { sent: 0, tokensFound: 0, failed: 0, firebaseResponses: [] };
     return push.sendToUsers(userIds, {
       title: String(body.title || 'Chay').slice(0, 100),
-      body: String(body.body || '').slice(0, 100),
+      body: String(body.body || '').slice(0, 300),
       target_type: body.target_type,
       target_id: body.target_id,
       route: body.route,

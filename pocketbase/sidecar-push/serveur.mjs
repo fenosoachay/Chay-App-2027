@@ -235,8 +235,8 @@ async function handleSend(body) {
     } else {
       try {
         await getAccessToken();
-        const fcmNotif = { ...notification, body: notification.body.slice(0, 100) };
-        fcmResults = await pool(fcm, FCM_CONCURRENCY, (t) => deliverFcm(t, fcmNotif));
+        // 1.4.20 : texte entier (300 caractères max, validate) ; Android l'affiche en entier quand on déplie.
+        fcmResults = await pool(fcm, FCM_CONCURRENCY, (t) => deliverFcm(t, notification));
       } catch (err) {
         fcmError = err.blocked ? 'adresse non locale refusée (PUSH_LOCAL_ONLY)' : 'authentification Firebase impossible';
         fcmResults = fcm.map((t) => ({ ref: t.ref, ok: false, invalid: false, retry: !err.blocked, classification: 'firebase_authentication_failed' }));

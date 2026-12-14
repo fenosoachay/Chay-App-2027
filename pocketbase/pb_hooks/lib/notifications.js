@@ -379,7 +379,7 @@ function newContentNotify(contentRecord, sendEmail) {
     }
   }
   const t = pushIds.length && !groupe
-    ? pushTotals(push.sendToUsers(pushIds, { title, body: String(c.description || c.title || '').slice(0, attention ? 160 : 60), target_type: 'content', target_id: c.id, route: cibles.routeContenu(c) }, 'notifyNewContent'))
+    ? pushTotals(push.sendToUsers(pushIds, { title, body: String(c.description || c.title || '').slice(0, 300) /* 1.4.20 : texte entier (avant : coupé à 60) */, target_type: 'content', target_id: c.id, route: cibles.routeContenu(c) }, 'notifyNewContent'))
     : { pushSent: 0, pushFailed: 0, regroupe: groupe };
   return { recipients: rows.length, created, emailsSent, emailsSkipped, pushSent: t.pushSent, pushFailed: t.pushFailed, sendEmail };
 }
