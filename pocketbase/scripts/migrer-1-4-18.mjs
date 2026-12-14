@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // Migration 1.4.18 (idempotente) :
 //   CompteSupprime (collection)  compteur des comptes supprimés (date, raison) ; réservée au serveur.
-//   Chant (collection)           Accueil › Réunion › « Les chants » : chants à chanter, dans l'ordre, liés aux Paroles
-//                                (mêmes règles de lecture que Paroles ; écriture : admins).
+//   Chant (collection)           Accueil › Réunion › « Au programme » : chants d'une réunion, dans l'ordre, liés aux
+//                                Paroles (mêmes règles de lecture que Paroles ; écriture : admins).
+//   Announcement.programme       réunion « avec programme » (oui/non) ; Chant.reunion_id : la réunion du chant.
 //   Vocabulaire de l'Alliance    catégories de quiz renommées, et textes des contenus écrits par les admins
 //                                (collections dont la création est réservée aux admins), hors Écritures
 //                                (collections Bible, versets) : expressions converties par src/lib/alliance.js.
@@ -32,7 +33,7 @@ export function collectionChant(regles) {
   return {
     name: 'Chant', type: 'base',
     listRule: regles.listRule, viewRule: regles.viewRule, createRule: ADMINS, updateRule: ADMINS, deleteRule: ADMINS,
-    fields: [{ ...texte('parole_id', 64), required: true }, nombre('order'), ...base44()],
+    fields: [{ ...texte('parole_id', 64), required: true }, texte('reunion_id', 64), nombre('order'), ...base44()],
   };
 }
 
@@ -66,6 +67,28 @@ async function creerSiAbsente(url, headers, c, appliquer, log, faits) {
     if (!p.ok) throw new Error(`${c.name} : création refusée (HTTP ${p.status}) ${(await p.text()).slice(0, 300)}`);
   }
   faits.push(c.name);
+}
+
+export const CHAMPS = {
+  Announcement: [{ name: 'programme', type: 'bool', required: false, hidden: false, system: false }],
+  Chant: [texte('reunion_id', 64)],
+};
+
+async function ajouterChamps(url, headers, appliquer, log, faits) {
+  for (const [nom, champs] of Object.entries(CHAMPS)) {
+    const r = await fetch(`${url}/api/collections/${nom}`, { headers });
+    if (r.status === 404 && !appliquer) { log(`  = ${nom} : sera créée avec ses champs`); continue; }
+    if (!r.ok) throw new Error(`lecture de ${nom} impossible (HTTP ${r.status})`);
+    const col = await r.json();
+    const manquants = champs.filter((c) => !(col.fields || []).some((f) => f.name === c.name));
+    if (!manquants.length) { log(`  = ${nom} : champs déjà présents`); continue; }
+    log(`  - ${nom} : nouveaux champs ${manquants.map((c) => c.name).join(', ')}`);
+    if (appliquer) {
+      const p = await fetch(`${url}/api/collections/${nom}`, { method: 'PATCH', headers, body: JSON.stringify({ fields: [...col.fields, ...manquants] }) });
+      if (!p.ok) throw new Error(`${nom} : modification refusée (HTTP ${p.status}) ${(await p.text()).slice(0, 300)}`);
+    }
+    for (const c of manquants) faits.push(`${nom}.${c.name}`);
+  }
 }
 
 async function alliance(url, headers, appliquer, log, faits) {
@@ -118,6 +141,7 @@ export async function migrer(url, headers, { appliquer = false, log = () => {} }
   await creerSiAbsente(url, headers, collectionCompteSupprime(), appliquer, log, faits);
   const paroles = await lire(url, headers, '/api/collections/Paroles');
   await creerSiAbsente(url, headers, collectionChant(paroles), appliquer, log, faits);
+  await ajouterChamps(url, headers, appliquer, log, faits);
   await alliance(url, headers, appliquer, log, faits);
   return faits;
 }

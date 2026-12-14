@@ -54,6 +54,7 @@ export default function ProchaineReunionSection({ refreshKey = 0, adminOnly = fa
     date: toISODate(), // date de publication (clé du planning)
     event_date: "", // date de la réunion affichée sur la carte
     event_time: "", // heure de la réunion (obligatoire à la création), affichée et utilisée pour l'archivage
+    programme: false, // 1.4.18 : « Au programme » (liste des chants) avec cette réunion
     __legacy: false, // annonce d'avant les deux dates : comportement inchangé
   });
   const reunion = reunions[0] || null;
@@ -79,6 +80,7 @@ export default function ProchaineReunionSection({ refreshKey = 0, adminOnly = fa
         language: "fr",
       };
       if (HEURE_RE.test(p.event_time || "")) payload.event_time = p.event_time;
+      payload.programme = Boolean(p.programme);
       if (p.event_date) {
         payload.event_date = p.event_date;
       } else if (!p.__legacy) {
@@ -145,6 +147,7 @@ export default function ProchaineReunionSection({ refreshKey = 0, adminOnly = fa
       // publication tant que le champ n'est pas rempli.
       event_date: base?.event_date || "",
       event_time: base?.event_time || "",
+      programme: Boolean(base?.programme),
       __legacy: Boolean(base?.id) && !base?.event_date,
     });
     setEditing(true);
@@ -160,6 +163,7 @@ export default function ProchaineReunionSection({ refreshKey = 0, adminOnly = fa
       date: day,
       event_date: entry?.event_date || "",
       event_time: entry?.event_time || "",
+      programme: Boolean(entry?.programme),
       __legacy: Boolean(entry?.id) && !entry?.event_date,
       __pendingKey: entry?.__pendingKey,
     });
@@ -211,6 +215,7 @@ export default function ProchaineReunionSection({ refreshKey = 0, adminOnly = fa
       date: day,
       event_date: "",
       event_time: "",
+      programme: false,
       __legacy: false,
     });
   };
@@ -370,7 +375,7 @@ export default function ProchaineReunionSection({ refreshKey = 0, adminOnly = fa
           </p>
         )}
         {/* 1.4.18 : les chants à chanter, liés aux Paroles. */}
-        <ChantsSection refreshKey={refreshKey} />
+        {reunion?.programme && <ChantsSection refreshKey={refreshKey} reunion={reunion} />}
       </div>
 
       <Dialog open={editing} onOpenChange={closeDialog}>
@@ -449,6 +454,22 @@ export default function ProchaineReunionSection({ refreshKey = 0, adminOnly = fa
                 Affichée sur l'annonce ; une fois l'heure passée, la réunion est archivée automatiquement.
               </p>
             </div>
+            {/* 1.4.18 : avec ou sans programme (liste des chants « Au programme » sous la réunion). */}
+            <div className="space-y-1.5">
+              <Label>Programme</Label>
+              <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Programme de la réunion">
+                {[[false, "Sans programme"], [true, "Avec programme"]].map(([v, libelle]) => (
+                  <button key={libelle} type="button" role="radio" aria-checked={draft.programme === v}
+                    onClick={() => setDraft((d) => ({ ...d, programme: v }))}
+                    className={`rounded-xl border px-3 py-2 text-sm font-semibold transition ${draft.programme === v ? "border-primary bg-primary/10 text-primary" : "border-border"}`}>
+                    {libelle}
+                  </button>
+                ))}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Avec programme : « Au programme » et la liste des chants s'affichent sous la réunion (chants choisis sur l'accueil, bouton « Modifier »).
+              </p>
+            </div>
 
             <Button
               variant="outline"
@@ -503,4 +524,4 @@ export default function ProchaineReunionSection({ refreshKey = 0, adminOnly = fa
       </Dialog>
     </section>
   );
-}
+}

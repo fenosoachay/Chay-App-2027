@@ -173,7 +173,35 @@ function lireFluxRecents(xml, maintenantMs, heures) {
 /** Chaîne YouTube de l'église (@EgliseChay.fr-tv). */
 const CHAINE_ID = 'UC38fg_8mE_wqFh0_F4KvU-A';
 
+// 1.4.18 : API officielle YouTube (clé YOUTUBE_API_KEY dans /etc/chay/pocketbase.env). Plus de page à déchiffrer :
+// les dernières vidéos de la chaîne (liste « uploads », 1 unité), puis leur état (1 unité) : « live » = en direct.
+// Environ 1 500 unités par jour sur 10 000 gratuites. Sans clé, ou si l'API ne répond pas : l'ancienne méthode.
+const API_YT = 'https://www.googleapis.com/youtube/v3';
+/** Liste « uploads » de la chaîne : son identifiant commence par UU au lieu de UC. */
+const listeUploads = (chaineId) => `UU${String(chaineId).slice(2)}`;
+const urlDernieres = (cle, chaineId, n) => `${API_YT}/playlistItems?part=contentDetails&maxResults=${n || 5}&playlistId=${listeUploads(chaineId)}&key=${encodeURIComponent(cle)}`;
+const urlEtats = (cle, ids) => `${API_YT}/videos?part=snippet,liveStreamingDetails&id=${ids.join(',')}&key=${encodeURIComponent(cle)}`;
+const urlRechercheDirect = (cle, chaineId) => `${API_YT}/search?part=id&channelId=${chaineId}&eventType=live&type=video&maxResults=1&key=${encodeURIComponent(cle)}`;
+
+/** Identifiants des vidéos d'une réponse playlistItems (ou search). */
+function idsApi(json) {
+  const items = (json && json.items) || [];
+  return items.map((it) => (it.contentDetails && it.contentDetails.videoId) || (it.id && it.id.videoId) || (it.snippet && it.snippet.resourceId && it.snippet.resourceId.videoId) || '')
+    .filter((id) => /^[A-Za-z0-9_-]{11}$/.test(id));
+}
+
+/** Réponse videos.list -> { en_direct, video_id, raison } : en direct = « live » et pas encore terminé. */
+function directApi(json) {
+  for (const it of (json && json.items) || []) {
+    const live = it.snippet && it.snippet.liveBroadcastContent === 'live';
+    const fini = it.liveStreamingDetails && it.liveStreamingDetails.actualEndTime;
+    if (live && !fini && /^[A-Za-z0-9_-]{11}$/.test(it.id || '')) return { en_direct: true, video_id: it.id, raison: 'api' };
+  }
+  return { en_direct: false, video_id: '', raison: 'api_pas_en_direct' };
+}
+
 module.exports = { lireDirectStreams, lireFluxRecents, CHAINE_ID,
+  listeUploads, urlDernieres, urlEtats, urlRechercheDirect, idsApi, directApi,
   jourParis,
   preparerCulte,
   lireContact, notificationMessage, idYoutube, titreOembed, lireDirect,

@@ -24,7 +24,7 @@ export const NOUVEAUTES = [
     version: "1.4.18",
     date: "déc. 2026",
     items: [
-      n("accueil", "Les chants", "Sous la prochaine réunion : les chants à chanter, dans l'ordre. On glisse pour passer au suivant, et quand la musique se termine, le chant suivant s'ouvre tout seul."),
+      n("accueil", "Au programme", "Sous la prochaine réunion : les chants à chanter, dans l'ordre. On voit toute la chanson, on glisse pour passer au suivant, et quand la musique se termine, le chant suivant s'ouvre tout seul."),
       n("accueil", "Un accueil plus doux", "Les éléments apparaissent l'un après l'autre, de haut en bas."),
       n("application", "Recherche sans accents", "« priere » trouve aussi « Prière »."),
       n("application", "Les liens s'ouvrent dans l'app", "On en sort avec « Ouvrir dans le navigateur »."),

@@ -212,3 +212,13 @@ test('1.4.16 : direct trouvé par le flux RSS de la chaîne (vidéos récentes, 
   assert.equal(site.lireDirect(pendant).en_direct, true);
   assert.equal(site.lireDirect(apres).en_direct, false);
 });
+
+test('1.4.18 : direct par l’API YouTube (liste uploads puis état des vidéos)', () => {
+  assert.equal(site.listeUploads('UC38fg_8mE_wqFh0_F4KvU-A'), 'UU38fg_8mE_wqFh0_F4KvU-A');
+  assert.match(site.urlDernieres('k e', site.CHAINE_ID, 5), /playlistItems\?part=contentDetails&maxResults=5&playlistId=UU38fg_8mE_wqFh0_F4KvU-A&key=k%20e$/);
+  assert.deepEqual(site.idsApi({ items: [{ contentDetails: { videoId: 'qP4ZzRjZdQc' } }, { id: { videoId: 'abcdefghijk' } }, { contentDetails: { videoId: 'mauvais' } }] }), ['qP4ZzRjZdQc', 'abcdefghijk']);
+  const video = (id, contenu, fin) => ({ id, snippet: { liveBroadcastContent: contenu }, liveStreamingDetails: fin ? { actualEndTime: '2026-12-13T12:00:00Z' } : {} });
+  assert.deepEqual(site.directApi({ items: [video('aaaaaaaaaaa', 'none'), video('qP4ZzRjZdQc', 'live')] }), { en_direct: true, video_id: 'qP4ZzRjZdQc', raison: 'api' });
+  assert.equal(site.directApi({ items: [video('aaaaaaaaaaa', 'upcoming'), video('bbbbbbbbbbb', 'live', true)] }).en_direct, false);
+  assert.equal(site.directApi({}).en_direct, false);
+});

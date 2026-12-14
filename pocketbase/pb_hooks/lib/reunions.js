@@ -2,6 +2,9 @@
 // Heure de la réunion = event_date (sinon date) + event_time (HH:MM), à l'heure de Paris.
 // Réunion sans heure (créée avant 1.3.6) : archivée à la fin de sa journée (23:59 à Paris).
 // Archivée = `archived` vrai : masquée aux membres (règle de lecture), visible des admins (« Archivées »).
+// 1.4.18 : sans programme : archivée 10 minutes après l'heure de début ; avec programme (« Au programme », chants
+// du culte) : gardée jusqu'à minuit le jour de la réunion.
+const APRES_DEBUT_MS = 10 * 60000;
 
 const HEURE_RE = /^([01][0-9]|2[0-3]):[0-5][0-9]$/;
 const JOUR_RE = /^(\d{4})-(\d{2})-(\d{2})/;
@@ -26,8 +29,14 @@ function instantReunion(evt, offsetMinutes) {
 /** Réunion à archiver maintenant ? */
 function aArchiver(evt, nowMs, offsetMinutes) {
   if (!evt || evt.type !== 'event' || evt.archived === true) return false;
+  if (evt.programme === true) {
+    const minuit = instantReunion({ ...evt, event_time: '23:59' }, offsetMinutes);
+    return minuit !== null && minuit + 60000 <= nowMs;
+  }
   const t = instantReunion(evt, offsetMinutes);
-  return t !== null && t <= nowMs;
+  // Réunion sans heure (ancienne) : déjà à 23:59 ; avec heure : 10 minutes après le début.
+  const fin = t === null ? null : HEURE_RE.test(String(evt.event_time || '')) ? t + APRES_DEBUT_MS : t;
+  return fin !== null && fin <= nowMs;
 }
 
 /** Tâche serveur : archive les réunions passées. Renvoie { examinees, archivees }. */
@@ -38,7 +47,7 @@ function archiverReunions(nowMs) {
   for (const r of lignes) {
     const evt = {
       type: r.getString('type'), archived: r.getBool('archived'), date: r.getString('date'),
-      event_date: r.getString('event_date'), event_time: r.getString('event_time'),
+      event_date: r.getString('event_date'), event_time: r.getString('event_time'), programme: r.getBool('programme'),
     };
     if (!aArchiver(evt, nowMs, fuseaux.offsetMinutes)) continue;
     try {

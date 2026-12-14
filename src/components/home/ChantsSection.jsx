@@ -9,18 +9,18 @@ import { assemblerChants, couleurChant } from "@/lib/chants";
 import { plier } from "@/lib/rechercheGlobale";
 import ChantsStories from "./ChantsStories";
 
-// 1.4.18 : sous-section « Les chants » de la carte Prochaine réunion (accueil) : les chants à chanter, dans l'ordre,
-// liés aux Paroles. Liste numérotée ; on touche un chant et les chants se lisent comme des stories.
+// 1.4.18 : sous-section « Au programme » de la carte Prochaine réunion (accueil) : les chants de CETTE réunion,
+// dans l'ordre, liés aux Paroles. Seulement pour une réunion « avec programme » ; sans réunion, rien. Liste numérotée ; on touche un chant et les chants se lisent comme des stories.
 // Les admins choisissent les chants et leur ordre (« Modifier les chants »).
 
-async function chargerChants() {
-  const lignes = await base44.entities.Chant.list("order", 60).catch(() => []);
+async function chargerChants(reunionId) {
+  const lignes = await base44.entities.Chant.filter({ reunion_id: reunionId }, "order", 60).catch(() => []);
   const ids = [...new Set((lignes || []).map((c) => c.parole_id).filter(Boolean))];
   const paroles = await Promise.all(ids.map((id) => base44.entities.Paroles.get(id).catch(() => null)));
   return assemblerChants(lignes, paroles);
 }
 
-function EditeurChants({ ouvert, chants, onClose, onEnregistre }) {
+function EditeurChants({ ouvert, chants, reunionId, onClose, onEnregistre }) {
   const { toast } = useToast();
   const [liste, setListe] = useState([]);
   const [toutes, setToutes] = useState(null);
@@ -52,7 +52,7 @@ function EditeurChants({ ouvert, chants, onClose, onEnregistre }) {
       const gardes = new Set(liste.map((c) => c.id));
       await Promise.all(chants.filter((c) => !gardes.has(c.id)).map((c) => base44.entities.Chant.delete(c.id)));
       for (const [k, c] of liste.entries()) {
-        if (String(c.id).startsWith("nouveau-")) await base44.entities.Chant.create({ parole_id: c.parole.id, order: k + 1 });
+        if (String(c.id).startsWith("nouveau-")) await base44.entities.Chant.create({ parole_id: c.parole.id, order: k + 1, reunion_id: reunionId });
         else await base44.entities.Chant.update(c.id, { order: k + 1 });
       }
       toast({ title: "Chants enregistrés" });
@@ -69,7 +69,7 @@ function EditeurChants({ ouvert, chants, onClose, onEnregistre }) {
     <Dialog open={ouvert} onOpenChange={(v) => !v && !envoi && onClose()}>
       <DialogContent className="max-h-[88vh] max-w-lg overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Les chants</DialogTitle>
+          <DialogTitle>Au programme</DialogTitle>
           <DialogDescription>Choisissez les chants à chanter, dans l'ordre. Les membres les liront l'un après l'autre.</DialogDescription>
         </DialogHeader>
 
@@ -133,21 +133,21 @@ function EditeurChants({ ouvert, chants, onClose, onEnregistre }) {
   );
 }
 
-export default function ChantsSection({ refreshKey }) {
+export default function ChantsSection({ refreshKey, reunion }) {
   const { user } = useAuth();
   const estAdmin = user?.role === "admin";
   const [chants, setChants] = useState(null);
   const [lecture, setLecture] = useState(null); // rang du chant ouvert
   const [edition, setEdition] = useState(false);
-  const recharger = () => chargerChants().then(setChants).catch(() => setChants([]));
-  useEffect(() => { recharger(); }, [refreshKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const recharger = () => (reunion?.id ? chargerChants(reunion.id).then(setChants).catch(() => setChants([])) : setChants([]));
+  useEffect(() => { recharger(); }, [refreshKey, reunion?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (chants === null || (!chants.length && !estAdmin)) return null;
   return (
     <div className="mt-5 border-t border-border pt-4">
       <div className="mb-3 flex items-center gap-2">
         <Music className="h-4 w-4 text-secondary" aria-hidden="true" />
-        <h3 className="flex-1 font-display text-base font-extrabold">Les chants</h3>
+        <h3 className="flex-1 font-display text-base font-extrabold">Au programme</h3>
         {chants.length > 0 && <span className="text-xs text-foreground/50">{chants.length} chant{chants.length > 1 ? "s" : ""}</span>}
         {estAdmin && (
           <button type="button" onClick={() => setEdition(true)} className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-xs font-bold hover:border-primary">
@@ -173,7 +173,7 @@ export default function ChantsSection({ refreshKey }) {
         <p className="text-sm text-foreground/50">Aucun chant choisi : touchez « Ajouter ».</p>
       )}
       {lecture !== null && <ChantsStories chants={chants} depart={lecture} onClose={() => setLecture(null)} />}
-      {estAdmin && <EditeurChants ouvert={edition} chants={chants} onClose={() => setEdition(false)} onEnregistre={recharger} />}
+      {estAdmin && <EditeurChants ouvert={edition} chants={chants} reunionId={reunion.id} onClose={() => setEdition(false)} onEnregistre={recharger} />}
     </div>
   );
 }

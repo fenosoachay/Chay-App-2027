@@ -16,14 +16,23 @@ export const formatHeure = (hhmm) => (HEURE_RE.test(hhmm || "") ? hhmm.replace("
  * Réunions à venir : non archivées, et dont l'heure n'est pas encore passée aujourd'hui (la tâche serveur
  * les archive ensuite ; ici elles disparaissent tout de suite). `now` = heure locale de l'appareil.
  */
+/** « 13:00 » -> « 13:10 » (au plus « 23:59 », la réunion reste alors jusqu'à minuit). */
+export function plusDix(heure) {
+  const [h, m] = String(heure).split(":").map(Number);
+  const total = Math.min(h * 60 + m + 10, 23 * 60 + 59);
+  return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
+}
+
 export function upcomingEvents(events, today = toISODate(), now = new Date()) {
   const maintenant = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
   return events
     .filter((event) => {
       if (event.archived === true) return false;
       if (!isISODate(event.date)) return false;
+      // 1.4.18 : avec programme, la réunion (et ses chants) reste jusqu'à minuit ; sans programme, elle disparaît
+      // 10 minutes après l'heure de début.
       const heure = heureReunion(event);
-      if (heure && meetingDateOf(event) === today && heure <= maintenant) return false;
+      if (heure && !event.programme && meetingDateOf(event) === today && plusDix(heure) <= maintenant) return false;
       const meetingDate = meetingDateOf(event);
       return isISODate(meetingDate) &&
         meetingDate >= today &&

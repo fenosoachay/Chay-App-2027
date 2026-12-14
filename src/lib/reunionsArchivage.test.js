@@ -15,8 +15,12 @@ test("serveur : heure de la réunion à Paris (hiver UTC+1, été UTC+2), sans h
   assert.equal(new Date(instantReunion({ date: "2026-11-20" }, offsetMinutes)).toISOString(), "2026-11-20T22:59:00.000Z");
   assert.equal(instantReunion({ date: "" }, offsetMinutes), null);
   const evt = { type: "event", event_date: "2026-11-20", event_time: "18:30" };
-  assert.equal(aArchiver(evt, Date.parse("2026-11-20T17:29:00Z"), offsetMinutes), false);
-  assert.equal(aArchiver(evt, Date.parse("2026-11-20T17:30:00Z"), offsetMinutes), true);
+  // 1.4.18 : sans programme, 10 minutes après le début ; avec programme, jusqu'à minuit (heure de Paris).
+  assert.equal(aArchiver(evt, Date.parse("2026-11-20T17:39:00Z"), offsetMinutes), false);
+  assert.equal(aArchiver(evt, Date.parse("2026-11-20T17:40:00Z"), offsetMinutes), true);
+  const prog = { ...evt, programme: true };
+  assert.equal(aArchiver(prog, Date.parse("2026-11-20T22:59:00Z"), offsetMinutes), false);
+  assert.equal(aArchiver(prog, Date.parse("2026-11-20T23:00:00Z"), offsetMinutes), true);
   assert.equal(aArchiver({ ...evt, archived: true }, Date.parse("2027-01-01T00:00:00Z"), offsetMinutes), false);
   assert.equal(aArchiver({ ...evt, type: "news" }, Date.parse("2027-01-01T00:00:00Z"), offsetMinutes), false);
 });
@@ -26,6 +30,9 @@ test("app : réunion archivée ou heure passée aujourd'hui = masquée ; heure a
   const now = new Date(2026, 10, 13, 18, 0);
   const r = upcomingEvents([ev("matin", { event_time: "09:00" }), ev("soir", { event_time: "19:30" }), ev("arch", { archived: true }), ev("ancienne", {})], "2026-11-13", now);
   assert.deepEqual(r.map((e) => e.id), ["soir", "ancienne"]);
+  // 1.4.18 : 17 h 55 : la réunion de 17 h 50 reste 10 minutes ; avec programme, celle de 9 h reste jusqu'à minuit.
+  const r2 = upcomingEvents([ev("a1750", { event_time: "17:50" }), ev("a1745", { event_time: "17:45" }), ev("prog", { event_time: "09:00", programme: true })], "2026-11-13", new Date(2026, 10, 13, 17, 55));
+  assert.deepEqual(r2.map((e) => e.id), ["prog", "a1750"]);
   assert.equal(heureReunion({ event_time: "19:30" }), "19:30");
   assert.equal(heureReunion({ event_time: "7h" }), "");
   assert.equal(formatHeure("19:30"), "19 h 30");

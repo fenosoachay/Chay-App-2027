@@ -7,7 +7,7 @@ import AccordsParole from "@/components/media/AccordsParole";
 import LecteurParole from "@/components/media/LecteurParole";
 import { couleurChant } from "@/lib/chants";
 
-// 1.4.18 : « Les chants », lus comme des stories : barre de progression en haut, on glisse (ou flèches, ou
+// 1.4.18 : « Au programme » (chants de la réunion), lus comme des stories : barre de progression en haut, on glisse (ou flèches, ou
 // télécommande) pour passer au chant suivant, gros bouton « Suivant » en bas. Quand la musique d'un chant se
 // termine, on passe tout seul au suivant et sa musique démarre : personne n'a à chercher la chanson suivante.
 // Notes pour les musiciens : 1.4.19 : toujours masquées à l'ouverture (bouton 🎵 pour les voir).
@@ -83,7 +83,7 @@ export default function ChantsStories({ chants, depart = 0, onClose }) {
   // 1.4.18 : affiché directement dans la page (portail) : l'animation de l'accueil (transform) enfermait l'écran des
   // chants dans la carte de la réunion ; il prend maintenant tout l'écran et montre la chanson en entier.
   return createPortal(
-    <div className="fixed inset-0 z-[70] flex flex-col bg-background text-foreground" role="dialog" aria-label="Les chants">
+    <div className="fixed inset-0 z-[70] flex flex-col bg-background text-foreground" role="dialog" aria-label="Au programme">
       <div className="px-3" style={{ paddingTop: "max(0.6rem, var(--sa-top, 0px))" }}>
         <div className="flex gap-1" aria-hidden="true">
           {chants.map((c, k) => (

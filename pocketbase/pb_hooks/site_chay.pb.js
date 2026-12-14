@@ -85,7 +85,35 @@ cronAdd('site_direct', '*/2 * * * *', () => {
   const site = require(`${__hooks}/lib/siteChay.js`);
   const fn = require(`${__hooks}/lib/fn.js`);
   let etat = { en_direct: false, video_id: '' };
+  // 1.4.18 : d'abord l'API officielle YouTube (fiable), si la clé est réglée sur le serveur.
+  const cle = String($os.getenv('YOUTUBE_API_KEY') || '').trim();
+  let apiOk = false;
+  if (cle) {
+    try {
+      const r1 = $http.send({ url: site.urlDernieres(cle, site.CHAINE_ID, 5), method: 'GET', timeout: 15 });
+      if (r1.statusCode === 200) {
+        let ids = site.idsApi(JSON.parse(toString(r1.body || [])));
+        // Toutes les 20 minutes, en plus : recherche « en direct » de la chaîne (100 unités ; rattrape un direct
+        // qui ne serait pas encore dans la liste des vidéos).
+        if (Math.floor(Date.now() / 60000) % 20 < 2) {
+          const rs = $http.send({ url: site.urlRechercheDirect(cle, site.CHAINE_ID), method: 'GET', timeout: 15 });
+          if (rs.statusCode === 200) ids = [...new Set(site.idsApi(JSON.parse(toString(rs.body || []))).concat(ids))];
+        }
+        if (!ids.length) { etat = { en_direct: false, video_id: '', raison: 'api_aucune_video' }; apiOk = true; }
+        else {
+          const r2 = $http.send({ url: site.urlEtats(cle, ids.slice(0, 50)), method: 'GET', timeout: 15 });
+          if (r2.statusCode === 200) { etat = site.directApi(JSON.parse(toString(r2.body || []))); apiOk = true; }
+          else $app.logger().warn('[siteDirect] API YouTube (videos)', 'statut', r2.statusCode);
+        }
+      } else {
+        $app.logger().warn('[siteDirect] API YouTube (liste)', 'statut', r1.statusCode, 'reponse', toString(r1.body || []).slice(0, 200));
+      }
+    } catch (err) {
+      $app.logger().warn('[siteDirect] API YouTube injoignable', 'erreur', String(err));
+    }
+  }
   try {
+    if (apiOk) throw { apiOk: true }; // résultat de l'API : pas besoin de lire les pages
     const res = $http.send({
       url: 'https://www.youtube.com/@EgliseChay.fr-tv/live',
       method: 'GET',
@@ -132,9 +160,13 @@ cronAdd('site_direct', '*/2 * * * *', () => {
       } catch (_) { /* on garde l'état précédent */ }
     }
     $app.logger().info('[siteDirect]', 'en_direct', etat.en_direct, 'video', etat.video_id, 'raison', etat.raison || '');
-  } catch (_) {
-    $app.logger().warn('[siteDirect] YouTube injoignable');
-    return; // réseau indisponible : on garde le dernier état connu
+  } catch (err) {
+    if (err && err.apiOk) {
+      $app.logger().info('[siteDirect]', 'en_direct', etat.en_direct, 'video', etat.video_id, 'raison', etat.raison || '');
+    } else {
+      $app.logger().warn('[siteDirect] YouTube injoignable');
+      return; // réseau indisponible : on garde le dernier état connu
+    }
   }
   try {
     const valeur = JSON.stringify({ en_direct: etat.en_direct, video_id: etat.video_id, verifie: new Date().toISOString() });
