@@ -28,6 +28,9 @@ import {
   Video,
 } from "lucide-react";
 import { lancerAppel } from "@/lib/appels";
+import { appelDuMessage } from "@/lib/cartesAppel";
+import CarteAppel from "@/components/messages/CarteAppel";
+import BandeauAppelEnCours from "@/components/messages/BandeauAppelEnCours";
 import MenuPlus from "@/components/messages/MenuPlus";
 import PieceJointeBulle from "@/components/messages/PieceJointeBulle";
 import { BarreEnregistrement, BoutonMicro, EnvoyerVocal, useEnregistreur } from "@/components/messages/EnregistreurVocal";
@@ -541,6 +544,8 @@ image_url: uploadedUrl,
         </button>
       </div>
 
+      {/* 1.4.18 : groupe : appel en cours sans moi -> « Rejoindre » (comme Messenger). */}
+      {isGroup && <BandeauAppelEnCours conversationId={conversation.id} userId={user.id} />}
       {/* Messages */}
       <div
         ref={scrollRef}
@@ -558,6 +563,8 @@ image_url: uploadedUrl,
           const nouveau = new Date(m.created_date).getTime() > ouvertLe.current - 1500;
           // « Like » (1.3.27) : un message fait d'un seul pouce 👍 s'affiche en grand, sans bulle (comme Messenger).
           const like = !m.image_url && !pj && String(m.text || "").trim() === LIKE;
+          // 1.4.18 : carte d'appel façon Messenger (avec « Rappeler »), au lieu d'une bulle de texte.
+          const infoAppel = !m.image_url && !pj ? appelDuMessage(m) : null;
           const repliedMessage = m.reply_to_id
             ? repliedOf(m.reply_to_id)
             : null;
@@ -642,7 +649,7 @@ image_url: uploadedUrl,
                   onPointerCancel={cancelPress}
                   onContextMenu={(e) => onContextMenuMenu(e, m)}
                   className={`w-fit max-w-full rounded-[12px] cursor-pointer select-none transition active:scale-[0.99] ${editing?.id === m.id ? "hidden" : ""} ${
-                    imageOnly || like
+                    imageOnly || like || infoAppel
                       ? "p-0 bg-transparent border-0 shadow-none"
                       : `px-3.5 py-2 ${mine ? "brand-gradient text-white rounded-br-[4px]" : "bg-card border border-border rounded-bl-[4px]"}`
                   }`}
@@ -676,7 +683,9 @@ image_url: uploadedUrl,
                       <PieceJointeBulle pj={pj} mine={mine} graine={m.id} date={m.created_date || m.created} onVoirPhoto={(url) => setViewer({ images: [url], index: 0 })} />
                     </div>
                   )}
-                  {like ? (
+                  {infoAppel ? (
+                    <CarteAppel appel={infoAppel} moi={mine} heure={fmtTime(m.created_date)} onRappeler={() => lancerAppel(conversation.id, infoAppel.type === "video" ? "video" : "audio")} />
+                  ) : like ? (
                     <div className={`text-5xl leading-none ${nouveau ? "chay-msg-pouce" : ""}`} role="img" aria-label="J'aime">{LIKE}</div>
                   ) : m.text ? (
                     <div className="text-sm leading-relaxed whitespace-pre-wrap break-words">

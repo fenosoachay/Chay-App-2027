@@ -60,3 +60,36 @@ export function sonnerieSortante() {
   motif();
   minuteur = setInterval(motif, 5000);
 }
+
+// ── 1.4.18 : petits sons d'appel, façon Messenger (Web Audio, rien à télécharger) ──────────────────────────
+let minuteurAttente = null;
+
+/** Appel connecté : deux notes montantes. */
+export function sonConnecte() {
+  note(660, 0, 0.12, 0.14);
+  note(990, 0.13, 0.18, 0.14);
+}
+
+/** Fin d'appel : deux notes descendantes. */
+export function sonFin() {
+  note(740, 0, 0.14, 0.14);
+  note(494, 0.16, 0.24, 0.14);
+}
+
+/** Occupé / pas de réponse : trois bips courts. */
+export function sonOccupe() {
+  for (let i = 0; i < 3; i++) note(480, i * 0.42, 0.24, 0.12);
+}
+
+/** Appel en attente (pendant un appel) : deux bips discrets toutes les 3 s, jusqu'à arreterAttente(). */
+export function bipsAttente() {
+  arreterAttente();
+  const motif = () => { note(1020, 0, 0.09, 0.09); note(1020, 0.18, 0.09, 0.09); };
+  motif();
+  minuteurAttente = setInterval(motif, 3000);
+}
+
+export function arreterAttente() {
+  if (minuteurAttente) clearInterval(minuteurAttente);
+  minuteurAttente = null;
+}

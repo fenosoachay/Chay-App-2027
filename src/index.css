@@ -725,3 +725,20 @@ html[data-police-grande] .flex:not(.flex-col):not([data-barre-icones]) > .flex-1
   .chay-fete-piste { animation: none; display: block; width: auto; }
   .chay-fete-groupe[aria-hidden="true"], .chay-fete-ligne:nth-child(n+4) { display: none; }
 }
+
+/* 1.4.18 — Écrans d'appel façon Messenger (src/components/appels). */
+.chay-appel-fond { position: absolute; inset: -40px; background-size: cover; background-position: center; filter: blur(38px) saturate(1.2); transform: scale(1.15); opacity: .55; }
+.chay-appel-voile { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10,10,20,.55) 0%, rgba(10,10,20,.35) 40%, rgba(10,10,20,.85) 100%); }
+.chay-appel-entree { animation: chay-appel-entree .35s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes chay-appel-entree { from { opacity: 0; transform: scale(1.04); } to { opacity: 1; transform: none; } }
+.chay-onde { position: absolute; inset: 0; border-radius: 9999px; border: 2px solid rgba(255,255,255,.35); animation: chay-onde 2.2s cubic-bezier(.2,.6,.3,1) infinite; }
+.chay-onde:nth-child(2) { animation-delay: .73s; }
+.chay-onde:nth-child(3) { animation-delay: 1.46s; }
+@keyframes chay-onde { from { transform: scale(1); opacity: .8; } to { transform: scale(1.9); opacity: 0; } }
+.chay-decrocher { animation: chay-decrocher 1.4s ease-in-out infinite; }
+@keyframes chay-decrocher { 0%, 60%, 100% { transform: translateY(0) rotate(0); } 10%, 30% { transform: translateY(-6px) rotate(-12deg); } 20%, 40% { transform: translateY(-6px) rotate(12deg); } }
+.chay-bandeau-attente { animation: chay-bandeau .35s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes chay-bandeau { from { opacity: 0; transform: translateY(-16px); } to { opacity: 1; transform: none; } }
+.chay-bulle-appel { animation: chay-bulle .3s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes chay-bulle { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .chay-onde, .chay-decrocher, .chay-appel-entree, .chay-bandeau-attente, .chay-bulle-appel { animation: none; } }

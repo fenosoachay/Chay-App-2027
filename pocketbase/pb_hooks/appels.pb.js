@@ -1,11 +1,13 @@
 /// <reference path="../pb_data/types.d.ts" />
-// 1.4.19 — Appels audio / vidéo dans Messages (1 à 1 et groupes), via LiveKit (rtc.chay.fr).
+// 1.4.18 — Appels audio / vidéo dans Messages (1 à 1 et groupes), via LiveKit (rtc.chay.fr), façon Messenger.
 // Collection Appel : lecture par les participants de la conversation ; écriture réservée à ces routes.
-//   appelDemarrer  { conversation_id, type }  -> crée l'appel (ou rejoint celui en cours), prévient les autres
+//   appelDemarrer  { conversation_id, type }  -> crée l'appel, ou rejoint celui déjà en cours dans la conversation
+//                                               (deux personnes qui s'appellent en même temps : un seul appel)
 //   appelRejoindre { appel_id }               -> répondre / rejoindre
 //   appelQuitter   { appel_id }               -> raccrocher ; l'appel se termine quand plus personne n'y est
-//   appelRefuser   { appel_id }               -> refuser (1 à 1 : l'appel s'arrête ; groupe : rien ne change)
-// Réponse de démarrer / rejoindre : { appel, url, token } (jeton LiveKit valable 6 h, jamais enregistré).
+//   appelRefuser   { appel_id, motif }        -> refuser (« occupe » : déjà dans un autre appel)
+// Réponse de démarrer / rejoindre : { appel, url, token, occupe } (jeton LiveKit valable 6 h, jamais enregistré ;
+// occupe : la personne appelée est déjà dans un autre appel, elle voit un « appel en attente »).
 
 routerAdd('POST', '/api/fn/appelDemarrer', (e) => {
   const fn = require(`${__hooks}/lib/fn.js`);
@@ -24,28 +26,49 @@ routerAdd('POST', '/api/fn/appelDemarrer', (e) => {
     const systeme = require(`${__hooks}/lib/signalements.js`).idsSysteme($app);
     if (ids.some((id) => systeme.indexOf(id) !== -1)) throw new fn.HttpError(403, 'On ne peut pas appeler Chay.');
 
-    // Un appel est déjà en cours dans cette conversation : on le rejoint.
-    let appel = fn.findOne($app, 'Appel', "conversation_id = {:c} && (statut = 'sonne' || statut = 'en_cours')", '-created', { c: convId });
-    const nouveau = !appel;
-    if (nouveau) {
+    const actifs = () => $app.findRecordsByFilter('Appel', "conversation_id = {:c} && (statut = 'sonne' || statut = 'en_cours')", 'created', 5, 0, { c: convId });
+    const rejoindre = (a) => {
+      const presents = fn.plain(a).presents || [];
+      if (presents.indexOf(caller.id) === -1) a.set('presents', presents.concat([caller.id]));
+      // L'autre appelait déjà : en le rejoignant, on décroche (deux appels croisés = un seul appel).
+      if (fn.plain(a).statut === 'sonne' && fn.plain(a).initiateur_id !== caller.id) {
+        a.set('statut', 'en_cours');
+        a.set('debut', new Date().toISOString());
+      }
+      $app.save(a);
+      return a;
+    };
+
+    let appel = actifs()[0] || null;
+    let nouveau = false;
+    if (appel) {
+      rejoindre(appel);
+    } else {
       appel = fn.newRecord($app, 'Appel', {
         conversation_id: convId, initiateur_id: caller.id, type, statut: 'sonne',
         participant_ids: ids, presents: [caller.id], groupe: c.type === 'group',
       });
       $app.save(appel);
-    } else {
-      const presents = fn.plain(appel).presents || [];
-      if (presents.indexOf(caller.id) === -1) appel.set('presents', presents.concat([caller.id]));
-      $app.save(appel);
+      nouveau = true;
+      // Deux appels créés au même instant : on garde le plus ancien, on y rejoint l'autre.
+      const tous = actifs();
+      if (tous.length > 1 && tous[0].id !== appel.id) {
+        $app.delete(appel);
+        appel = rejoindre(tous[0]);
+        nouveau = false;
+      }
     }
     const acces = ap.acces(caller, appel.id);
     if (!acces) throw new fn.HttpError(503, 'Les appels ne sont pas encore activés sur le serveur.');
+    const p = fn.plain(appel);
+    const autres = ids.filter((id) => id !== caller.id);
+    const occupe = !p.groupe && p.statut === 'sonne' && autres.length === 1 && ap.occupe(autres[0], appel.id);
 
     if (nouveau) {
       try {
         const nom = ap.nomDe(caller);
         const genre = type === 'video' ? 'Appel vidéo' : 'Appel vocal';
-        require(`${__hooks}/lib/push.js`).sendToUsers(ids.filter((id) => id !== caller.id), {
+        require(`${__hooks}/lib/push.js`).sendToUsers(autres, {
           title: c.type === 'group' ? `${nom} appelle ${String(c.name || 'le groupe')}` : `${nom} vous appelle`,
           body: `${genre} · touchez pour répondre`,
           target_type: 'message', target_id: convId, canal: 'appel',
@@ -55,7 +78,7 @@ routerAdd('POST', '/api/fn/appelDemarrer', (e) => {
         $app.logger().warn('[appels] notification d\'appel impossible');
       }
     }
-    return { appel: fn.plain(appel), url: acces.url, token: acces.token };
+    return { appel: p, url: acces.url, token: acces.token, occupe };
   });
 });
 
@@ -79,7 +102,7 @@ routerAdd('POST', '/api/fn/appelRejoindre', (e) => {
     $app.save(appel);
     const acces = ap.acces(caller, appel.id);
     if (!acces) throw new fn.HttpError(503, 'Les appels ne sont pas encore activés sur le serveur.');
-    return { appel: fn.plain(appel), url: acces.url, token: acces.token };
+    return { appel: fn.plain(appel), url: acces.url, token: acces.token, occupe: false };
   });
 });
 
@@ -98,7 +121,7 @@ routerAdd('POST', '/api/fn/appelQuitter', (e) => {
     // 1 à 1 : dès que l'un raccroche, l'appel se termine. Groupe : quand il reste moins de 2 personnes
     // (ou personne, si ça sonnait encore et que l'appelant raccroche).
     const fini = !p.groupe || restants.length === 0 || (p.statut === 'en_cours' && restants.length < 2);
-    if (fini) ap.clore(appel, 'termine');
+    if (fini) ap.clore(appel, 'termine', caller.id === p.initiateur_id);
     else { appel.set('presents', restants); $app.save(appel); }
     return { ok: true };
   });
@@ -109,12 +132,15 @@ routerAdd('POST', '/api/fn/appelRefuser', (e) => {
   const ap = require(`${__hooks}/lib/appels.js`);
   return fn.run(e, 'appelRefuser', 'Erreur interne', () => {
     const caller = fn.requireUser(e, 'Unauthorized');
-    const id = fn.requireString(fn.readBody(e), 'appel_id', 'appel_id requis', 64);
+    const body = fn.readBody(e);
+    const id = fn.requireString(body, 'appel_id', 'appel_id requis', 64);
     const appel = fn.findById('Appel', id);
     if (!appel) return { ok: true };
     const p = fn.plain(appel);
     if ((p.participant_ids || []).indexOf(caller.id) === -1) throw new fn.HttpError(403, 'Forbidden');
-    if (!p.groupe && p.statut === 'sonne' && caller.id !== p.initiateur_id) ap.clore(appel, 'refuse');
+    if (!p.groupe && p.statut === 'sonne' && caller.id !== p.initiateur_id) {
+      ap.clore(appel, body.motif === 'occupe' ? 'occupe' : 'refuse', false);
+    }
     return { ok: true };
   });
 });
@@ -134,9 +160,9 @@ cronAdd('appels_delais', '* * * * *', () => {
       if (p.statut === 'sonne' && ap.sonneTropLongtemps(cree, maintenant)) {
         // Groupe déjà rejoint par quelqu'un d'autre que l'appelant : il continue.
         if (p.groupe && (p.presents || []).length > 1) { a.set('statut', 'en_cours'); a.set('debut', new Date().toISOString()); $app.save(a); }
-        else ap.clore(a, 'manque');
+        else ap.clore(a, 'manque', false);
       } else if (maintenant - cree > ap.DUREE_MAX_MS) {
-        ap.clore(a, 'termine');
+        ap.clore(a, 'termine', false);
       }
     } catch (_) {
       $app.logger().warn('[appels] délai non appliqué');

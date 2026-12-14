@@ -1,8 +1,11 @@
-// 1.4.19 — Appels audio / vidéo dans Messages (LiveKit sur rtc.chay.fr). Fonctions pures (testées) :
-// textes, jeton d'accès LiveKit, délais. Les routes sont dans appels.pb.js.
+// 1.4.18 — Appels audio / vidéo dans Messages (LiveKit sur rtc.chay.fr), façon Messenger. Fonctions pures
+// (testées) : textes, statuts de fin, jeton d'accès LiveKit, délais. Les routes sont dans appels.pb.js.
+// Statuts : sonne, en_cours (actifs) ; termine, manque (sans réponse), annule (l'appelant a raccroché avant la
+// réponse), refuse, occupe (la personne était déjà dans un appel et n'a pas pris le 2e).
 
 const TYPES = ['audio', 'video'];
 const ACTIFS = ['sonne', 'en_cours'];
+const STATUTS = ['sonne', 'en_cours', 'termine', 'manque', 'annule', 'refuse', 'occupe'];
 const SONNERIE_MS = 50 * 1000; // sans réponse au bout de 50 s : appel manqué
 const DUREE_MAX_MS = 4 * 3600 * 1000; // garde-fou : un appel oublié est clos après 4 h
 const JETON_S = 6 * 3600; // durée de validité du jeton LiveKit (entrée dans la salle)
@@ -16,12 +19,23 @@ function duree(sec) {
   return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`;
 }
 
-/** Texte du message laissé dans la conversation à la fin de l'appel. */
+/**
+ * Texte du message laissé dans la conversation (aperçus, notifications). La carte de l'app (Message.appel)
+ * adapte ensuite le titre à celui qui la lit (« Appel manqué » / « Pas de réponse »…).
+ */
 function resume(type, statut, dureeSec) {
   const nom = type === 'video' ? '🎥 Appel vidéo' : '📞 Appel vocal';
-  if (statut === 'manque') return `${nom} manqué`;
+  if (statut === 'manque' || statut === 'annule' || statut === 'occupe') return `${nom} manqué`;
   if (statut === 'refuse') return `${nom} refusé`;
   return `${nom} · ${duree(dureeSec)}`;
+}
+
+/** Statut de fin : un appel jamais décroché n'est pas « terminé » (plus de « Appel vocal · 0 s »). */
+function statutFin(demande, decroche, parInitiateur) {
+  if (demande === 'refuse' || demande === 'occupe') return demande;
+  if (decroche) return 'termine';
+  if (demande === 'manque') return 'manque';
+  return parInitiateur ? 'annule' : 'manque';
 }
 
 /** Contenu du jeton LiveKit (signé HS256 avec le secret par $security.createJWT). */
@@ -45,7 +59,7 @@ const sonneTropLongtemps = (debutMs, maintenant) => maintenant - debutMs > SONNE
 
 // ── Côté serveur seulement ($app, $security, $os : globaux de PocketBase) ───────────────────────
 
-/** { url, token } pour entrer dans la salle de l'appel, ou erreur si LiveKit n'est pas réglé. */
+/** { url, token } pour entrer dans la salle de l'appel, ou null si LiveKit n'est pas réglé. */
 function acces(user, salle) {
   const cle = String($os.getenv('LIVEKIT_API_KEY') || '');
   const secret = String($os.getenv('LIVEKIT_API_SECRET') || '');
@@ -54,13 +68,27 @@ function acces(user, salle) {
   return { url, token: $security.createJWT(contenuJeton(cle, user.id, nomDe(user), salle), secret, JETON_S) };
 }
 
-/** Clôt l'appel (termine / manque / refuse) et laisse un message dans la conversation. Idempotent. */
-function clore(appel, statut) {
+/** Appels actifs (qui sonnent ou en cours) où `uid` est présent, hors `saufId`. */
+function occupe(uid, saufId) {
+  try {
+    const rows = $app.findRecordsByFilter('Appel', "(statut = 'sonne' || statut = 'en_cours') && presents ~ {:u}", '-created', 10, 0, { u: `"${uid}"` });
+    return rows.some((r) => r.id !== saufId && (JSON.parse(JSON.stringify(r)).presents || []).indexOf(uid) !== -1);
+  } catch (_) {
+    return false;
+  }
+}
+
+/**
+ * Clôt l'appel et laisse une carte d'appel dans la conversation (Message.appel : type, statut, durée).
+ * `demande` : termine / manque / refuse / occupe ; `parInitiateur` : c'est l'appelant qui raccroche. Idempotent.
+ */
+function clore(appel, demande, parInitiateur) {
   const p = JSON.parse(JSON.stringify(appel));
   if (ACTIFS.indexOf(p.statut) === -1) return;
   const fin = new Date();
   const debut = p.debut ? new Date(String(p.debut).replace(' ', 'T')) : null;
-  const final = statut === 'termine' && !debut ? 'manque' : statut;
+  const final = statutFin(demande, !!debut, !!parInitiateur);
+  const dureeSec = debut ? Math.max(0, Math.round((fin.getTime() - debut.getTime()) / 1000)) : 0;
   appel.set('statut', final);
   appel.set('fin', fin.toISOString());
   appel.set('presents', []);
@@ -73,17 +101,18 @@ function clore(appel, statut) {
       participant_ids: p.participant_ids || [],
       sender_id: p.initiateur_id,
       sender_name: nomDe(initiateur),
-      text: resume(p.type, final, debut ? (fin.getTime() - debut.getTime()) / 1000 : 0),
+      text: resume(p.type, final, dureeSec),
+      appel: { appel_id: p.id, type: p.type, statut: final, duree: dureeSec, groupe: !!p.groupe },
       read_by: [p.initiateur_id],
       created_by_id: p.initiateur_id,
     };
     for (const k of Object.keys(valeurs)) message.set(k, valeurs[k]);
     $app.save(message);
     // Appel manqué : les autres sont prévenus comme pour un message (notification + push).
-    if (final === 'manque') require(`${__hooks}/lib/notifications.js`).messagePush(message);
+    if (final === 'manque' || final === 'annule' || final === 'occupe') require(`${__hooks}/lib/notifications.js`).messagePush(message);
   } catch (_) {
     $app.logger().warn('[appels] message de fin non enregistré');
   }
 }
 
-module.exports = { acces, clore, TYPES, ACTIFS, SONNERIE_MS, DUREE_MAX_MS, JETON_S, duree, resume, contenuJeton, nomDe, sonneTropLongtemps };
+module.exports = { acces, clore, occupe, TYPES, ACTIFS, STATUTS, SONNERIE_MS, DUREE_MAX_MS, JETON_S, duree, resume, statutFin, contenuJeton, nomDe, sonneTropLongtemps };

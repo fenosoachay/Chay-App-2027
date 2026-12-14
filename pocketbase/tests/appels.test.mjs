@@ -14,7 +14,17 @@ test('durée lisible', () => {
 test('message de fin d\'appel', () => {
   assert.equal(ap.resume('audio', 'termine', 240), '📞 Appel vocal · 4 min');
   assert.equal(ap.resume('video', 'manque', 0), '🎥 Appel vidéo manqué');
+  assert.equal(ap.resume('audio', 'annule', 0), '📞 Appel vocal manqué');
   assert.equal(ap.resume('audio', 'refuse', 0), '📞 Appel vocal refusé');
+});
+
+test('statut de fin : jamais « 0 s » sans réponse', () => {
+  assert.equal(ap.statutFin('termine', false, true), 'annule');
+  assert.equal(ap.statutFin('termine', false, false), 'manque');
+  assert.equal(ap.statutFin('termine', true, true), 'termine');
+  assert.equal(ap.statutFin('manque', false, false), 'manque');
+  assert.equal(ap.statutFin('occupe', false, false), 'occupe');
+  assert.equal(ap.statutFin('refuse', false, false), 'refuse');
 });
 
 test('jeton LiveKit : salle seule, identité = id utilisateur', () => {

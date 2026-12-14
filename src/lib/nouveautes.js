@@ -21,6 +21,15 @@ const n = (cat, titre, texte = "") => ({ cat, titre, texte });
 /** Historique, la version la plus récente en premier. */
 export const NOUVEAUTES = [
   {
+    version: "1.4.19",
+    date: "déc. 2026",
+    items: [
+      n("messages", "Appels comme Messenger", "Nouvel écran d'appel animé, son activé à coup sûr, haut-parleur, appel réduit en bulle (le bouton retour ne raccroche plus)."),
+      n("messages", "Rappeler", "Chaque appel laisse une carte dans la conversation, avec « Rappeler » ; les appels manqués sont en rouge."),
+      n("messages", "Appel en attente", "Un appel pendant un appel s'affiche en bandeau : refuser, ou raccrocher et répondre. En groupe : « Rejoindre »."),
+    ],
+  },
+  {
     version: "1.4.18",
     date: "déc. 2026",
     items: [

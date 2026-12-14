@@ -1,4 +1,4 @@
-// 1.4.19 — Appels audio / vidéo (Messages). Routes serveur : pocketbase/pb_hooks/appels.pb.js.
+// 1.4.18 — Appels audio / vidéo (Messages), façon Messenger. Routes serveur : pocketbase/pb_hooks/appels.pb.js.
 import { base44 } from "@/api/base44Client";
 
 const fn = async (nom, data) => (await base44.functions.invoke(nom, data))?.data;
@@ -6,7 +6,7 @@ const fn = async (nom, data) => (await base44.functions.invoke(nom, data))?.data
 export const demarrerAppel = (conversationId, type) => fn("appelDemarrer", { conversation_id: conversationId, type });
 export const rejoindreAppel = (appelId) => fn("appelRejoindre", { appel_id: appelId });
 export const quitterAppel = (appelId) => fn("appelQuitter", { appel_id: appelId }).catch(() => null);
-export const refuserAppel = (appelId) => fn("appelRefuser", { appel_id: appelId }).catch(() => null);
+export const refuserAppel = (appelId, motif) => fn("appelRefuser", { appel_id: appelId, motif }).catch(() => null);
 
 /** Appel qui sonne pour `uid` (il n'en est pas l'auteur et n'y est pas encore). */
 export function estEntrant(appel, uid) {
@@ -30,3 +30,4 @@ export const EVENEMENT_APPEL = "chay-appel";
 export function lancerAppel(conversationId, type) {
   window.dispatchEvent(new CustomEvent(EVENEMENT_APPEL, { detail: { conversationId, type } }));
 }
+
