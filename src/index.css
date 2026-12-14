@@ -692,6 +692,9 @@ html[data-police-grande] .flex:not(.flex-col):not([data-barre-icones]) > .flex-1
 .chay-slogan { display: inline-block; font-family: 'Great Vibes', cursive; font-weight: 400; line-height: 1.3; padding: 0 .3em; white-space: nowrap; }
 .chay-slogan-anim { clip-path: inset(0 100% 0 0); animation-name: chay-ecrire; animation-timing-function: cubic-bezier(.45, .05, .35, 1); animation-fill-mode: forwards; }
 @keyframes chay-ecrire { to { clip-path: inset(0 0 0 0); } }
+/* Jaune or du badge de notification (#FFD24D -> #FFB800), avec une brillance légère ; plus foncé en thème clair. */
+.chay-slogan-or { color: #FFC21A; text-shadow: 0 0 10px rgba(255, 184, 0, .35); }
+:root:not(.dark) .chay-slogan-or { color: #D99A00; text-shadow: 0 0 8px rgba(255, 184, 0, .22); }
 /* Arabesque : se dessine du centre vers les côtés, puis le losange apparaît. */
 .chay-orn path { fill: none; stroke: currentColor; stroke-width: 1.1; stroke-linecap: round; }
 .chay-orn .chay-orn-pt { fill: currentColor; stroke: none; }

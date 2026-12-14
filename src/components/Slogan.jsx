@@ -16,17 +16,18 @@ function useUneFois(cle) {
 }
 
 /**
- * @param couleur  couleur du texte
+ * @param couleur  couleur du texte (par défaut : jaune or brillant)
  * @param taille   taille de police (px)
  * @param delai    départ de l'écriture (s)
  * @param duree    durée de l'écriture (s)
  * @param cle      si donnée : animation jouée une seule fois par ouverture de l'app
  */
-export default function Slogan({ couleur = "#C9A24A", taille = 40, delai = 0, duree = 2.8, cle, className = "" }) {
+export default function Slogan({ couleur, taille = 40, delai = 0, duree = 2.8, cle, className = "" }) {
   const animer = useUneFois(cle);
+  // Sans `couleur` : jaune or du badge « Voici le contenu de la notification », avec une légère brillance (index.css).
   return (
     <span
-      className={`chay-slogan ${animer ? "chay-slogan-anim" : ""} ${className}`}
+      className={`chay-slogan ${couleur ? "" : "chay-slogan-or"} ${animer ? "chay-slogan-anim" : ""} ${className}`}
       style={{ color: couleur, fontSize: taille, animationDelay: `${delai}s`, animationDuration: `${duree}s` }}
     >
       {SLOGAN}

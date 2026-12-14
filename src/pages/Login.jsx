@@ -103,7 +103,7 @@ export default function Login() {
         {/* 1.4.18 : slogan sous le logo. */}
         <div className="flex flex-col items-center -mt-3 mb-3">
           <Arabesque degrade largeur={160} delai={0.2} className="mt-2 mb-2" />
-          <Slogan couleur="#B8892E" taille={34} delai={1.4} />
+          <Slogan taille={34} delai={1.4} />
         </div>
 
         <h1 className="text-center font-display font-extrabold text-2xl text-[#111827] dark:text-[#E6F1FB] mb-1">
