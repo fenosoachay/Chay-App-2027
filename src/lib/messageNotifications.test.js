@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  fusionMessages,
   canShowMessageNotification,
   countUnreadMessages,
   groupMessagesByConversation,
@@ -65,4 +66,15 @@ test("message notification preferences independently suppress in-app alerts", ()
     ),
     false
   );
+});
+
+test("fusionMessages : historique + récents, sans doublon, du plus ancien au plus récent", () => {
+  const ancien = { id: "a", conversation_id: "c", text: "vieux", created_date: "2026-01-01T10:00:00Z" };
+  const recent = { id: "b", conversation_id: "c", text: "neuf", created_date: "2026-12-01T10:00:00Z" };
+  const modifie = { ...ancien, text: "vieux (modifié)" };
+  const l = fusionMessages([recent, modifie], [ancien, recent]);
+  assert.deepEqual(l.map((m) => m.id), ["a", "b"]);
+  assert.equal(l[0].text, "vieux (modifié)");
+  assert.deepEqual(fusionMessages(undefined, [ancien]).map((m) => m.id), ["a"]);
+  assert.deepEqual(fusionMessages(undefined, undefined), []);
 });

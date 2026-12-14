@@ -25,6 +25,19 @@ export function countUnreadMessages(messages, userId) {
   ).length;
 }
 
+/**
+ * 1.4.21 : messages d'une conversation = ceux chargés pour elle seule (historique) + ceux du chargement global et
+ * du temps réel (plus récents, prioritaires). Sans doublon, du plus ancien au plus récent.
+ */
+export function fusionMessages(recents, historique) {
+  const parId = new Map();
+  for (const m of Array.isArray(historique) ? historique : []) if (m?.id && isRenderableMessage(m)) parId.set(m.id, m);
+  for (const m of Array.isArray(recents) ? recents : []) if (m?.id) parId.set(m.id, m);
+  return Array.from(parId.values()).sort(
+    (a, b) => new Date(a.created_date || 0).getTime() - new Date(b.created_date || 0).getTime(),
+  );
+}
+
 export function groupMessagesByConversation(messages) {
   const grouped = {};
   for (const message of Array.isArray(messages) ? messages : []) {

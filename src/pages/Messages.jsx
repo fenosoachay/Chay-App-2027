@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/lib/AuthContext";
 import { base44 } from "@/api/base44Client";
@@ -14,6 +14,7 @@ import ConversationList from "@/components/messages/ConversationList";
 import ConversationView from "@/components/messages/ConversationView";
 import NewChatSheet from "@/components/messages/NewChatSheet";
 import {
+  fusionMessages,
   groupMessagesByConversation,
   isRenderableMessage,
 } from "@/lib/messageNotifications";
@@ -47,6 +48,27 @@ export default function Messages() {
   const isMine = (item) =>
     !IS_POCKETBASE || (Array.isArray(item?.participant_ids) && item.participant_ids.includes(userIdRef.current));
 
+  // 1.4.21 : messages de la conversation ouverte, chargés pour elle seule. Avant, seuls les 500 derniers messages de
+  // toute l'app étaient chargés : une conversation plus ancienne s'ouvrait vide (« Aucun message pour le moment »),
+  // surtout chez les admins, qui reçoivent les messages de toute l'église.
+  const [historique, setHistorique] = useState({});
+  const activeIdRef = useRef(activeId);
+  activeIdRef.current = activeId;
+  const chargerConversation = async (id) => {
+    if (!id) return;
+    try {
+      const l = await base44.entities.Message.filter({ conversation_id: id }, "-created_date", 300);
+      if (Array.isArray(l)) setHistorique((h) => ({ ...h, [id]: l.filter(isMine) }));
+    } catch (error) {
+      console.warn("[Messages] Messages de la conversation indisponibles.", error);
+    }
+  };
+  useEffect(() => { chargerConversation(activeId); }, [activeId]); // eslint-disable-line react-hooks/exhaustive-deps
+  const messagesActifs = useMemo(
+    () => fusionMessages(messagesByConv[activeId], historique[activeId]),
+    [messagesByConv, historique, activeId],
+  );
+
   const loadAll = async () => {
     const [convos, msgs] = await Promise.all([
       base44.entities.Conversation.list("-updated_date", 100).catch((error) => {
@@ -62,6 +84,7 @@ export default function Messages() {
     if (Array.isArray(convos)) setConversations(convos.filter(isMine));
     if (Array.isArray(msgs)) setMessagesByConv(groupMessagesByConversation(msgs.filter(isMine)));
     setLoading(false);
+    chargerConversation(activeIdRef.current);
   };
 
   // 1.3.35 : le temps réel apporte déjà les nouveaux messages ; le rechargement complet n'est qu'un filet de
@@ -94,6 +117,11 @@ export default function Messages() {
       const m = event.data;
       if (!m?.conversation_id) return;
       if (event.type !== "delete" && !isMine(m)) return;
+      if (event.type === "delete" || !isRenderableMessage(m)) {
+        setHistorique((h) => (h[m.conversation_id] ? { ...h, [m.conversation_id]: h[m.conversation_id].filter((x) => x.id !== m.id) } : h));
+      } else {
+        setHistorique((h) => (h[m.conversation_id] ? { ...h, [m.conversation_id]: h[m.conversation_id].map((x) => (x.id === m.id ? m : x)) } : h));
+      }
       if (event.type !== "delete" && !isRenderableMessage(m)) {
         setMessagesByConv((prev) => {
           const existing = prev[m.conversation_id] || [];
@@ -233,7 +261,7 @@ export default function Messages() {
         <ConversationView
           key={activeId}
           conversation={activeConv}
-          messages={messagesByConv[activeId] || []}
+          messages={messagesActifs}
           user={user}
           profiles={profiles}
           onBack={goBack}
