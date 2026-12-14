@@ -22,7 +22,7 @@ function useUneFois(cle) {
  * @param duree    durée de l'écriture (s)
  * @param cle      si donnée : animation jouée une seule fois par ouverture de l'app
  */
-export default function Slogan({ couleur = "#C9A24A", taille = 40, delai = 0, duree = 1.8, cle, className = "" }) {
+export default function Slogan({ couleur = "#C9A24A", taille = 40, delai = 0, duree = 2.8, cle, className = "" }) {
   const animer = useUneFois(cle);
   return (
     <span
@@ -36,7 +36,7 @@ export default function Slogan({ couleur = "#C9A24A", taille = 40, delai = 0, du
 
 /**
  * Arabesque A : deux lignes courbées symétriques (volutes) et un petit losange au centre.
- * @param degrade  true : aux couleurs du titre (bleu, violet, rose) au lieu de `couleur`
+ * @param degrade  true : dégradé jaune doré au lieu de `couleur`
  */
 export function Arabesque({ couleur = "#fff", degrade = false, largeur = 260, delai = 0, cle, className = "" }) {
   const animer = useUneFois(cle);
@@ -54,9 +54,9 @@ export function Arabesque({ couleur = "#fff", degrade = false, largeur = 260, de
       {degrade && (
         <defs>
           <linearGradient id={id} x1="0" x2="1" y1="0" y2="0">
-            <stop offset="0" stopColor="#4A6CFE" />
-            <stop offset="0.5" stopColor="#8A56E2" />
-            <stop offset="1" stopColor="#FF57B2" />
+            <stop offset="0" stopColor="#F5D27A" />
+            <stop offset="0.5" stopColor="#E0A82E" />
+            <stop offset="1" stopColor="#F5D27A" />
           </linearGradient>
         </defs>
       )}

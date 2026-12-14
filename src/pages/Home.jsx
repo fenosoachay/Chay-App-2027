@@ -56,8 +56,8 @@ export default function Home() {
               </h1>
               {/* 1.4.18 : arabesque aux couleurs du titre, puis le slogan écrit comme une signature
                   (une seule fois par ouverture de l'app). */}
-              <Arabesque degrade largeur={150} delai={0.1} cle="accueil-arabesque" className="mx-auto mt-1 block" />
-              <Slogan couleur="#B8892E" taille={30} delai={0.9} cle="accueil" />
+              <Arabesque degrade largeur={160} delai={0.2} cle="accueil-arabesque" className="mx-auto mt-4 mb-2 block" />
+              <Slogan couleur="#B8892E" taille={30} delai={1.4} cle="accueil" />
               <p className="mt-3 text-lg md:text-2xl font-display font-bold text-foreground/80">
                 {isLocalMode || !user?.first_name ? "Shalom" : `Shalom ${user.first_name}`}
               </p>

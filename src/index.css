@@ -695,8 +695,8 @@ html[data-police-grande] .flex:not(.flex-col):not([data-barre-icones]) > .flex-1
 /* Arabesque : se dessine du centre vers les côtés, puis le losange apparaît. */
 .chay-orn path { fill: none; stroke: currentColor; stroke-width: 1.1; stroke-linecap: round; }
 .chay-orn .chay-orn-pt { fill: currentColor; stroke: none; }
-.chay-orn-anim path { stroke-dasharray: 260; stroke-dashoffset: 260; animation: chay-tracer 1s ease-out forwards; animation-delay: var(--chay-orn-delai, 0s); }
-.chay-orn-anim .chay-orn-pt { opacity: 0; animation: chay-apparaitre .4s ease forwards; animation-delay: calc(var(--chay-orn-delai, 0s) + .9s); }
+.chay-orn-anim path { stroke-dasharray: 260; stroke-dashoffset: 260; animation: chay-tracer 2.2s ease-in-out forwards; animation-delay: var(--chay-orn-delai, 0s); }
+.chay-orn-anim .chay-orn-pt { opacity: 0; animation: chay-apparaitre .4s ease forwards; animation-delay: calc(var(--chay-orn-delai, 0s) + 2s); }
 @keyframes chay-tracer { to { stroke-dashoffset: 0; } }
 @keyframes chay-apparaitre { to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {

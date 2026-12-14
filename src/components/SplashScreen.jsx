@@ -83,8 +83,8 @@ export default function SplashScreen({ onSkip, instantane = false }) {
         </motion.p>
 
         {/* 5. Arabesque (deux lignes courbées, style vintage) puis 6. slogan écrit comme une signature. */}
-        <Arabesque couleur="#fff" largeur={250} delai={SPLASH_STEPS.arabesque.delay} className="mt-4" />
-        <Slogan couleur="#fff" taille={40} delai={SPLASH_STEPS.slogan.delay} duree={SPLASH_STEPS.slogan.duration} className="-mt-1" />
+        <Arabesque degrade largeur={250} delai={SPLASH_STEPS.arabesque.delay} className="mt-7 mb-2" />
+        <Slogan couleur="#fff" taille={40} delai={SPLASH_STEPS.slogan.delay} duree={SPLASH_STEPS.slogan.duration} />
       </div>
 
       {/* 1.4.18 : plus d'indication « Touchez l'écran pour passer » (toucher l'écran passe toujours). */}
