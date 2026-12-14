@@ -10,6 +10,7 @@ import com.capacitorjs.plugins.pushnotifications.MessagingService;
  * l'app elle-même (ConversationNotifier : bulle ou conversation), AVANT l'affichage automatique d'Android, qui
  * ne sait faire ni bulle ni réponse rapide. Tout le reste (contenus, verset, jeton FCM…) suit le chemin habituel
  * du plugin, sans changement.
+ * 1.4.18 : appels (canal=appel / appel_fin) : AppelNotifier (plein écran).
  */
 public class ChayMessagingService extends MessagingService {
 
@@ -18,6 +19,16 @@ public class ChayMessagingService extends MessagingService {
     @Override
     public void handleIntent(Intent intent) {
         Bundle data = intent != null ? intent.getExtras() : null;
+        // 1.4.18 : appel entrant en plein écran ; fin de sonnerie (répondu, manqué, annulé).
+        if (intent != null && RECEPTION.equals(intent.getAction()) && data != null) {
+            String canal = data.getString("canal", "");
+            try {
+                if ("appel_fin".equals(canal)) { AppelNotifier.annuler(getApplicationContext(), AppelNotifier.appelId(data)); return; }
+                if ("appel".equals(canal) && AppelNotifier.afficher(getApplicationContext(), data)) return;
+            } catch (RuntimeException erreur) {
+                // repli : notification classique d'Android ci-dessous
+            }
+        }
         if (intent != null && RECEPTION.equals(intent.getAction()) && data != null
             && "message".equals(data.getString("target_type"))
             && "conversation".equals(data.getString("style"))) {

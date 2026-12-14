@@ -72,8 +72,10 @@ export function sonConnecte() {
 
 /** Fin d'appel : deux notes descendantes. */
 export function sonFin() {
-  note(740, 0, 0.14, 0.14);
-  note(494, 0.16, 0.24, 0.14);
+  note(880, 0, 0.13, 0.3);
+  note(660, 0.14, 0.13, 0.3);
+  note(440, 0.28, 0.32, 0.3);
+  try { navigator.vibrate?.([40, 60, 40]); } catch { /* sans vibreur */ }
 }
 
 /** Occupé / pas de réponse : trois bips courts. */

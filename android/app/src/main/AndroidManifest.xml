@@ -169,6 +169,8 @@
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <!-- 1.4.19 : appels vidéo (caméra demandée au premier appel vidéo seulement). -->
     <uses-permission android:name="android.permission.CAMERA" />
+    <!-- 1.4.18 : appel entrant en plein écran, même téléphone verrouillé (AppelNotifier). -->
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <!-- Fonds d'écran : enregistrement dans la galerie sur Android 5 à 9 seulement (Android 10+ : MediaStore, sans permission). -->

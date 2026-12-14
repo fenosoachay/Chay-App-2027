@@ -41,7 +41,8 @@ function normalize(n) {
   const route = c.routeValide(n.route) ? n.route : c.routeCible(out.target_type, out.target_id);
   if (route && c.routeValide(route)) out.route = route;
   // 1.4.19 : appel entrant -> canal Android « chay-appels » (sonnerie) côté sidecar.
-  if (n.canal === 'appel') out.canal = 'appel';
+  if (n.canal === 'appel' || n.canal === 'appel_fin') out.canal = n.canal;
+  if (out.canal && /^[A-Za-z0-9]{1,32}$/.test(String(n.appel_id || ''))) out.appel_id = String(n.appel_id);
   // Message privé en style conversation (bulles Android) : nom et photo (https seulement) de l'expéditeur.
   if (out.target_type === 'message' && n.style === 'conversation') {
     out.style = 'conversation';
@@ -157,6 +158,8 @@ function deliverTargets(targetsIn, notification, attempts) {
     blockedTargets = all.length - targets.fcm.length - targets.web.length;
     sortie().blocked('push', blockedTargets);
   }
+  // 1.4.18 : fin de sonnerie d'un appel : seulement pour l'app Android (rien à afficher dans un navigateur).
+  if (notification.canal === 'appel_fin') targets = { fcm: targets.fcm, web: [] };
   const out = {
     // invalid : échecs dus au destinataire (jeton / abonnement périmé…), comptés AUSSI dans failed.
     fcm: { found: targets.fcm.length, sent: 0, failed: 0, removed: 0, queued: 0, invalid: 0, raisons: {} },

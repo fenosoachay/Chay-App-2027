@@ -21,6 +21,14 @@ const n = (cat, titre, texte = "") => ({ cat, titre, texte });
 /** Historique, la version la plus récente en premier. */
 export const NOUVEAUTES = [
   {
+    version: "1.4.20",
+    date: "déc. 2026",
+    items: [
+      n("messages", "Appels en plein écran", "Un appel allume l'écran et s'affiche en grand, même téléphone verrouillé ou app fermée."),
+      n("messages", "Boutons animés", "Touchez ou glissez vers le haut pour accepter ou refuser ; son de fin quand on raccroche."),
+    ],
+  },
+  {
     version: "1.4.19",
     date: "déc. 2026",
     items: [

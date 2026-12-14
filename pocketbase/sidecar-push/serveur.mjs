@@ -92,6 +92,10 @@ async function getAccessToken(force = false) {
 }
 
 function fcmMessage(token, n) {
+  // 1.4.18 : fin de sonnerie d'un appel : message de données seul (rien ne s'affiche), l'app retire la notification.
+  if (n.canal === 'appel_fin') {
+    return { message: { token, android: { priority: 'HIGH', ttl: '120s' }, data: { canal: 'appel_fin', appel_id: String(n.appel_id || '') } } };
+  }
   const data = { target_type: String(n.target_type || ''), target_id: String(n.target_id || ''), route: String(n.route || '') };
   const android = { notification: { channel_id: CHANNEL_ID, default_vibrate_timings: true, notification_count: 1 } };
   if (n.canal === 'appel') {
@@ -100,6 +104,7 @@ function fcmMessage(token, n) {
     android.priority = 'HIGH';
     android.ttl = '60s';
     data.canal = 'appel';
+    data.appel_id = String(n.appel_id || '');
   }
   if (n.style === 'conversation') {
     // Message privé : l'APK 1.3.5+ construit elle-même la notification (bulle / conversation) à partir de ces
@@ -198,7 +203,8 @@ function validate(body) {
   const notification = { title: str(n.title || 'ÉGLISE CHAY', 100), body: str(n.body, 300), target_type: str(n.target_type, 64), target_id: str(n.target_id, 64) };
   // Écran précis à ouvrir au clic (pb_hooks/lib/cibles.js) ; refusée si ce n'est pas un chemin interne.
   if (typeof n.route === 'string' && n.route.length <= 200 && /^\/[A-Za-z0-9\-._~/?=&%]*$/.test(n.route) && !n.route.startsWith('//')) notification.route = n.route;
-  if (n.canal === 'appel') notification.canal = 'appel';
+  if (n.canal === 'appel' || n.canal === 'appel_fin') notification.canal = n.canal;
+  if (notification.canal && typeof n.appel_id === 'string' && /^[A-Za-z0-9]{1,32}$/.test(n.appel_id)) notification.appel_id = n.appel_id;
   if (notification.target_type === 'message' && n.style === 'conversation') {
     notification.style = 'conversation';
     notification.expediteur = str(n.expediteur, 80);

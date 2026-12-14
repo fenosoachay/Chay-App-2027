@@ -14,7 +14,13 @@ import useMemberDirectory from "@/hooks/useMemberDirectory";
 import {
   EVENEMENT_APPEL, demarrerAppel, rejoindreAppel, refuserAppel, quitterAppel, estEntrant, estActif, lancerAppel,
 } from "@/lib/appels";
-import { sonnerieEntrante, arreterSonnerie, bipsAttente, arreterAttente } from "@/lib/sonnerie";
+import { sonnerieEntrante, arreterSonnerie, bipsAttente, arreterAttente, sonFin } from "@/lib/sonnerie";
+import { BoutonGlisse } from "@/components/appels/BoutonAppel";
+import { App as CapacitorApp } from "@capacitor/app";
+import { ToastAction } from "@/components/ui/toast";
+import {
+  actionAppelEnAttente, appEnArrierePlan, audioNatif, fermerNotificationAppel, ouvrirReglagePleinEcran, pleinEcranAutorise,
+} from "@/lib/appelAudio";
 
 // LiveKit (≈ 500 Ko) chargé seulement au moment d'un appel, pas au démarrage de l'app.
 const AppelEcran = lazy(() => import("@/components/appels/AppelEcran"));
@@ -24,8 +30,9 @@ function AppelEntrant({ appel, onRepondre, onRefuser }) {
   const nom = nameOf(appel.initiateur_id);
   const photo = avatarOf(appel.initiateur_id);
   const video = appel.type === "video";
+  const [sortie, setSortie] = useState(false);
   return createPortal(
-    <div className="chay-appel-entree fixed inset-0 z-[100] flex flex-col items-center overflow-hidden bg-[#121019] text-white">
+    <div className={`${sortie ? "chay-appel-sortie-vite" : "chay-appel-entree"} fixed inset-0 z-[100] flex flex-col items-center overflow-hidden bg-[#121019] text-white`}>
       <div className="chay-appel-fond" style={photo ? { backgroundImage: `url("${photo}")` } : { background: "radial-gradient(80% 60% at 50% 30%, #3b2f80, #121019)" }} />
       <div className="chay-appel-voile" />
       <div className="relative z-[1] flex flex-1 flex-col items-center px-6 text-center" style={{ paddingTop: "calc(var(--sa-top) + 4.5rem)" }}>
@@ -39,18 +46,12 @@ function AppelEntrant({ appel, onRepondre, onRefuser }) {
         </div>
       </div>
       <div className="relative z-[1] flex w-full max-w-xs justify-between px-6" style={{ paddingBottom: "calc(var(--sa-bottom, 0px) + 3.5rem)" }}>
-        <div className="flex flex-col items-center gap-2">
-          <button type="button" onClick={onRefuser} aria-label="Refuser" className="grid h-[68px] w-[68px] place-items-center rounded-full bg-[#E5383B] shadow-lg active:scale-90 transition">
-            <PhoneOff className="h-7 w-7" />
-          </button>
-          <span className="text-sm text-white/80">Refuser</span>
-        </div>
-        <div className="flex flex-col items-center gap-2">
-          <button type="button" onClick={onRepondre} aria-label="Accepter" className="grid h-[68px] w-[68px] place-items-center rounded-full bg-[#2BB673] shadow-lg active:scale-90 transition">
-            <span className="chay-decrocher inline-flex">{video ? <Video className="h-7 w-7" /> : <Phone className="h-7 w-7" />}</span>
-          </button>
-          <span className="text-sm text-white/80">Accepter</span>
-        </div>
+        <BoutonGlisse couleur="#E5383B" label="Refuser" onPresse={() => setSortie(true)} onValider={onRefuser}>
+          <PhoneOff className="h-7 w-7" />
+        </BoutonGlisse>
+        <BoutonGlisse couleur="#2BB673" label="Accepter" onPresse={() => setSortie(true)} onValider={onRepondre}>
+          <span className="chay-decrocher inline-flex">{video ? <Video className="h-7 w-7" /> : <Phone className="h-7 w-7" />}</span>
+        </BoutonGlisse>
       </div>
     </div>,
     document.body,
@@ -80,6 +81,7 @@ export default function AppelsGestionnaire({ user }) {
     }
     setEntrant(a);
     sonnerieEntrante();
+    fermerNotificationAppel(a.id);
     // Sans réponse : la sonnerie s'arrête au bout de 50 s (le serveur déclare l'appel manqué).
     setTimeout(() => {
       if (etat.current.entrant?.id === a.id) { arreterSonnerie(); setEntrant(null); }
@@ -109,6 +111,47 @@ export default function AppelsGestionnaire({ user }) {
     return () => { if (typeof unsub === "function") unsub(); arreterSonnerie(); arreterAttente(); };
   }, [uid, proposer]);
 
+  // Appel reçu app fermée : action choisie dans la notification plein écran (Accepter / Refuser / ouvrir).
+  useEffect(() => {
+    if (!uid || !audioNatif()) return undefined;
+    const lire = async () => {
+      const { appel_id: id, action } = (await actionAppelEnAttente()) || {};
+      if (!id || action === "ouvrir") return; // « ouvrir » : l'appel qui sonne s'affiche tout seul
+      let a = null;
+      try { a = (await base44.entities.Appel.filter({ id }, undefined, 1))?.[0] || null; } catch { a = null; }
+      if (action === "refuser") {
+        refuses.current.add(id);
+        if (etat.current.entrant?.id === id) { arreterSonnerie(); setEntrant(null); }
+        await refuserAppel(id);
+        appEnArrierePlan();
+        return;
+      }
+      if (action === "repondre" && a && estEntrant(a, uid)) {
+        if (etat.current.entrant?.id === id) { arreterSonnerie(); setEntrant(null); }
+        refuses.current.add(id); // ne plus le proposer
+        entrer(a);
+      }
+    };
+    lire();
+    let poignee = null;
+    CapacitorApp.addListener("resume", lire).then((h) => { poignee = h; }).catch(() => {});
+    // Une fois : Android 14+ peut bloquer les appels en plein écran ; on propose d'ouvrir le réglage.
+    const CLE = "chay_plein_ecran_demande";
+    pleinEcranAutorise().then((ok) => {
+      let deja = false;
+      try { deja = localStorage.getItem(CLE) === "1"; } catch { deja = false; }
+      if (ok || deja) return;
+      try { localStorage.setItem(CLE, "1"); } catch { /* stockage indisponible */ }
+      toast({
+        title: "Appels en plein écran",
+        description: "Autorisez Chay à afficher les appels en plein écran, même téléphone verrouillé.",
+        action: <ToastAction altText="Autoriser" onClick={ouvrirReglagePleinEcran}>Autoriser</ToastAction>,
+      });
+    });
+    return () => { poignee?.remove?.(); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [uid]);
+
   // Appel lancé depuis une conversation (ou « Rappeler »).
   useEffect(() => {
     const surAppel = async (ev) => {
@@ -130,6 +173,7 @@ export default function AppelsGestionnaire({ user }) {
   }, [uid, toast]);
 
   const entrer = async (a) => {
+    fermerNotificationAppel(a.id);
     try {
       const r = await rejoindreAppel(a.id);
       if (!r?.token) throw new Error("Appel impossible");
@@ -138,8 +182,8 @@ export default function AppelsGestionnaire({ user }) {
       toast({ title: "Appel terminé", description: e?.message || "L'appel n'est plus disponible." });
     }
   };
-  const repondre = () => { const a = entrant; arreterSonnerie(); setEntrant(null); entrer(a); };
-  const refuser = () => { const a = entrant; refuses.current.add(a.id); arreterSonnerie(); setEntrant(null); refuserAppel(a.id); };
+  const repondre = () => { const a = etat.current.entrant; if (!a) return; arreterSonnerie(); setEntrant(null); entrer(a); };
+  const refuser = () => { const a = etat.current.entrant; if (!a) return; refuses.current.add(a.id); arreterSonnerie(); sonFin(); setEntrant(null); fermerNotificationAppel(a.id); refuserAppel(a.id); };
   const refuserAttente = () => { const a = attente; refuses.current.add(a.id); arreterAttente(); setAttente(null); refuserAppel(a.id, "occupe"); };
   const repondreAttente = async () => {
     const a = attente;

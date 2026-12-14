@@ -71,7 +71,7 @@ routerAdd('POST', '/api/fn/appelDemarrer', (e) => {
         require(`${__hooks}/lib/push.js`).sendToUsers(autres, {
           title: c.type === 'group' ? `${nom} appelle ${String(c.name || 'le groupe')}` : `${nom} vous appelle`,
           body: `${genre} · touchez pour répondre`,
-          target_type: 'message', target_id: convId, canal: 'appel',
+          target_type: 'message', target_id: convId, canal: 'appel', appel_id: appel.id,
           route: `/messages?c=${encodeURIComponent(convId)}&appel=${appel.id}`,
         }, 'appelDemarrer');
       } catch (_) {
@@ -100,6 +100,8 @@ routerAdd('POST', '/api/fn/appelRejoindre', (e) => {
       appel.set('debut', new Date().toISOString());
     }
     $app.save(appel);
+    // 1 à 1 : décroché -> la sonnerie s'arrête sur les autres téléphones de la personne.
+    if (!p.groupe) ap.finSonnerie([caller.id], appel.id);
     const acces = ap.acces(caller, appel.id);
     if (!acces) throw new fn.HttpError(503, 'Les appels ne sont pas encore activés sur le serveur.');
     return { appel: fn.plain(appel), url: acces.url, token: acces.token, occupe: false };

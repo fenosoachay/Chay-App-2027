@@ -742,3 +742,23 @@ html[data-police-grande] .flex:not(.flex-col):not([data-barre-icones]) > .flex-1
 .chay-bulle-appel { animation: chay-bulle .3s cubic-bezier(.2,.8,.2,1) both; }
 @keyframes chay-bulle { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .chay-onde, .chay-decrocher, .chay-appel-entree, .chay-bandeau-attente, .chay-bulle-appel { animation: none; } }
+
+/* 1.4.20 — Boutons d'appel animés (BoutonAppel.jsx) et sortie douce des écrans d'appel. */
+.chay-rond { transition: transform .4s cubic-bezier(.3,1.6,.5,1), background-color .25s ease, color .25s ease; -webkit-tap-highlight-color: transparent; }
+.chay-rond:active { transform: scale(.86); transition-duration: .12s; }
+.chay-vague { position: absolute; inset: 0; border-radius: 9999px; background: rgba(255,255,255,.35); animation: chay-vague .5s ease-out forwards; pointer-events: none; }
+@keyframes chay-vague { from { transform: scale(.4); opacity: .9; } to { transform: scale(1.6); opacity: 0; } }
+.chay-icone { animation: chay-icone .35s cubic-bezier(.3,1.6,.5,1); }
+@keyframes chay-icone { from { transform: scale(.6) rotate(-12deg); opacity: .4; } to { transform: none; opacity: 1; } }
+.chay-eclat { position: absolute; inset: 0; border-radius: 9999px; border: 3px solid; animation: chay-eclat .45s ease-out forwards; pointer-events: none; }
+@keyframes chay-eclat { from { transform: scale(1); opacity: 1; } to { transform: scale(2.2); opacity: 0; } }
+.chay-chevrons { display: flex; flex-direction: column; align-items: center; height: 26px; margin-bottom: 2px; transition: opacity .2s; }
+.chay-chevrons span { width: 10px; height: 10px; margin-top: -4px; border-left: 2px solid rgba(255,255,255,.8); border-top: 2px solid rgba(255,255,255,.8); transform: rotate(45deg); animation: chay-chevron 1.6s ease-in-out infinite; }
+.chay-chevrons span:nth-child(1) { animation-delay: .4s; }
+.chay-chevrons span:nth-child(2) { animation-delay: .2s; }
+@keyframes chay-chevron { 0%, 100% { opacity: .15; } 40% { opacity: 1; } }
+.chay-raccroche { transition: transform .45s cubic-bezier(.3,1.4,.5,1); transform: rotate(135deg); }
+.chay-appel-sortie { animation: chay-appel-sortie .5s ease-in .45s forwards; }
+.chay-appel-sortie-vite { animation: chay-appel-sortie .25s ease-in forwards; }
+@keyframes chay-appel-sortie { to { opacity: 0; transform: scale(.96); } }
+@media (prefers-reduced-motion: reduce) { .chay-vague, .chay-icone, .chay-eclat, .chay-chevrons span, .chay-appel-sortie, .chay-appel-sortie-vite { animation: none; } }

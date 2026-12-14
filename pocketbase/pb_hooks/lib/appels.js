@@ -78,6 +78,16 @@ function occupe(uid, saufId) {
   }
 }
 
+/** Les téléphones de `ids` arrêtent de sonner pour cet appel (notification plein écran retirée). */
+function finSonnerie(ids, appelId) {
+  if (!ids || !ids.length) return;
+  try {
+    require(`${__hooks}/lib/push.js`).sendToUsers(ids, { title: 'Chay', body: '', canal: 'appel_fin', appel_id: appelId }, 'appelFin');
+  } catch (_) {
+    $app.logger().warn('[appels] fin de sonnerie non envoyée');
+  }
+}
+
 /**
  * Clôt l'appel et laisse une carte d'appel dans la conversation (Message.appel : type, statut, durée).
  * `demande` : termine / manque / refuse / occupe ; `parInitiateur` : c'est l'appelant qui raccroche. Idempotent.
@@ -93,6 +103,7 @@ function clore(appel, demande, parInitiateur) {
   appel.set('fin', fin.toISOString());
   appel.set('presents', []);
   $app.save(appel);
+  finSonnerie((p.participant_ids || []).filter((id) => id !== p.initiateur_id), p.id);
   try {
     const initiateur = $app.findRecordById('users', p.initiateur_id);
     const message = new Record($app.findCollectionByNameOrId('Message'));
@@ -115,4 +126,4 @@ function clore(appel, demande, parInitiateur) {
   }
 }
 
-module.exports = { acces, clore, occupe, TYPES, ACTIFS, STATUTS, SONNERIE_MS, DUREE_MAX_MS, JETON_S, duree, resume, statutFin, contenuJeton, nomDe, sonneTropLongtemps };
+module.exports = { acces, clore, occupe, finSonnerie, TYPES, ACTIFS, STATUTS, SONNERIE_MS, DUREE_MAX_MS, JETON_S, duree, resume, statutFin, contenuJeton, nomDe, sonneTropLongtemps };

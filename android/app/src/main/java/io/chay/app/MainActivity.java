@@ -57,6 +57,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(ChayIdentifiantsPlugin.class);
         registerPlugin(ChayVoixPlugin.class); // 1.4.13 : lecture à voix haute (assistant biblique)
         registerPlugin(ChayAppelAudioPlugin.class); // 1.4.18 : son des appels (haut-parleur / écouteur)
+        ouvertPourAppel(getIntent());
         // Android 16 (API 36) : l'appli s'affiche toujours bord à bord. Capacitor 8 (SystemBars, insetsHandling
         // « native ») garde la page sous les barres ou lui donne les bons env(safe-area-inset-*).
         EdgeToEdge.enable(this);
@@ -174,4 +175,22 @@ public class MainActivity extends BridgeActivity {
         super.onStop();
         keepWebViewRunning();
     }
-}
+
+    // 1.4.18 : ouverte par une notification d'appel : par-dessus l'écran verrouillé, écran allumé ; l'action
+    // (ouvrir / repondre / refuser) est lue par l'app (ChayAppelAudio.actionEnAttente).
+    private void ouvertPourAppel(android.content.Intent intent) {
+        if (intent == null || !intent.hasExtra(AppelNotifier.EXTRA_APPEL)) return;
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O_MR1) {
+            setShowWhenLocked(true);
+            setTurnScreenOn(true);
+        }
+        AppelNotifier.annuler(this, intent.getStringExtra(AppelNotifier.EXTRA_APPEL));
+        ChayAppelAudioPlugin.retenir(intent);
+    }
+
+    @Override
+    public void onNewIntent(android.content.Intent intent) {
+        super.onNewIntent(intent);
+        ouvertPourAppel(intent);
+    }
+}

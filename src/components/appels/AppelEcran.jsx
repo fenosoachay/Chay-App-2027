@@ -14,6 +14,7 @@ import { useBackHandler } from "@/hooks/useBackHandler";
 import { quitterAppel, chrono } from "@/lib/appels";
 import { sonnerieSortante, arreterSonnerie, sonConnecte, sonFin, sonOccupe } from "@/lib/sonnerie";
 import { audioNatif, debutAudioAppel, finAudioAppel, hautParleurAppel } from "@/lib/appelAudio";
+import { Rond } from "@/components/appels/BoutonAppel";
 
 const EVENEMENTS = [
   RoomEvent.ParticipantConnected, RoomEvent.ParticipantDisconnected, RoomEvent.TrackSubscribed,
@@ -66,22 +67,6 @@ function Voix({ p }) {
   return <audio ref={ref} autoPlay />;
 }
 
-function Rond({ onClick, actif = true, rouge, vert, label, children, grand }) {
-  return (
-    <div className="flex flex-col items-center gap-1.5">
-      <button
-        type="button"
-        onClick={onClick}
-        aria-label={label}
-        className={`${grand ? "h-16 w-16" : "h-14 w-14"} grid place-items-center rounded-full transition active:scale-90 ${rouge ? "bg-[#E5383B] text-white" : vert ? "bg-[#2BB673] text-white" : actif ? "bg-white/15 text-white backdrop-blur" : "bg-white text-neutral-900"}`}
-      >
-        {children}
-      </button>
-      <span className="text-[11px] text-white/75">{label}</span>
-    </div>
-  );
-}
-
 function Ondes({ actives, children, taille = 120 }) {
   return (
     <div className="relative" style={{ width: taille, height: taille }}>
@@ -119,10 +104,10 @@ export default function AppelEcran({ session, user, attente, onRepondreAttente, 
     fini.current = true;
     arreterSonnerie();
     room.disconnect();
-    finAudioAppel();
-    if (statut === "termine") sonFin(); else sonOccupe();
+    // Le son de fin est joué une fois le téléphone sorti du mode « appel » (sinon il part dans l'écouteur).
+    Promise.resolve(finAudioAppel()).finally(() => { if (statut === "termine") sonFin(); else sonOccupe(); });
     setFin(statut);
-    if (statut === "termine") setTimeout(() => onFin(), 1100);
+    if (statut === "termine") setTimeout(() => onFin(), 1000);
   };
   const raccrocher = () => { if (!fini.current) quitterAppel(appel.id); fermer.current("termine"); };
 
@@ -276,7 +261,7 @@ export default function AppelEcran({ session, user, attente, onRepondreAttente, 
   const enVideoPleine = unAUn && videoAutre && !fin;
 
   return createPortal(
-    <div className="chay-appel-entree fixed inset-0 z-[100] flex flex-col overflow-hidden bg-[#121019] text-white" onPointerDown={debloquer}>
+    <div className={`${fin === "termine" ? "chay-appel-sortie" : "chay-appel-entree"} fixed inset-0 z-[100] flex flex-col overflow-hidden bg-[#121019] text-white`} onPointerDown={debloquer}>
       {!enVideoPleine && (
         <>
           <div className="chay-appel-fond" style={photoAutre ? { backgroundImage: `url("${photoAutre}")` } : { background: "radial-gradient(80% 60% at 50% 30%, #3b2f80, #121019)" }} />
@@ -339,7 +324,9 @@ export default function AppelEcran({ session, user, attente, onRepondreAttente, 
             <Rond rouge onClick={raccrocher} label="Raccrocher"><PhoneOff className="h-6 w-6" /></Rond>
           </div>
         ) : (
-          <div className="h-16" />
+          <div className="flex justify-center">
+            <div className="grid h-14 w-14 place-items-center rounded-full bg-[#E5383B] text-white"><PhoneOff className="chay-raccroche h-6 w-6" /></div>
+          </div>
         )}
         {reconnexion && !fin && <div className="mt-2 flex items-center justify-center gap-1.5 text-xs text-white/75"><RefreshCw className="h-3.5 w-3.5 animate-spin" /> Reconnexion…</div>}
       </div>
