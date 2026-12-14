@@ -762,3 +762,8 @@ html[data-police-grande] .flex:not(.flex-col):not([data-barre-icones]) > .flex-1
 .chay-appel-sortie-vite { animation: chay-appel-sortie .25s ease-in forwards; }
 @keyframes chay-appel-sortie { to { opacity: 0; transform: scale(.96); } }
 @media (prefers-reduced-motion: reduce) { .chay-vague, .chay-icone, .chay-eclat, .chay-chevrons span, .chay-appel-sortie, .chay-appel-sortie-vite { animation: none; } }
+
+/* 1.4.20 — Accès rapide : fond transparent doré, comme le texte qui défile de l'annonce fête (.chay-fete-or). */
+.chay-tuile-or { background: rgba(255, 194, 26, .1); border: 1px solid rgba(255, 194, 26, .28); backdrop-filter: blur(2px); }
+.chay-tuile-or:hover { border-color: rgba(255, 194, 26, .6); }
+:root:not(.dark) .chay-tuile-or { background: rgba(255, 194, 26, .14); }

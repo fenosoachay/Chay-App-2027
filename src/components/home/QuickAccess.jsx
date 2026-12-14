@@ -25,7 +25,7 @@ export default function QuickAccess() {
             <button
               key={it.key}
               onClick={() => navigate(it.to)}
-              className="flex flex-col items-center gap-2 rounded-[1.5rem] border border-border bg-card p-4 hover:border-primary hover:scale-[1.02] transition"
+              className="flex flex-col items-center gap-2 rounded-[1.5rem] chay-tuile-or p-4 hover:scale-[1.02] transition"
             >
               <span className="grid place-items-center h-12 w-12 rounded-full brand-gradient text-white">
                 <Icon className="h-6 w-6" />
@@ -36,7 +36,7 @@ export default function QuickAccess() {
         })}
         <button
           onClick={() => setAboutOpen(true)}
-          className="flex flex-col items-center gap-2 rounded-[1.5rem] border border-border bg-card p-4 hover:border-primary hover:scale-[1.02] transition"
+          className="flex flex-col items-center gap-2 rounded-[1.5rem] chay-tuile-or p-4 hover:scale-[1.02] transition"
         >
           <span className="grid place-items-center h-12 w-12 rounded-full brand-gradient text-white">
             <Info className="h-6 w-6" />
@@ -47,4 +47,4 @@ export default function QuickAccess() {
       <AboutDialog open={aboutOpen} onOpenChange={setAboutOpen} />
     </section>
   );
-}
+}
