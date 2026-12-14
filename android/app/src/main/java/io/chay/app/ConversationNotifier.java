@@ -36,7 +36,8 @@ import java.util.Collections;
  */
 final class ConversationNotifier {
 
-    static final String CANAL = "chay-messages";
+    // 1.4.19 : nouveau canal avec le son Chay (le son d'un canal existant ne peut pas changer).
+    static final String CANAL = "chay-messages-2";
     static final String TAG = "chay-conversation";
     static final String ACTION_REPONDRE = "io.chay.app.REPONDRE";
     static final String CLE_REPONSE = "chay_reponse";
@@ -200,7 +201,14 @@ final class ConversationNotifier {
         NotificationChannel canal = new NotificationChannel(CANAL, "Messages privés", NotificationManager.IMPORTANCE_HIGH);
         canal.setDescription("Messages reçus dans l'application (bulles et conversations).");
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) canal.setAllowBubbles(true);
+        canal.setSound(
+            android.net.Uri.parse("android.resource://" + ctx.getPackageName() + "/" + R.raw.chay_notification),
+            new android.media.AudioAttributes.Builder()
+                .setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION)
+                .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build());
         nm.createNotificationChannel(canal);
+        nm.deleteNotificationChannel("chay-messages"); // ancien canal, sans son Chay
     }
 
     private static String texte(String v, String defaut) {

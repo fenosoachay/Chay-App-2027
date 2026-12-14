@@ -156,9 +156,9 @@ try {
     const w = webFor(caps, subB.id);
     check('admin -> 200, Android 1 envoyé, navigateur 1 envoyé', r.status === 200 && r.data.sent === 1 && r.data.webPush?.sent === 1, `HTTP ${r.status} ${JSON.stringify({ s: r.data?.sent, w: r.data?.webPush?.sent, e: r.data?.fcmError })}`);
     check('FCM : message au bon jeton seulement (pas celui de A)', f.length === 1 && fcmFor(caps, tokA).length === 0);
-    check('FCM : titre, texte, canal Android « chay-default », data target_*',
+    check('FCM : titre, texte, canal Android « chay-notifs », data target_*',
       f[0]?.message?.notification?.title === 'Titre test' && f[0]?.message?.notification?.body === 'Corps test'
-      && f[0]?.message?.android?.notification?.channel_id === 'chay-default' && f[0]?.message?.data?.target_type === 'message' && f[0]?.message?.data?.target_id === 'conv1');
+      && f[0]?.message?.android?.notification?.channel_id === 'chay-notifs' && f[0]?.message?.data?.target_type === 'message' && f[0]?.message?.data?.target_id === 'conv1');
     const payload = w[0] ? decrypt(w[0], subB) : null;
     check('Web Push : chiffré aes128gcm, déchiffrable par le navigateur, charge utile exacte',
       payload?.title === 'Titre test' && payload?.body === 'Corps test' && payload?.target_type === 'message' && payload?.target_id === 'conv1');

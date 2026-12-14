@@ -40,6 +40,8 @@ function normalize(n) {
   const c = cibles();
   const route = c.routeValide(n.route) ? n.route : c.routeCible(out.target_type, out.target_id);
   if (route && c.routeValide(route)) out.route = route;
+  // 1.4.19 : appel entrant -> canal Android « chay-appels » (sonnerie) côté sidecar.
+  if (n.canal === 'appel') out.canal = 'appel';
   // Message privé en style conversation (bulles Android) : nom et photo (https seulement) de l'expéditeur.
   if (out.target_type === 'message' && n.style === 'conversation') {
     out.style = 'conversation';

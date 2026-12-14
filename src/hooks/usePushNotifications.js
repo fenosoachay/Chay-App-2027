@@ -13,8 +13,10 @@ import { traiterReponseRapide } from "@/lib/reponseRapide";
 import { enqueue } from "@/lib/offlineQueue";
 import { ChayConversation } from "@/lib/chayConversation";
 
-const CHANNEL_ID = "chay-default";
+// 1.4.19 : nouveaux canaux avec le son Chay (Android ne permet pas de changer le son d'un canal existant).
+const CHANNEL_ID = "chay-notifs";
 const CHANNEL_NAME = "Chay";
+const CHANNEL_APPEL = "chay-appels";
 
 // Émet un évènement global lu par la carte de statut push (Réglages).
 function emitStatus(detail) {
@@ -131,7 +133,19 @@ export function usePushNotifications(navigate) {
             importance: 4, // Haute
             visibility: 1, // Public
             vibration: true,
+            sound: "chay_notification", // res/raw/chay_notification.ogg
           });
+          await PushNotifications.createChannel({
+            id: CHANNEL_APPEL,
+            name: "Appels",
+            description: "Appels vocaux et vidéo reçus",
+            importance: 5, // Maximale
+            visibility: 1,
+            vibration: true,
+            sound: "chay_sonnerie", // res/raw/chay_sonnerie.ogg
+          });
+          // L'ancien canal sans son Chay n'est plus utilisé par le serveur.
+          await PushNotifications.deleteChannel({ id: "chay-default" }).catch(() => {});
         } catch {
           /* iOS / web : pas de canal */
         }
@@ -235,4 +249,4 @@ export function usePushNotifications(navigate) {
       tokenRef.current = null;
     }
   }, [isAuthenticated]);
-}
+}

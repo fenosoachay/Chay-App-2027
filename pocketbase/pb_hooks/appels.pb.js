@@ -48,7 +48,7 @@ routerAdd('POST', '/api/fn/appelDemarrer', (e) => {
         require(`${__hooks}/lib/push.js`).sendToUsers(ids.filter((id) => id !== caller.id), {
           title: c.type === 'group' ? `${nom} appelle ${String(c.name || 'le groupe')}` : `${nom} vous appelle`,
           body: `${genre} · touchez pour répondre`,
-          target_type: 'message', target_id: convId,
+          target_type: 'message', target_id: convId, canal: 'appel',
           route: `/messages?c=${encodeURIComponent(convId)}&appel=${appel.id}`,
         }, 'appelDemarrer');
       } catch (_) {

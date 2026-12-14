@@ -26,7 +26,11 @@ const MAX_BODY_BYTES = 2 * 1024 * 1024;
 const FCM_CONCURRENCY = 20;
 const WEB_CONCURRENCY = 10;
 const REQUEST_TIMEOUT_MS = 10000;
-const CHANNEL_ID = 'chay-default';
+// 1.4.19 : canaux avec le son Chay (res/raw/chay_notification) et la sonnerie d'appel (res/raw/chay_sonnerie),
+// créés par l'app (usePushNotifications). Une app plus ancienne, sans ces canaux, affiche la notification dans le
+// canal par défaut d'Android (son du téléphone) jusqu'à sa mise à jour.
+const CHANNEL_ID = 'chay-notifs';
+const CHANNEL_APPEL = 'chay-appels';
 const TRANSIENT = new Set([429, 500, 502, 503, 504]);
 
 const log = (msg, data) => console.log(`[chay-push] ${msg}${data ? ` ${JSON.stringify(data)}` : ''}`);
@@ -90,6 +94,13 @@ async function getAccessToken(force = false) {
 function fcmMessage(token, n) {
   const data = { target_type: String(n.target_type || ''), target_id: String(n.target_id || ''), route: String(n.route || '') };
   const android = { notification: { channel_id: CHANNEL_ID, default_vibrate_timings: true, notification_count: 1 } };
+  if (n.canal === 'appel') {
+    // Appel entrant : sonnerie, priorité haute, et inutile au-delà d'une minute (l'appel est manqué).
+    android.notification.channel_id = CHANNEL_APPEL;
+    android.priority = 'HIGH';
+    android.ttl = '60s';
+    data.canal = 'appel';
+  }
   if (n.style === 'conversation') {
     // Message privé : l'APK 1.3.5+ construit elle-même la notification (bulle / conversation) à partir de ces
     // données ; les versions précédentes affichent la notification classique ci-dessus. Priorité haute.
@@ -187,6 +198,7 @@ function validate(body) {
   const notification = { title: str(n.title || 'ÉGLISE CHAY', 100), body: str(n.body, 300), target_type: str(n.target_type, 64), target_id: str(n.target_id, 64) };
   // Écran précis à ouvrir au clic (pb_hooks/lib/cibles.js) ; refusée si ce n'est pas un chemin interne.
   if (typeof n.route === 'string' && n.route.length <= 200 && /^\/[A-Za-z0-9\-._~/?=&%]*$/.test(n.route) && !n.route.startsWith('//')) notification.route = n.route;
+  if (n.canal === 'appel') notification.canal = 'appel';
   if (notification.target_type === 'message' && n.style === 'conversation') {
     notification.style = 'conversation';
     notification.expediteur = str(n.expediteur, 80);

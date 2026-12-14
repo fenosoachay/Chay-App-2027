@@ -31,7 +31,7 @@
         <!-- Canal par défaut des push FCM reçus avant la création du canal par l'app. -->
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"
-            android:value="chay-default" />
+            android:value="chay-notifs" />
 
         <!-- 1.4.0 : appli reliée à membres.chay.fr (mots de passe enregistrés chez Google proposés des deux côtés). -->
         <meta-data
