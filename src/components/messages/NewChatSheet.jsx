@@ -34,11 +34,12 @@ export default function NewChatSheet({
 
   // Sans le compte automatique « Chay » (messages automatiques, on ne lui écrit pas).
   const others = profiles.filter((p) => p.created_by_id !== user?.id && !p.systeme);
-  const filtered = query
-    ? others.filter((p) =>
-        (p.display_name || "").toLowerCase().includes(query.toLowerCase())
-      )
-    : others;
+  // 1.4.18 : comme Communauté, admins = liste complète ; les autres ne voient personne sans rechercher (2 lettres min.).
+  const estAdmin = user?.role === "admin";
+  const sansAccents = (v) => String(v || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const termes = sansAccents(query).trim();
+  const correspond = others.filter((p) => sansAccents(p.display_name).includes(termes));
+  const filtered = estAdmin ? correspond : termes.length < 2 ? [] : correspond.slice(0, 20);
 
   const reset = () => {
     setMode("direct");
@@ -256,7 +257,7 @@ export default function NewChatSheet({
           })}
           {filtered.length === 0 && (
             <p className="text-center py-6 text-sm text-foreground/50">
-              Aucun membre trouvé.
+              {!estAdmin && termes.length < 2 ? "Tapez au moins 2 lettres du nom pour trouver un membre." : "Aucun membre trouvé."}
             </p>
           )}
         </div>
@@ -280,4 +281,4 @@ export default function NewChatSheet({
       </DrawerContent>
     </Drawer>
   );
-}
+}
