@@ -706,3 +706,22 @@ html[data-police-grande] .flex:not(.flex-col):not([data-barre-icones]) > .flex-1
   .chay-slogan-anim { animation: none; clip-path: none; }
   .chay-orn-anim path, .chay-orn-anim .chay-orn-pt { animation: none; stroke-dashoffset: 0; opacity: 1; }
 }
+
+/* 1.4.18 — Texte qui défile des annonces fête (src/components/fete/TexteFete.jsx). */
+.chay-fete-texte { overflow: hidden; white-space: nowrap; border-radius: 9999px; padding: .45rem 0; font-size: .95rem; font-style: italic; font-weight: 600; -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
+.chay-fete-piste { display: inline-flex; width: max-content; animation-name: chay-fete-defile; animation-timing-function: linear; animation-iteration-count: infinite; }
+.chay-fete-groupe { display: inline-flex; }
+.chay-fete-ligne { display: inline-flex; align-items: center; }
+.chay-fete-sep { margin: 0 1.1rem; font-style: normal; font-size: .8em; opacity: .8; }
+@keyframes chay-fete-defile { to { transform: translateX(-50%); } }
+.chay-fete-or { color: #FFC21A; background: rgba(255, 194, 26, .1); border: 1px solid rgba(255, 194, 26, .28); text-shadow: 0 0 8px rgba(255, 184, 0, .3); }
+:root:not(.dark) .chay-fete-or { color: #B07A00; background: rgba(255, 194, 26, .14); }
+.chay-fete-blanc { color: #fff; background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .2); }
+:root:not(.dark) .chay-fete-blanc { color: #1f2340; background: rgba(0, 0, 0, .05); border-color: rgba(0, 0, 0, .1); }
+.chay-fete-marque { background: linear-gradient(90deg, rgba(74,108,254,.14), rgba(138,86,226,.14), rgba(255,87,178,.14)); border: 1px solid rgba(138, 86, 226, .35); }
+.chay-fete-marque .chay-fete-ligne { background: linear-gradient(90deg, #4A6CFE, #8A56E2, #FF57B2); -webkit-background-clip: text; background-clip: text; color: transparent; }
+@media (prefers-reduced-motion: reduce) {
+  .chay-fete-texte { white-space: normal; text-align: center; padding: .45rem 1rem; -webkit-mask-image: none; mask-image: none; }
+  .chay-fete-piste { animation: none; display: block; width: auto; }
+  .chay-fete-groupe[aria-hidden="true"], .chay-fete-ligne:nth-child(n+4) { display: none; }
+}

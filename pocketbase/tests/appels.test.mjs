@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { chargerLib } from './charger-cjs.mjs';
-import { collectionAppel, LECTURE_APPELS } from '../scripts/migrer-1-4-19.mjs';
+import { collectionAppel, LECTURE_APPELS, collectionAnnonceFete, LECTURE_FETES } from '../scripts/migrer-1-4-19.mjs';
 
 const ap = chargerLib('appels.js');
 
@@ -36,4 +36,12 @@ test('collection Appel : lecture participants, écriture serveur seulement', () 
   assert.equal(c.createRule, null);
   assert.equal(c.updateRule, null);
   assert.equal(c.deleteRule, null);
+});
+
+test('collection AnnonceFete : lecture publique des fêtes actives, écriture admins', () => {
+  const c = collectionAnnonceFete();
+  assert.equal(c.listRule, LECTURE_FETES);
+  assert.match(LECTURE_FETES, /actif = true/);
+  assert.equal(c.createRule, '@request.auth.role = "admin"');
+  assert.ok(c.fields.some((f) => f.name === 'decorations' && f.type === 'json'));
 });

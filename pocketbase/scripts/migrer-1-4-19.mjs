@@ -1,8 +1,11 @@
 #!/usr/bin/env node
-// Migration 1.4.19 (idempotente) :
+// Migration 1.4.19 (idempotente ; appliquée avec la 1.4.18) :
 //   Appel (collection)  appels audio / vidéo de Messages (LiveKit). Lecture : les participants de la conversation
 //                       (temps réel : un appel qui sonne apparaît chez eux). Écriture : routes serveur seulement
 //                       (pb_hooks/appels.pb.js).
+//   AnnonceFete         Administration › Annonce fête : période, texte qui défile, décorations (jusqu'à 5),
+//                       synchronisée avec le site chay.fr. Lecture publique des fêtes actives (selon « Pour qui »),
+//                       écriture : admins.
 // Usage (tunnel SSH ouvert, SUPERUSER, MFA désactivée le temps de la migration) :
 //   node pocketbase/scripts/migrer-1-4-19.mjs              -> simulation
 //   node pocketbase/scripts/migrer-1-4-19.mjs --appliquer  -> applique
@@ -13,6 +16,10 @@ const date = (name) => ({ name, type: 'date', required: false, hidden: false, sy
 const choix = (name, values) => ({ name, type: 'select', values, maxSelect: 1, required: false, presentable: false, hidden: false, system: false });
 const json = (name) => ({ name, type: 'json', maxSize: 20000, required: false, presentable: false, hidden: false, system: false });
 const autodate = (name, onCreate, onUpdate) => ({ name, type: 'autodate', onCreate, onUpdate, hidden: false, system: false });
+export const REGLE_AUDIENCE = '(audience = "" || audience = "tous" || @request.auth.role = "admin" || @request.auth.niveau = "vip" || (audience = "membre" && @request.auth.niveau = "membre"))';
+export const LECTURE_FETES = `@request.auth.role = "admin" || (actif = true && ${REGLE_AUDIENCE})`;
+const ADMINS = '@request.auth.role = "admin"';
+const nombre = (name) => ({ name, type: 'number', required: false, hidden: false, system: false });
 export const LECTURE_APPELS = '@request.auth.id != "" && participant_ids ~ @request.auth.id';
 
 export function collectionAppel() {
@@ -27,6 +34,23 @@ export function collectionAppel() {
       date('debut'), date('fin'), autodate('created', true, false), autodate('updated', true, true),
     ],
     indexes: ['CREATE INDEX idx_appel_conversation ON Appel (conversation_id, statut)'],
+  };
+}
+
+export function collectionAnnonceFete() {
+  return {
+    name: 'AnnonceFete', type: 'base',
+    listRule: LECTURE_FETES, viewRule: LECTURE_FETES, createRule: ADMINS, updateRule: ADMINS, deleteRule: ADMINS,
+    fields: [
+      { ...texte('titre', 100), required: true }, { ...date('debut'), required: true }, { ...date('fin'), required: true },
+      { name: 'actif', type: 'bool', required: false, hidden: false, system: false },
+      texte('texte', 2000), choix('vitesse', ['lente', 'normale', 'rapide']), choix('style_texte', ['or', 'blanc', 'marque']),
+      json('positions_texte'), json('decorations'), choix('intensite', ['legere', 'moyenne', 'forte']),
+      choix('vitesse_deco', ['lente', 'normale', 'rapide']), choix('zone', ['fond', 'devant']), json('lieux_deco'),
+      choix('audience', ['tous', 'membre', 'vip']), nombre('order'),
+      autodate('created', true, false), autodate('updated', true, true),
+    ],
+    indexes: ['CREATE INDEX idx_annoncefete_periode ON AnnonceFete (actif, debut, fin)'],
   };
 }
 
@@ -45,6 +69,7 @@ async function creerSiAbsente(url, headers, c, appliquer, log, faits) {
 export async function migrer(url, headers, { appliquer = false, log = () => {} } = {}) {
   const faits = [];
   await creerSiAbsente(url, headers, collectionAppel(), appliquer, log, faits);
+  await creerSiAbsente(url, headers, collectionAnnonceFete(), appliquer, log, faits);
   return faits;
 }
 

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import Slogan, { Arabesque } from "@/components/Slogan";
+import { FeteDecorations, FeteTexte } from "@/components/fete/Fete";
 import { Link } from "react-router-dom";
 import { Capacitor } from "@capacitor/core";
 import { base44 } from "@/api/base44Client";
@@ -95,7 +96,10 @@ export default function Login() {
 
   return (
     <AuthPageBackground className="flex flex-col items-center justify-center p-4">
-      <div className="w-full max-w-md">
+      {/* 1.4.18 : décorations de l'annonce fête en cours, derrière le formulaire (ou devant, selon la fête). */}
+      <FeteDecorations lieu="connexion" />
+      <div className="relative z-10 w-full max-w-md">
+        <FeteTexte position="connexion" className="mb-5" />
         {/* Logo — seule zone en dégradé */}
         <div className="flex justify-center mb-6">
           <img src={LOGO_URL} alt="Chay" className="h-20 w-20 md:h-24 md:w-24 rounded-2xl" />

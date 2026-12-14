@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import Slogan, { Arabesque } from "@/components/Slogan";
+import { FeteDecorations, FeteTexte } from "@/components/fete/Fete";
 import { useLocation } from "react-router-dom";
 import { useAuth } from "@/lib/AuthContext";
 import PullToRefresh from "@/components/PullToRefresh";
@@ -43,8 +44,12 @@ export default function Home() {
     <PullToRefresh mode="window" onRefresh={loadHome}>
       <div className="relative isolate min-h-[calc(100vh-4rem)] overflow-hidden">
         {/* 1.3.35 : fond « Aube dorée » plein écran (FondSection, dans Layout) à la place des taches de couleur. */}
+        {/* 1.4.18 : décorations de l'annonce fête en cours (Administration › Annonce fête). */}
+        <FeteDecorations lieu="accueil" />
         <div className="relative z-10 mx-auto max-w-6xl px-6 md:px-8 py-4 md:py-12">
 
+          {/* 1.4.18 : texte qui défile de l'annonce fête, en haut de l'accueil. */}
+          <FeteTexte position="haut" className="mb-4" />
           {/* 1.4.18 : une chose à la fois, de haut en bas (Cascade). */}
           <CascadeAccueil>
           {/* 1. Welcome Header */}
@@ -119,6 +124,8 @@ export default function Home() {
 
           {/* 9. Liens sociaux */}
           <Cascade rang={11}><HomeSocialLinks /></Cascade>
+          {/* 1.4.18 : texte qui défile de l'annonce fête, en bas sous les réseaux. */}
+          <FeteTexte position="bas" className="mt-6" />
           </CascadeAccueil>
 
           {/* Notification ouverte : verset, annonce, réunion ou contenu visé (?verset= / ?annonce= / ?contenu=) */}

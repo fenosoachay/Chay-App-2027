@@ -24,6 +24,7 @@ import { usePushNotifications } from "@/hooks/usePushNotifications";
 import { syncWebPush, disableWebPush, onWebPushNotificationClick } from "@/lib/webPush";
 import NotificationBanner from "@/components/NotificationBanner";
 import AppelsGestionnaire from "@/components/appels/AppelsGestionnaire";
+import { FeteDecorations } from "@/components/fete/Fete";
 import MenuEglise from "@/components/MenuEglise";
 import { useOuvrirDepuisLecture } from "@/hooks/useOuvrirDepuisLecture";
 import { useCompteurVues } from "@/hooks/useCompteurVues";
@@ -155,6 +156,8 @@ export default function Layout() {
       <NotificationBanner />
       {/* 1.4.19 : appels audio / vidéo (entrants et sortants), partout dans l'app. */}
       {isAuthenticated && user && <AppelsGestionnaire user={user} />}
+      {/* 1.4.18 : annonce fête « App · Partout » : décorations par-dessus les autres écrans (l'accueil a les siennes). */}
+      {location.pathname !== "/" && <FeteDecorations lieu="partout" />}
       {/* 1.4.1 (Android 16, bord à bord) : bande opaque sous l'heure et la batterie, pour que la page qui défile
           ne passe jamais dessous (tablettes surtout, dont l'en-tête flotte). */}
       {isNativeAndroid && (

@@ -7,7 +7,7 @@ import {
   Type, Palette, Baby, Crown, Wrench, BarChart3, PanelBottom, Copyright, Heading,
   Layers, Home, Menu as MenuIcon, Sparkles, Link2, Lightbulb, HandHeart, Target, Flag, ScrollText,
   Images, Film, PanelsTopLeft, Phone,
-  Mic2,
+  Mic2, PartyPopper,
 } from "lucide-react";
 
 // Hiérarchie de la navigation admin : 3 grandes parties (Application, Site chay.fr, Équipe), chacune avec ses
@@ -26,6 +26,8 @@ export const ADMIN_NAV = [
           {
             id: "app_accueil", label: "Accueil", icon: Home,
             items: [
+              // 1.4.18 : texte qui défile et décorations d'une période (Noël…), aussi sur le site chay.fr.
+              { key: "annonce_fete", mots: "fete noel nouvel an paques decoration neige guirlande texte defilant", label: "Annonce fête", icon: PartyPopper, path: "/admin/annonce-fete" },
               { key: "Devotional", mots: "verset du jour devotion meditation", label: "Verset du jour", icon: Sun, path: "/admin/devotionals" },
               { key: "coup_de_coeur", mots: "coup de coeur mois chant musique", label: "Coup de cœur", icon: Heart, path: "/admin/coup-de-coeur" },
               { key: "Announcement", mots: "reunion annonce evenement", label: "Prochaine réunion", icon: Megaphone, path: "/admin/announcements" },
