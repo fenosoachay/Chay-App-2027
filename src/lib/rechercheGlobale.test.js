@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { chercherRubriques, filtreContient, nettoyerRecherche, routeVersetBible, SOURCES, versResultats } from "./rechercheGlobale.js";
+import { chercherRubriques, correspond, filtreContient, nettoyerRecherche, routeVersetBible, SOURCES, versResultats } from "./rechercheGlobale.js";
 
 test("texte cherché nettoyé : jamais de caractère spécial transmis au serveur", () => {
   assert.equal(nettoyerRecherche("  Jésus   Christ "), "Jésus Christ");
@@ -48,4 +48,14 @@ test("1.4.18 : recherche sans accents (motif large côté serveur, vérifié ici
   assert.ok(correspond(paroles, { title: "Ny Fitiavanao", body: "<p>Ô <b>Prière</b> sainte</p>" }, "priere"));
   assert.ok(correspond(paroles, { title: "Prière du soir" }, "PRIÈRE"));
   assert.ok(!correspond(paroles, { title: "Praire" }, "priere"));
+});
+
+test("extraits sans codes HTML : &#39; devient une apostrophe", () => {
+  const src = SOURCES.find((x) => x.entite === "Paroles");
+  const fiche = { id: "p1", title: "Reçois l'adoration", body: "<p>REÇOIS L&#39;ADORATION</p><p>Reçois de moi le parfum qui t&#39;es d&ucirc;</p>" };
+  const st = src.sousTitre(fiche);
+  assert.doesNotMatch(st, /&|<p>/);
+  assert.match(st, /dû/);
+  assert.match(st, /L'ADORATION/);
+  assert.equal(correspond(src, fiche, "t'es"), true);
 });

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { doigteGuitare, ecrireAccord, lireAccord, lireChordPro, lireTonalite, notesAccord, tonaliteDepart } from "./accords.js";
+import { doigteGuitare, ecrireAccord, ligneAccordsTexte, lignePartition, lireAccord, lireChordPro, lireTonalite, notesAccord, tonaliteDepart } from "./accords.js";
 
 test("1.4.15 accords : lecture en Do Ré Mi et en C D E", () => {
   assert.deepEqual(lireAccord("Sol7"), { pc: 7, qualite: "7", basse: null, bemol: false });
@@ -47,4 +47,27 @@ test("1.4.15 accords : accords sur la ligne du dessus et texte de l'éditeur ric
   assert.deepEqual(h[0].morceaux, [{ accord: "Do", texte: "Ta grâce me " }, { accord: "Sol", texte: "suffit" }]);
   assert.deepEqual(h[1], { type: "titre", texte: "Refrain" });
   assert.deepEqual(tonaliteDepart("", l), { pc: 0, mineur: false, bemol: false });
+});
+
+test("1.4.21 partition : accords au-dessus de la bonne lettre, crochets ou ligne d'accords", () => {
+  const [a] = lireChordPro("[Em]Lève-[D]toi");
+  const p = lignePartition(a.morceaux);
+  assert.equal(p.paroles, "Lève-toi");
+  assert.deepEqual(p.accords.map((x) => [x.col, x.nom]), [[0, "Em"], [5, "D"]]);
+  assert.equal(ligneAccordsTexte(p.accords), "Em   D");
+  const [b] = lireChordPro("Em     D\nPeuple puissant");
+  const q = lignePartition(b.morceaux);
+  assert.equal(q.paroles, "Peuple puissant");
+  assert.equal(ligneAccordsTexte(q.accords), "Em     D");
+});
+
+test("1.4.21 partition : deux accords collés restent séparés, accords seuls, notation", () => {
+  const [a] = lireChordPro("[C][Am]Seigneur");
+  const p = lignePartition(a.morceaux, (x) => (x === "Am" ? "Lam" : "Do"));
+  assert.equal(ligneAccordsTexte(p.accords), "Do Lam");
+  assert.equal(p.paroles, "   Seigneur");
+  const [b] = lireChordPro("[Em] [D]");
+  const q = lignePartition(b.morceaux);
+  assert.equal(q.accords.length, 2);
+  assert.ok(q.accords[1].col >= 3);
 });

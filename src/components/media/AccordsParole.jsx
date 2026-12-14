@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { FileText, X } from "lucide-react";
-import { NOTATIONS, doigteGuitare, ecrireAccord, lireChordPro, nomNote, notesAccord, tonaliteDepart, tonaliteEnBemols } from "@/lib/accords";
+import { NOTATIONS, doigteGuitare, ecrireAccord, lignePartition, lireChordPro, nomNote, notesAccord, tonaliteDepart, tonaliteEnBemols } from "@/lib/accords";
 
 // 1.4.15 : notes pour les musiciens. Accords au-dessus des syllabes, notation au choix, tonalité (celle qui sonne)
 // et capo au choix : l'app montre les formes à jouer. Doigté guitare / clavier en touchant un accord.
@@ -101,20 +101,26 @@ export default function AccordsParole({ texte }) {
         </div>
       )}
 
-      <div className="text-[1.05rem] leading-snug text-foreground">
+      {/* 1.4.21 : disposition « partition » : police à chasse fixe, chaque accord au-dessus de la lettre où il
+          tombe (crochets ou ligne d'accords), même écart partout, une seule petite marge entre les parties. */}
+      <div className="overflow-x-auto pb-1 font-mono text-[15px] leading-[1.4] text-foreground">
         {lignes.map((l, i) => {
-          if (l.type === "vide") return <div key={i} className="h-4" />;
-          if (l.type === "titre") return <p key={i} className="mt-3 text-sm font-extrabold uppercase tracking-wide text-primary">{l.texte}</p>;
+          if (l.type === "vide") return i === 0 || lignes[i - 1]?.type === "vide" || lignes[i - 1]?.type === "titre" ? null : <div key={i} className="h-2" aria-hidden="true" />;
+          if (l.type === "titre") return <p key={i} className="mb-1 mt-3 font-sans text-xs font-extrabold uppercase tracking-[0.15em] text-[#c47f00] dark:text-[#F5B93A]">{l.texte}</p>;
+          const { accords, paroles } = lignePartition(l.morceaux, afficher);
+          const rangee = [];
+          let col = 0;
+          accords.forEach((a, k) => {
+            if (a.col > col) rangee.push(" ".repeat(a.col - col));
+            rangee.push(
+              <button key={k} type="button" onClick={() => setChoisi(a.accord)} className="font-bold text-[#c47f00] hover:underline dark:text-[#FFD66E]" aria-label={`Accord ${a.nom} : voir le doigté`}>{a.nom}</button>,
+            );
+            col = a.col + a.nom.length;
+          });
           return (
-            <div key={i} className="flex flex-wrap items-end">
-              {l.morceaux.map((m, j) => (
-                <span key={j} className="inline-flex flex-col whitespace-pre">
-                  {m.accord ? (
-                    <button type="button" onClick={() => setChoisi(m.accord)} className="self-start pr-1.5 text-left text-sm font-extrabold text-[#c47f00] dark:text-[#FFD66E]" aria-label={`Accord ${afficher(m.accord)} : voir le doigté`}>{afficher(m.accord)}</button>
-                  ) : l.morceaux.some((x) => x.accord) ? <span className="text-sm">&nbsp;</span> : null}
-                  <span>{m.texte || " "}</span>
-                </span>
-              ))}
+            <div key={i} className="mb-1.5 whitespace-pre">
+              {accords.length > 0 && <div>{rangee}</div>}
+              {paroles && <div>{paroles}</div>}
             </div>
           );
         })}

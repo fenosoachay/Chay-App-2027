@@ -2,7 +2,11 @@
 // Règles pures (testées dans rechercheGlobale.test.js) ; la page (pages/Recherche.jsx) fait les appels.
 // Les règles d'accès du serveur s'appliquent : chaque membre ne trouve que ce qu'il a le droit de voir.
 
+import { texteDeHtml } from "./texteHtml.js";
+
 const q = (v) => encodeURIComponent(String(v));
+// 1.4.21 : HTML -> texte simple, entités décodées (&#39; -> ', &amp; -> &…), sur une ligne.
+const texteSimple = (html) => texteDeHtml(String(html || "").replace(/<[^>]*>/g, (b) => (/^<\s*br|^<\s*\//i.test(b) ? b : " ")));
 
 /** Texte cherché, nettoyé : lettres, chiffres, espaces, apostrophes et tirets ; "" si moins de 2 caractères. */
 export function nettoyerRecherche(texte) {
@@ -34,11 +38,11 @@ export function motifSansAccents(texte) {
 /** Une fiche contient-elle le texte cherché (sans accents ni majuscules, balises HTML ignorées) ? */
 export const correspond = (source, fiche, texte) => {
   const t = plier(texte).trim();
-  return source.champs.some((c) => plier(String(fiche?.[c] || "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ")).includes(t));
+  return source.champs.some((c) => plier(texteSimple(fiche?.[c])).includes(t));
 };
 
 const premiereLigne = (html, max = 90) =>
-  String(html || "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
+  texteSimple(html).replace(/\s+/g, " ").trim().slice(0, max);
 
 const youtubeImage = (r) => r.thumbnail_url || r.cover_url || (r.youtube_id ? `https://img.youtube.com/vi/${r.youtube_id}/mqdefault.jpg` : "");
 

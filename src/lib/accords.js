@@ -130,6 +130,39 @@ export function lireChordPro(source) {
   return res;
 }
 
+/**
+ * 1.4.21 — Disposition « partition » (police à chasse fixe) : une ligne de lireChordPro devient
+ * { accords: [{ col, accord, nom }], paroles }. Chaque accord est au-dessus de la lettre où il tombe ; si deux
+ * accords se toucheraient, la parole est complétée par des espaces pour qu'ils restent lisibles.
+ * `nom(accord)` : nom affiché (notation, transposition).
+ */
+export function lignePartition(morceaux, nom = (a) => a) {
+  let paroles = "";
+  let libre = 0; // première colonne libre après l'accord précédent
+  const accords = [];
+  for (const m of morceaux || []) {
+    const texte = String(m.texte ?? "").replace(/\t/g, " ");
+    if (m.accord) {
+      const etiquette = String(nom(m.accord));
+      if (paroles.length < libre) paroles += " ".repeat(libre - paroles.length);
+      accords.push({ col: paroles.length, accord: m.accord, nom: etiquette });
+      libre = paroles.length + etiquette.length + 1;
+    }
+    paroles += texte;
+  }
+  return { accords, paroles: paroles.replace(/\s+$/, "") };
+}
+
+/** Ligne d'accords (texte) à partir des colonnes : « Em   D ». */
+export function ligneAccordsTexte(accords) {
+  let l = "";
+  for (const a of accords) {
+    if (l.length < a.col) l += " ".repeat(a.col - l.length);
+    l += a.nom;
+  }
+  return l;
+}
+
 /** Tonalité de départ : celle écrite par l'admin, sinon le premier accord du chant. */
 export function tonaliteDepart(tonalite, lignes) {
   const t = lireTonalite(tonalite);
