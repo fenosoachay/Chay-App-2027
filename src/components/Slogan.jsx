@@ -1,7 +1,7 @@
 // 1.4.18 — Slogan « The Perfection Path. » (Great Vibes, écrit de gauche à droite comme une signature) et
 // arabesque « luxe vintage » (deux lignes courbées, volutes, petit losange) qui se dessine du centre vers les côtés.
 // Styles et animations : src/index.css (.chay-slogan, .chay-orn). Mouvement réduit : affichage direct.
-import React, { useEffect } from "react";
+import React, { useEffect, useId } from "react";
 import "@fontsource/great-vibes";
 
 export const SLOGAN = "The Perfection Path.";
@@ -34,9 +34,15 @@ export default function Slogan({ couleur = "#C9A24A", taille = 40, delai = 0, du
   );
 }
 
-/** Arabesque A : deux lignes courbées symétriques (volutes) et un petit losange au centre. */
-export function Arabesque({ couleur = "#fff", largeur = 260, delai = 0, cle, className = "" }) {
+/**
+ * Arabesque A : deux lignes courbées symétriques (volutes) et un petit losange au centre.
+ * @param degrade  true : aux couleurs du titre (bleu, violet, rose) au lieu de `couleur`
+ */
+export function Arabesque({ couleur = "#fff", degrade = false, largeur = 260, delai = 0, cle, className = "" }) {
   const animer = useUneFois(cle);
+  const id = `chay-orn-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  const trait = degrade ? { stroke: `url(#${id})` } : undefined;
+  const plein = degrade ? { fill: `url(#${id})` } : undefined;
   return (
     <svg
       viewBox="0 0 300 40"
@@ -45,10 +51,19 @@ export function Arabesque({ couleur = "#fff", largeur = 260, delai = 0, cle, cla
       className={`chay-orn ${animer ? "chay-orn-anim" : ""} ${className}`}
       style={{ color: couleur, "--chay-orn-delai": `${delai}s` }}
     >
-      <path d="M150 22 C130 22 118 12 100 14 C84 16 80 28 66 27 C56 26 54 18 60 15 C66 12 70 20 64 22" />
-      <path d="M150 22 C170 22 182 12 200 14 C216 16 220 28 234 27 C244 26 246 18 240 15 C234 12 230 20 236 22" />
-      <path d="M112 26 C126 31 138 28 150 22 C162 28 174 31 188 26" />
-      <path className="chay-orn-pt" d="M150 17 L153 22 L150 27 L147 22 Z" />
+      {degrade && (
+        <defs>
+          <linearGradient id={id} x1="0" x2="1" y1="0" y2="0">
+            <stop offset="0" stopColor="#4A6CFE" />
+            <stop offset="0.5" stopColor="#8A56E2" />
+            <stop offset="1" stopColor="#FF57B2" />
+          </linearGradient>
+        </defs>
+      )}
+      <path style={trait} d="M150 22 C130 22 118 12 100 14 C84 16 80 28 66 27 C56 26 54 18 60 15 C66 12 70 20 64 22" />
+      <path style={trait} d="M150 22 C170 22 182 12 200 14 C216 16 220 28 234 27 C244 26 246 18 240 15 C234 12 230 20 236 22" />
+      <path style={trait} d="M112 26 C126 31 138 28 150 22 C162 28 174 31 188 26" />
+      <path style={plein} className="chay-orn-pt" d="M150 17 L153 22 L150 27 L147 22 Z" />
     </svg>
   );
 }
