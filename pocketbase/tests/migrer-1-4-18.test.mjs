@@ -40,7 +40,7 @@ test('collections créées, contenus des admins convertis, Écritures et contenu
   };
   try {
     const faits = await migrer('http://x', {}, { appliquer: true });
-    assert.deepEqual(faits, ['CompteSupprime', 'Chant', 'Announcement.programme', 'QuizQuestion (listes)', 'QuizQuestion (1)']);
+    assert.deepEqual(faits, ['CompteSupprime', 'Chant', 'Announcement.programme', 'Announcement.audience', 'Announcement (règles)', 'QuizQuestion (listes)', 'QuizQuestion (1)']);
     assert.ok(cols.Chant.fields.some((f) => f.name === 'reunion_id'));
     assert.equal(cols.Chant.listRule, 'R');
     const q1 = patchs.find(([c]) => c.endsWith('/records/q1'))[1];
@@ -68,6 +68,8 @@ test('déjà appliquée (première version) : champs programme et reunion_id ajo
     return { ok: true, json: async () => cols[nom] };
   };
   try {
-    assert.deepEqual(await migrer('http://x', {}, { appliquer: true }), ['Announcement.programme', 'Chant.reunion_id']);
+    assert.deepEqual(await migrer('http://x', {}, { appliquer: true }), ['Announcement.programme', 'Announcement.audience', 'Chant.reunion_id', 'Announcement (règles)']);
+    assert.match(cols.Announcement.listRule, /archived = false/);
+    assert.match(cols.Announcement.viewRule, /audience = "membre" && @request.auth.niveau = "membre"/);
   } finally { globalThis.fetch = vieux; }
 });

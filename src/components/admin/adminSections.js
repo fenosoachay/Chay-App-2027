@@ -274,6 +274,9 @@ export const SECTIONS = [
       { name: "date", label: "Date", type: "date", required: true },
       { name: "event_date", label: "Date de la réunion", type: "date" },
       { name: "event_time", label: "Heure de la réunion (réunion)", type: "time", help: "Obligatoire pour une réunion (type Événement) : affichée, puis archivage automatique." },
+      // 1.4.18 : « C'est pour » et programme (chants « Au programme » sur l'accueil).
+      { name: "audience", label: "C'est pour", type: "select", options: AUDIENCES },
+      { name: "programme", label: "Avec programme (chants « Au programme »)", type: "boolean" },
       {
         name: "type",
         label: "Type",

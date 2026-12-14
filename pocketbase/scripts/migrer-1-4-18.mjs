@@ -4,6 +4,7 @@
 //   Chant (collection)           Accueil › Réunion › « Au programme » : chants d'une réunion, dans l'ordre, liés aux
 //                                Paroles (mêmes règles de lecture que Paroles ; écriture : admins).
 //   Announcement.programme       réunion « avec programme » (oui/non) ; Chant.reunion_id : la réunion du chant.
+//   Announcement.audience        « C'est pour » (Utilisateur / Membre / VIP) : règles de lecture mises à jour.
 //   Vocabulaire de l'Alliance    catégories de quiz renommées, et textes des contenus écrits par les admins
 //                                (collections dont la création est réservée aux admins), hors Écritures
 //                                (collections Bible, versets) : expressions converties par src/lib/alliance.js.
@@ -70,7 +71,10 @@ async function creerSiAbsente(url, headers, c, appliquer, log, faits) {
 }
 
 export const CHAMPS = {
-  Announcement: [{ name: 'programme', type: 'bool', required: false, hidden: false, system: false }],
+  Announcement: [
+    { name: 'programme', type: 'bool', required: false, hidden: false, system: false },
+    { name: 'audience', type: 'select', values: ['tous', 'membre', 'vip'], maxSelect: 1, required: false, presentable: false, hidden: false, system: false },
+  ],
   Chant: [texte('reunion_id', 64)],
 };
 
@@ -89,6 +93,23 @@ async function ajouterChamps(url, headers, appliquer, log, faits) {
     }
     for (const c of manquants) faits.push(`${nom}.${c.name}`);
   }
+}
+
+// Lecture des annonces : comptes connectés, archivées réservées aux admins (avant), et maintenant « C'est pour ».
+export const REGLE_AUDIENCE = '(audience = "" || audience = "tous" || @request.auth.role = "admin" || @request.auth.niveau = "vip" || (audience = "membre" && @request.auth.niveau = "membre"))';
+export const LECTURE_ANNONCES = `@request.auth.id != "" && (archived = false || @request.auth.role = "admin") && ${REGLE_AUDIENCE}`;
+
+async function reglesAnnonces(url, headers, appliquer, log, faits) {
+  const r = await fetch(`${url}/api/collections/Announcement`, { headers });
+  if (!r.ok) return;
+  const col = await r.json();
+  if (col.listRule === LECTURE_ANNONCES && col.viewRule === LECTURE_ANNONCES) { log('  = Announcement : règles déjà à jour'); return; }
+  log('  - Announcement : lecture selon « C\'est pour » (Utilisateur / Membre / VIP)');
+  if (appliquer) {
+    const p = await fetch(`${url}/api/collections/Announcement`, { method: 'PATCH', headers, body: JSON.stringify({ listRule: LECTURE_ANNONCES, viewRule: LECTURE_ANNONCES }) });
+    if (!p.ok) throw new Error(`Announcement : règles refusées (HTTP ${p.status}) ${(await p.text()).slice(0, 300)}`);
+  }
+  faits.push('Announcement (règles)');
 }
 
 async function alliance(url, headers, appliquer, log, faits) {
@@ -142,6 +163,7 @@ export async function migrer(url, headers, { appliquer = false, log = () => {} }
   const paroles = await lire(url, headers, '/api/collections/Paroles');
   await creerSiAbsente(url, headers, collectionChant(paroles), appliquer, log, faits);
   await ajouterChamps(url, headers, appliquer, log, faits);
+  await reglesAnnonces(url, headers, appliquer, log, faits);
   await alliance(url, headers, appliquer, log, faits);
   return faits;
 }

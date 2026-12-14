@@ -28,6 +28,7 @@ import useStagedPublish from "@/hooks/useStagedPublish";
 import { confirmFr } from "@/lib/confirmFr";
 import { meetingDateOf, upcomingEvents, HEURE_RE, heureReunion, formatHeure } from "@/lib/upcomingEvents";
 import ChantsSection from "./ChantsSection";
+import { AUDIENCES } from "@/lib/audience";
 
 // Les réunions sont espacées : 500 annonces de type « event » couvrent
 // plusieurs années d'historique.
@@ -55,6 +56,7 @@ export default function ProchaineReunionSection({ refreshKey = 0, adminOnly = fa
     event_date: "", // date de la réunion affichée sur la carte
     event_time: "", // heure de la réunion (obligatoire à la création), affichée et utilisée pour l'archivage
     programme: false, // 1.4.18 : « Au programme » (liste des chants) avec cette réunion
+    audience: "tous", // 1.4.18 : « C'est pour » : Utilisateur / Membre / VIP
     __legacy: false, // annonce d'avant les deux dates : comportement inchangé
   });
   const reunion = reunions[0] || null;
@@ -68,7 +70,7 @@ export default function ProchaineReunionSection({ refreshKey = 0, adminOnly = fa
     // Nouvelle réunion publiée pour aujourd'hui (ou avant) : notification qui ouvre l'annonce de réunion.
     onCreated: (created, payload) => {
       if (created?.id && annonceVisibleMaintenant(payload.date)) {
-        notifyAdminUpload({ kind: "reunion", title: payload.title, contentId: created.id, heure: formatHeure(payload.event_time || "") });
+        notifyAdminUpload({ kind: "reunion", title: payload.title, contentId: created.id, heure: formatHeure(payload.event_time || ""), audience: payload.audience || "tous" });
       }
     },
     build: (p) => {
@@ -81,6 +83,7 @@ export default function ProchaineReunionSection({ refreshKey = 0, adminOnly = fa
       };
       if (HEURE_RE.test(p.event_time || "")) payload.event_time = p.event_time;
       payload.programme = Boolean(p.programme);
+      payload.audience = ["tous", "membre", "vip"].includes(p.audience) ? p.audience : "tous";
       if (p.event_date) {
         payload.event_date = p.event_date;
       } else if (!p.__legacy) {
@@ -148,6 +151,7 @@ export default function ProchaineReunionSection({ refreshKey = 0, adminOnly = fa
       event_date: base?.event_date || "",
       event_time: base?.event_time || "",
       programme: Boolean(base?.programme),
+      audience: base?.audience || "tous",
       __legacy: Boolean(base?.id) && !base?.event_date,
     });
     setEditing(true);
@@ -164,6 +168,7 @@ export default function ProchaineReunionSection({ refreshKey = 0, adminOnly = fa
       event_date: entry?.event_date || "",
       event_time: entry?.event_time || "",
       programme: Boolean(entry?.programme),
+      audience: entry?.audience || "tous",
       __legacy: Boolean(entry?.id) && !entry?.event_date,
       __pendingKey: entry?.__pendingKey,
     });
@@ -216,6 +221,7 @@ export default function ProchaineReunionSection({ refreshKey = 0, adminOnly = fa
       event_date: "",
       event_time: "",
       programme: false,
+      audience: "tous",
       __legacy: false,
     });
   };
@@ -453,6 +459,20 @@ export default function ProchaineReunionSection({ refreshKey = 0, adminOnly = fa
               <p className="text-xs text-muted-foreground">
                 Affichée sur l'annonce ; une fois l'heure passée, la réunion est archivée automatiquement.
               </p>
+            </div>
+            {/* 1.4.18 : « C'est pour » : qui voit la réunion (et reçoit sa notification). */}
+            <div className="space-y-1.5">
+              <Label>C'est pour</Label>
+              <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="C'est pour">
+                {AUDIENCES.map((a) => (
+                  <button key={a.value} type="button" role="radio" aria-checked={draft.audience === a.value}
+                    onClick={() => setDraft((d) => ({ ...d, audience: a.value }))}
+                    className={`rounded-xl border px-3 py-2 text-sm font-semibold transition ${draft.audience === a.value ? "border-primary bg-primary/10 text-primary" : "border-border"}`}>
+                    {a.label}
+                  </button>
+                ))}
+              </div>
+              <p className="text-xs text-muted-foreground">Utilisateur : tout le monde ; Membre : membres et VIP ; VIP : les VIP seulement.</p>
             </div>
             {/* 1.4.18 : avec ou sans programme (liste des chants « Au programme » sous la réunion). */}
             <div className="space-y-1.5">
