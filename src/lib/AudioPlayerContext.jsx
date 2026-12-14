@@ -14,7 +14,7 @@ import {
   reorderAndroidExoPlayerQueue,
   setAndroidFondu,
 } from "@/lib/androidExoPlayer";
-import { DUREE_FONDU_S, doitFondre, useNonStop } from "@/lib/nonStop";
+import { CHEVAUCHEMENT_S, DUREE_FONDU_S, doitFondre, useNonStop } from "@/lib/nonStop";
 import { cleFile, reordonnerFile } from "@/lib/fileLecture";
 import { EVENEMENT_ARRET } from "@/lib/arretLectures";
 
@@ -84,12 +84,12 @@ export function AudioPlayerProvider({ children }) {
   const [shuffle, setShuffle] = useState(false);
   const [loop, setLoop] = useState("off"); // "off" | "all" | "one"
   const mediaControlIdRef = useRef(null);
-  // Lecture non-stop (Votre Playlist) : 1.4.20 — le titre baisse jusqu'au silence pendant ses 3 dernières secondes,
-  // puis le suivant démarre en silence et monte en 3 s ; retour au début après le dernier titre.
+  // Lecture non-stop (Votre Playlist) : 1.4.21 — le titre baisse jusqu'au silence pendant ses 5 dernières secondes ;
+  // 3 s avant la fin, le suivant démarre directement à plein volume (les deux se superposent) ; retour au début
+  // après le dernier titre.
   const [nonStop] = useNonStop();
   const fonduFavoris = nonStop && currentTrack?.origine === "favoris";
-  const fonduRef = useRef(null); // navigateur : { timer, phase: "sortie" | "montee" }
-  const monteeRef = useRef(false); // le prochain titre chargé doit démarrer en silence puis monter
+  const fonduRef = useRef(null); // navigateur : { timer, phase: "sortie" | "relais", a2 (titre suivant), index }
 
   const stateRef = useRef({});
   stateRef.current = { queue, order, orderIndex, loop, shuffle, currentTrack, currentTime, fonduFavoris };
@@ -218,19 +218,16 @@ export function AudioPlayerProvider({ children }) {
       });
       return;
     }
-    // Votre Playlist : le titre suivant démarre en silence et monte en 3 s.
-    const monte = monteeRef.current;
-    monteeRef.current = false;
-    audio.volume = monte ? 0 : 1;
-    if (monte) {
+    audio.volume = 1;
+    // Relais (Votre Playlist) : le titre suivant, déjà en cours dans le second lecteur, s'arrête dès que le lecteur
+    // principal le reprend à la même position.
+    const relais = fonduRef.current?.phase === "relais" ? fonduRef.current : null;
+    if (relais) {
       audio.addEventListener("playing", () => {
-        const debut = Date.now();
-        const timer = setInterval(() => {
-          const r = Math.min(1, (Date.now() - debut) / (DUREE_FONDU_S * 1000));
-          audio.volume = r * r;
-          if (r >= 1) { clearInterval(timer); if (fonduRef.current?.timer === timer) fonduRef.current = null; }
-        }, 50);
-        fonduRef.current = { timer, phase: "montee" };
+        setTimeout(() => {
+          try { relais.a2.pause(); relais.a2.removeAttribute("src"); } catch { /* ignore */ }
+          if (fonduRef.current === relais) fonduRef.current = null;
+        }, 120);
       }, { once: true });
     }
     audio.src = currentTrack.audio_url;
@@ -294,15 +291,16 @@ export function AudioPlayerProvider({ children }) {
 
   /** Navigateur : arrête un fondu en cours (pause, autre titre, avance…) ; le titre revient à plein volume. */
   const annulerFondu = useCallback(() => {
-    monteeRef.current = false;
     const f = fonduRef.current;
     if (!f) return;
     clearInterval(f.timer);
+    try { f.a2?.pause(); f.a2?.removeAttribute("src"); } catch { /* ignore */ }
     fonduRef.current = null;
     if (audioRef.current) audioRef.current.volume = 1;
   }, []);
 
-  // Navigateur : 3 dernières secondes d'un titre de Votre Playlist (non-stop) -> son volume baisse jusqu'au silence.
+  // Navigateur : 5 dernières secondes d'un titre de Votre Playlist (non-stop) -> son volume baisse jusqu'au silence ;
+  // 3 s avant la fin, le titre suivant démarre à plein volume dans un second lecteur.
   useEffect(() => {
     if (isNativeAndroidPlayer) return;
     const s = stateRef.current;
@@ -310,12 +308,24 @@ export function AudioPlayerProvider({ children }) {
     if (!doitFondre({ actif: nonStop, origine: currentTrack?.origine, temps: currentTime, duree: duration, fonduEnCours: Boolean(fonduRef.current) })) return;
     const audio = audioRef.current;
     if (!audio) return;
-    const timer = setInterval(() => {
+    const index = s.orderIndex + 1 < s.order.length ? s.orderIndex + 1 : 0;
+    const track = s.queue[s.order[index]];
+    const f = { timer: null, phase: "sortie", a2: null, index };
+    f.timer = setInterval(() => {
       const d = audio.duration || duration;
-      const r = Math.max(0, Math.min(1, (d - audio.currentTime) / DUREE_FONDU_S));
+      const reste = d - audio.currentTime;
+      const r = Math.max(0, Math.min(1, reste / DUREE_FONDU_S));
       audio.volume = r * r;
+      if (!f.a2 && reste <= CHEVAUCHEMENT_S && track?.audio_url) {
+        const a2 = new globalThis.Audio(track.audio_url);
+        a2.preload = "auto";
+        a2.volume = 1;
+        a2.dataset.chayAnchor = "1";
+        a2.play().catch(() => {});
+        f.a2 = a2;
+      }
     }, 50);
-    fonduRef.current = { timer, phase: "sortie" };
+    fonduRef.current = f;
   }, [currentTime]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // APK : le fondu est fait par le lecteur Android (ChayMediaSessionService) ; la file recommence au début.
@@ -558,12 +568,18 @@ export function AudioPlayerProvider({ children }) {
 
   const handleEnded = () => {
     const { loop, order, orderIndex, queue: file, fonduFavoris: nonStopActif } = stateRef.current;
-    // Fin d'un titre qui baissait (Votre Playlist, navigateur) : le suivant démarrera en silence puis montera.
-    const enchaine = !isNativeAndroidPlayer && fonduRef.current?.phase === "sortie";
-    if (enchaine) {
-      clearInterval(fonduRef.current.timer);
+    // Fin d'un titre qui baissait (Votre Playlist, navigateur) : le titre suivant, déjà en cours dans le second
+    // lecteur, est repris par le lecteur principal à sa position.
+    const f = !isNativeAndroidPlayer && fonduRef.current?.phase === "sortie" ? fonduRef.current : null;
+    if (f) {
+      clearInterval(f.timer);
+      if (f.a2) {
+        f.phase = "relais";
+        setOrderIndex(f.index);
+        setCurrentTrack({ ...file[order[f.index]], initialTime: (f.a2.currentTime || 0) + 0.25 });
+        return;
+      }
       fonduRef.current = null;
-      if (audioRef.current) audioRef.current.volume = 1; // le titre est fini : aucun son ; le suivant repartira de 0
     }
     if (typeof stateRef.current.currentTrack?.onEnded === "function") {
       stateRef.current.currentTrack.onEnded();
@@ -585,13 +601,11 @@ export function AudioPlayerProvider({ children }) {
     }
     if (orderIndex + 1 < order.length) {
       playAt(orderIndex + 1);
-      if (enchaine) monteeRef.current = true;
       return;
     }
     // loop "all" (ou lecture non-stop) : retour au début de la file
     if ((loop === "all" || nonStopActif) && order.length > 0) {
       playAt(0);
-      if (enchaine) monteeRef.current = true;
       return;
     }
     // no loop, end of list → stop cleanly, no auto-restart

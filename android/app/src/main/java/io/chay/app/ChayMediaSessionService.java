@@ -21,20 +21,22 @@ public class ChayMediaSessionService extends MediaSessionService {
     private static String routeCourante;
     private static ChayMediaSessionService instance;
 
-    // Lecture non-stop (« Votre Playlist ») — 1.4.20 : pendant les 3 dernières secondes d'un titre, son volume baisse
-    // jusqu'au silence ; le titre suivant démarre en silence et monte en 3 s. Un seul lecteur (plus de superposition).
-    static final long FONDU_MS = 3000;
+    // Lecture non-stop (« Votre Playlist ») — 1.4.21 : pendant les 5 dernières secondes d'un titre, son volume baisse
+    // jusqu'au silence ; 3 secondes avant la fin, le titre suivant démarre directement à plein volume dans un second
+    // lecteur (les deux se superposent 3 s). À la fin, le second lecteur devient celui de la session (notification,
+    // boutons) et le premier est libéré. Pause, autre titre ou retour en arrière : tout s'annule, volume normal.
+    static final long SORTIE_MS = 5000;
+    static final long CHEVAUCHEMENT_MS = 3000;
     private static boolean fonduActif = false;
     private final Handler surveillant = new Handler(Looper.getMainLooper());
     private int indexSortie = -1;       // titre dont le volume baisse
-    private int indexAttendu = -1;      // titre qui doit suivre
-    private int indexMontee = -1;       // titre dont le volume monte
-    private long debutMontee = 0;
+    private int indexSuivant = -1;      // titre qui doit suivre
+    private ExoPlayer suivant;          // lecteur du titre suivant pendant le chevauchement
     private final Runnable verifier = new Runnable() {
         @Override
         public void run() {
             verifierFondu();
-            surveillant.postDelayed(this, (indexSortie >= 0 || indexMontee >= 0) ? 50 : 250);
+            surveillant.postDelayed(this, indexSortie >= 0 ? 50 : 250);
         }
     };
 
@@ -53,40 +55,23 @@ public class ChayMediaSessionService extends MediaSessionService {
 
     private static float courbe(float r) {
         float v = Math.max(0f, Math.min(1f, r));
-        return v * v; // plus doux à l'oreille qu'une baisse linéaire
+        return v * v; // baisse plus douce à l'oreille qu'une baisse linéaire
     }
 
     private void verifierFondu() {
         if (player == null) return;
         int index = player.getCurrentMediaItemIndex();
-        // Début du titre suivant : il monte de 0 à plein volume en 3 s.
-        if (indexMontee >= 0) {
-            if (index != indexMontee) { annulerFondu(); return; }
-            if (!player.isPlaying()) return; // chargement ou pause : la montée reprendra
-            if (debutMontee == 0) debutMontee = SystemClock.elapsedRealtime();
-            float r = (SystemClock.elapsedRealtime() - debutMontee) / (float) FONDU_MS;
-            player.setVolume(courbe(r));
-            if (r >= 1f) { indexMontee = -1; debutMontee = 0; }
-            return;
-        }
-        // Fin du titre en cours : il baisse jusqu'au silence.
         if (indexSortie >= 0) {
-            if (index != indexSortie) {
-                if (index == indexAttendu) { // enchaînement normal : le suivant part en silence
-                    indexSortie = -1;
-                    indexAttendu = -1;
-                    indexMontee = index;
-                    debutMontee = 0;
-                    player.setVolume(0f);
-                } else {
-                    annulerFondu(); // l'auditeur a choisi un autre titre
-                }
+            boolean fini = player.getPlaybackState() == Player.STATE_ENDED || (index != indexSortie && index == indexSuivant);
+            if (fini) {
+                if (suivant != null) terminerFondu(); else annulerFondu(); // sans second lecteur : enchaînement normal
                 return;
             }
-            if (!fonduActif) { annulerFondu(); return; }
+            if (index != indexSortie || !player.isPlaying() || !fonduActif) { annulerFondu(); return; }
             long reste = player.getDuration() - player.getCurrentPosition();
-            if (reste > FONDU_MS + 300) { annulerFondu(); return; } // retour en arrière
-            player.setVolume(courbe(Math.max(0, reste) / (float) FONDU_MS));
+            if (reste > SORTIE_MS + 300) { annulerFondu(); return; } // retour en arrière
+            player.setVolume(courbe(Math.max(0, reste) / (float) SORTIE_MS));
+            if (suivant == null && reste <= CHEVAUCHEMENT_MS) demarrerSuivant();
             return;
         }
         if (!fonduActif || !player.isPlaying() || player.getMediaItemCount() < 2) return;
@@ -94,21 +79,56 @@ public class ChayMediaSessionService extends MediaSessionService {
         if (actuel != null && actuel.mediaMetadata.extras != null
             && "video".equals(actuel.mediaMetadata.extras.getString("mediaType", "audio"))) return;
         long duree = player.getDuration();
-        if (duree == C.TIME_UNSET || duree < FONDU_MS * 2) return;
+        if (duree == C.TIME_UNSET || duree < SORTIE_MS * 2) return;
         long reste = duree - player.getCurrentPosition();
-        if (reste > FONDU_MS || reste < 300) return;
+        if (reste > SORTIE_MS || reste < 300) return;
         int prochain = player.getNextMediaItemIndex();
         if (prochain == C.INDEX_UNSET || prochain == index) return;
         indexSortie = index;
-        indexAttendu = prochain;
+        indexSuivant = prochain;
+    }
+
+    /** 3 s avant la fin : le titre suivant démarre à plein volume dans un second lecteur. */
+    private void demarrerSuivant() {
+        List<MediaItem> titres = new ArrayList<>();
+        for (int i = 0; i < player.getMediaItemCount(); i++) titres.add(player.getMediaItemAt(i));
+        suivant = new ExoPlayer.Builder(this)
+            .setSeekBackIncrementMs(10_000)
+            .setSeekForwardIncrementMs(10_000)
+            .build();
+        // Pas de gestion du focus audio pour ce second lecteur : il ne doit pas mettre le premier en pause.
+        suivant.setAudioAttributes(attributs(), false);
+        suivant.setMediaItems(titres, indexSuivant, 0);
+        suivant.setRepeatMode(player.getRepeatMode());
+        suivant.setVolume(1f);
+        suivant.prepare();
+        suivant.play();
+    }
+
+    /** Le lecteur du titre suivant devient celui de la session ; l'ancien est libéré. */
+    private void terminerFondu() {
+        ExoPlayer ancien = player;
+        player = suivant;
+        suivant = null;
+        player.setVolume(1f);
+        player.setAudioAttributes(attributs(), true);
+        player.setHandleAudioBecomingNoisy(true);
+        if (mediaSession != null) mediaSession.setPlayer(player);
+        ancien.stop();
+        ancien.release();
+        indexSortie = -1;
+        indexSuivant = -1;
     }
 
     private void annulerFondu() {
+        if (suivant != null) {
+            suivant.stop();
+            suivant.release();
+            suivant = null;
+        }
         if (player != null) player.setVolume(1f);
         indexSortie = -1;
-        indexAttendu = -1;
-        indexMontee = -1;
-        debutMontee = 0;
+        indexSuivant = -1;
     }
 
     /** Nouvelle route du titre lancé (AndroidExoPlayerPlugin.playMedia), appliquée à la session. */

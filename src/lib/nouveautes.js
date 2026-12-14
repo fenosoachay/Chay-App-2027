@@ -21,6 +21,13 @@ const n = (cat, titre, texte = "") => ({ cat, titre, texte });
 /** Historique, la version la plus récente en premier. */
 export const NOUVEAUTES = [
   {
+    version: "1.4.21",
+    date: "déc. 2026",
+    items: [
+      n("multimedia", "Votre Playlist", "Fin de chant : le son baisse pendant 5 secondes, et le chant suivant démarre déjà 3 secondes avant la fin, à plein volume."),
+    ],
+  },
+  {
     version: "1.4.20",
     date: "déc. 2026",
     items: [
