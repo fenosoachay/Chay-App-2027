@@ -7,7 +7,7 @@ export const SPLASH_COLORS = ["#4A6CFE", "#8A56E2", "#FF57B2"];
 export const SPLASH_DURATION_MS = 5000;
 export const SPLASH_EXIT_S = 0.6;
 
-// 1.4.18 : EGC, trait, citation, puis l'arabesque et le slogan « The Perfection Path. » écrit comme une signature.
+// 1.4.18 : EGC, trait, citation, puis l'arabesque et le slogan « The Path of Perfection. » écrit comme une signature.
 // Apparitions successives (secondes) : la dernière se termine à 4,5 s, l'écran reste 0,5 s, puis fondu.
 export const SPLASH_STEPS = {
   sigle: { delay: 0.2, duration: 0.9 },

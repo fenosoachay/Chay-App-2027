@@ -1,10 +1,10 @@
-// 1.4.18 — Slogan « The Perfection Path. » (Great Vibes, écrit de gauche à droite comme une signature) et
+// 1.4.18 — Slogan « The Path of Perfection. » (Great Vibes, écrit de gauche à droite comme une signature) et
 // arabesque « luxe vintage » (deux lignes courbées, volutes, petit losange) qui se dessine du centre vers les côtés.
 // Styles et animations : src/index.css (.chay-slogan, .chay-orn). Mouvement réduit : affichage direct.
 import React, { useEffect, useId } from "react";
 import "@fontsource/great-vibes";
 
-export const SLOGAN = "The Perfection Path.";
+export const SLOGAN = "The Path of Perfection.";
 
 // Animations déjà jouées depuis l'ouverture de l'app (accueil : une seule fois, pas à chaque retour).
 const joues = new Set();
