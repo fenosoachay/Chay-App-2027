@@ -44,7 +44,7 @@ export function sonnerieEntrante() {
   const notes = () => { for (let i = 0; i < 2; i++) { note(880, i * 0.5, 0.2); note(660, i * 0.5 + 0.22, 0.2); } };
   vibrer();
   minuteur = setInterval(vibrer, 2500);
-  if (!lecteur) { lecteur = new Audio("/sons/chay-sonnerie.mp3"); lecteur.loop = true; }
+  if (!lecteur) { lecteur = new window.Audio("/sons/chay-sonnerie.mp3"); lecteur.loop = true; }
   lecteur.play().catch(() => {
     // Lecture refusée (navigateur sans geste récent) : deux notes en boucle.
     if (!minuteur) return;
