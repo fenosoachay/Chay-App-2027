@@ -33,11 +33,13 @@ export default function TexteConditions() {
       <p>
         Comptes inactifs : à partir du 11 janvier 2027, un compte dont
         l'application n'a pas été ouverte pendant 30 jours est supprimé
-        automatiquement, avec ses données, sans avertissement préalable ;
-        un e-mail prévient le membre une fois le compte supprimé. Il
-        suffit d'ouvrir l'application au moins une fois tous les 30 jours
-        pour garder son compte. Les comptes des
-        responsables (administrateurs) ne sont pas concernés.
+        automatiquement, avec ses données. Un e-mail d'alerte prévient le
+        membre une semaine avant la suppression, puis un autre une fois le
+        compte supprimé. Il suffit d'ouvrir l'application au moins une fois
+        tous les 30 jours pour garder son compte. Après une suppression, il
+        est possible de créer un nouveau compte ; à la 3e suppression pour
+        inactivité, l'adresse e-mail ne peut plus créer de compte. Les comptes
+        des responsables (administrateurs) ne sont pas concernés.
       </p>
     </div>
   );

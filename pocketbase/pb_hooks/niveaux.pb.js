@@ -102,6 +102,12 @@ routerAdd('POST', '/api/fn/ficheMembre', (e) => {
           fuseau: reglages.tz || '',
         },
         activite, appareils, enfants, jeux,
+        // 1.4.20 : jours restants avant la suppression automatique pour inactivité.
+        inactivite: sur(() => {
+          const ina = require(`${__hooks}/lib/inactivite.js`);
+          const etat = ina.etat({ role: s('role'), created: s('created'), derniere_activite: s('derniere_activite'), alerte_inactivite: s('alerte_inactivite') }, Date.now());
+          return Object.assign(etat, { suppressions_adresse: ina.suppressionsAdresse($app, u.email()), max_suppressions: ina.MAX_SUPPRESSIONS_ADRESSE });
+        }),
       },
     };
   });

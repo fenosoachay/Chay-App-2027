@@ -162,11 +162,11 @@ export default function AdminAnnonceEmail() {
         <p className="flex items-center gap-2 font-bold"><UserX className="h-4 w-4" /> Comptes inactifs (automatique)</p>
         <p className="mt-1 text-foreground/75">
           À partir du <strong>{new Date(etat.inactivite.debut).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}</strong>, un compte dont
-          l'application n'a pas été ouverte depuis <strong>{etat.inactivite.jours} jours</strong> est supprimé automatiquement, sans avertissement ; un e-mail
-          prévient le membre juste après. Les administrateurs ne sont jamais concernés. Au plus 50 suppressions par jour.
+          l'application n'a pas été ouverte depuis <strong>{etat.inactivite.jours} jours</strong> est supprimé automatiquement. Un e-mail d'alerte part
+          une semaine avant, un autre juste après ; à la 3e suppression, l'adresse ne peut plus s'inscrire. Les administrateurs ne sont jamais concernés. Au plus 50 suppressions par jour.
         </p>
         <p className="mt-2 text-xs text-foreground/60">
-          Simulation {b.avant_debut ? "" : "au premier jour"} (rien n'est supprimé) : {b.actifs ?? 0} actif{b.actifs > 1 ? "s" : ""}, {b.a_supprimer ?? 0} à supprimer.
+          Simulation {b.avant_debut ? "" : "au premier jour"} (rien n'est supprimé) : {b.actifs ?? 0} actif{b.actifs > 1 ? "s" : ""}, {b.alertes ?? 0} alerte{b.alertes > 1 ? "s" : ""} à envoyer, {b.a_supprimer ?? 0} à supprimer.
         </p>
       </section>
     </div>

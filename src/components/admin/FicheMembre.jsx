@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Activity, BookHeart, Baby, Gamepad2, Loader2, Mail, Smartphone, UserRound } from "lucide-react";
+import { Activity, BookHeart, Baby, Gamepad2, Hourglass, Loader2, Mail, Smartphone, UserRound } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
@@ -31,6 +31,40 @@ function Ligne({ libelle, valeur }) {
       <dt className="text-foreground/55">{libelle}</dt>
       <dd className="min-w-0 break-words font-semibold">{valeur}</dd>
     </>
+  );
+}
+
+/** 1.4.20 : jours restants avant la suppression automatique pour inactivité (pb_hooks/lib/inactivite.js). */
+function Inactivite({ i }) {
+  if (!i) return null;
+  if (i.exempte) {
+    return (
+      <div className="flex items-center gap-3 rounded-2xl border border-border bg-card/60 p-4 text-sm">
+        <Hourglass className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+        <p>Compte administrateur : jamais supprimé automatiquement.</p>
+      </div>
+    );
+  }
+  const j = Number(i.jours_restants) || 0;
+  const ton = j <= 7 ? "border-red-500/40 bg-red-500/10 text-red-600" : j <= 14 ? "border-amber-500/40 bg-amber-500/10 text-amber-600" : "border-emerald-500/40 bg-emerald-500/10 text-emerald-600";
+  return (
+    <div className={`rounded-2xl border p-4 ${ton}`}>
+      <div className="flex items-center gap-3">
+        <Hourglass className="h-6 w-6 shrink-0" aria-hidden="true" />
+        <div className="min-w-0">
+          <p className="text-lg font-extrabold leading-tight">
+            {j <= 0 ? "Suppression au prochain passage" : `Suppression dans ${j} jour${j > 1 ? "s" : ""}`}
+          </p>
+          <p className="text-sm text-foreground/75">
+            Si l'app n'est pas ouverte d'ici le {i.date_suppression}.{i.alerte_envoyee ? ` Alerte envoyée le ${i.alerte_envoyee}.` : ""}
+          </p>
+        </div>
+      </div>
+      <p className="mt-2 text-xs text-foreground/70">
+        Suppressions passées de cette adresse : {i.suppressions_adresse || 0} / {i.max_suppressions || 3}
+        {(i.suppressions_adresse || 0) >= (i.max_suppressions || 3) - 1 ? " — à la prochaine, l'adresse sera bloquée." : ""}
+      </p>
+    </div>
   );
 }
 
@@ -72,6 +106,7 @@ export default function FicheMembre({ membreId, onFermer }) {
         {!fiche && !erreur && <Loader2 className="mx-auto my-8 h-7 w-7 animate-spin text-primary" />}
         {fiche && (
           <div className="space-y-3">
+            <Inactivite i={fiche.inactivite} />
             <Bloc icone={BookHeart} titre="Parcours spirituel">
               <Ligne libelle="Église" valeur={p.eglise} />
               <Ligne libelle="Connaît Chay depuis" valeur={p.connait_chay_depuis} />

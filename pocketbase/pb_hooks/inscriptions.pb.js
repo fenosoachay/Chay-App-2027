@@ -34,8 +34,17 @@ const estAdminDemande = (e) => {
 };
 
 // Inscription publique : toujours en attente (même si la demande envoie autre chose).
+// Adresse supprimée 3 fois pour inactivité (lib/inactivite.js) : inscription refusée.
 onRecordCreateRequest((e) => {
-  if (!estAdminDemande(e)) e.record.set('approbation', 'en_attente');
+  if (!estAdminDemande(e)) {
+    const ina = require(`${__hooks}/lib/inactivite.js`);
+    let bloquee = false;
+    try { bloquee = ina.suppressionsAdresse($app, e.record.email()) >= ina.MAX_SUPPRESSIONS_ADRESSE; } catch (_) { bloquee = false; }
+    if (bloquee) {
+      throw new BadRequestError(`Cette adresse e-mail ne peut plus créer de compte Chay : le compte a été supprimé ${ina.MAX_SUPPRESSIONS_ADRESSE} fois pour inactivité.`);
+    }
+    e.record.set('approbation', 'en_attente');
+  }
   e.next();
 }, 'users');
 

@@ -3,6 +3,9 @@
 //   users.approbation   « en_attente » | « valide » : chaque inscription est validée par un admin avant de devenir un
 //                       vrai compte (pb_hooks/inscriptions.pb.js). Comptes existants : champ vide = valides (rien à
 //                       réécrire).
+//   users.alerte_inactivite  date de l'e-mail d'alerte « suppression dans 7 jours » (pb_hooks/lib/inactivite.js).
+//   SuppressionsInactivite   nombre de suppressions pour inactivité par adresse (empreinte SHA-256, jamais l'adresse) :
+//                       à la 3e, l'adresse ne peut plus s'inscrire. Aucun accès par l'API (serveur seulement).
 // Usage (tunnel SSH ouvert, SUPERUSER, MFA désactivée le temps de la migration) :
 //   node pocketbase/scripts/migrer-1-4-20.mjs              -> simulation
 //   node pocketbase/scripts/migrer-1-4-20.mjs --appliquer  -> applique
@@ -14,12 +17,34 @@ export const champApprobation = () => ({
   required: false, presentable: false, hidden: false, system: false,
 });
 
-/** Champs de users après migration, ou null si déjà à jour (erreur si le champ existe avec d'autres valeurs). */
+export const champAlerte = () => ({ name: 'alerte_inactivite', type: 'date', required: false, hidden: false, system: false, min: '', max: '' });
+
+/** Champs de users après migration, ou null si déjà à jour (erreur si approbation existe avec d'autres valeurs). */
 export function champsUsers(fields) {
-  const existant = (fields || []).find((f) => f.name === 'approbation');
-  if (!existant) return [...fields, champApprobation()];
-  if (VALEURS_APPROBATION.every((v) => (existant.values || []).includes(v))) return null;
-  throw new Error('users.approbation existe déjà avec d\'autres valeurs : rien n\'est changé (voir à la main).');
+  let out = [...(fields || [])];
+  let change = false;
+  const existant = out.find((f) => f.name === 'approbation');
+  if (!existant) { out = [...out, champApprobation()]; change = true; }
+  else if (!VALEURS_APPROBATION.every((v) => (existant.values || []).includes(v))) {
+    throw new Error('users.approbation existe déjà avec d\'autres valeurs : rien n\'est changé (voir à la main).');
+  }
+  if (!out.some((f) => f.name === 'alerte_inactivite')) { out = [...out, champAlerte()]; change = true; }
+  return change ? out : null;
+}
+
+export function collectionSuppressions() {
+  return {
+    name: 'SuppressionsInactivite', type: 'base',
+    listRule: null, viewRule: null, createRule: null, updateRule: null, deleteRule: null,
+    fields: [
+      { name: 'cle', type: 'text', required: true, presentable: false, hidden: false, system: false, min: 1, max: 128, pattern: '' },
+      { name: 'nombre', type: 'number', required: false, hidden: false, system: false, onlyInt: true, min: 0 },
+      { name: 'derniere', type: 'date', required: false, hidden: false, system: false, min: '', max: '' },
+      { name: 'created', type: 'autodate', onCreate: true, onUpdate: false, hidden: false, system: false },
+      { name: 'updated', type: 'autodate', onCreate: true, onUpdate: true, hidden: false, system: false },
+    ],
+    indexes: ['CREATE UNIQUE INDEX idx_suppressions_inactivite_cle ON SuppressionsInactivite (cle)'],
+  };
 }
 
 export async function migrer(url, headers, { appliquer = false, log = () => {} } = {}) {
@@ -28,15 +53,25 @@ export async function migrer(url, headers, { appliquer = false, log = () => {} }
   if (!r.ok) throw new Error(`lecture de users impossible (HTTP ${r.status})`);
   const users = await r.json();
   const fields = champsUsers(users.fields);
-  if (!fields) log('  = users.approbation existe déjà');
+  if (!fields) log('  = users.approbation et users.alerte_inactivite existent déjà');
   else {
-    log('  - users.approbation : nouveau champ (en_attente / valide)');
-    faits.push('users.approbation');
+    log('  - users : approbation (en_attente / valide) et alerte_inactivite');
+    faits.push('users (champs)');
     if (appliquer) {
       const w = await fetch(`${url}/api/collections/users`, { method: 'PATCH', headers, body: JSON.stringify({ fields }) });
       if (!w.ok) throw new Error(`users : modification refusée (HTTP ${w.status}) ${(await w.text()).slice(0, 300)}`);
     }
   }
+  const c = await fetch(`${url}/api/collections/SuppressionsInactivite`, { headers });
+  if (c.ok) log('  = SuppressionsInactivite existe déjà');
+  else if (c.status === 404) {
+    log('  - SuppressionsInactivite : nouvelle collection (adresses supprimées pour inactivité)');
+    faits.push('SuppressionsInactivite');
+    if (appliquer) {
+      const w = await fetch(`${url}/api/collections`, { method: 'POST', headers, body: JSON.stringify(collectionSuppressions()) });
+      if (!w.ok) throw new Error(`SuppressionsInactivite : création refusée (HTTP ${w.status}) ${(await w.text()).slice(0, 300)}`);
+    }
+  } else throw new Error(`lecture de SuppressionsInactivite impossible (HTTP ${c.status})`);
   return faits;
 }
 

@@ -72,10 +72,14 @@ test('notification aux admins : ouvre la liste des inscriptions', () => {
   assert.equal(n.notification_id, 'inscription_u9');
 });
 
-test('migration : ajoute users.approbation une seule fois', () => {
+test('migration : ajoute users.approbation et alerte_inactivite une seule fois', () => {
   const f = champsUsers([{ name: 'email' }]);
-  assert.equal(f.at(-1).name, 'approbation');
-  assert.deepEqual(f.at(-1).values, ['en_attente', 'valide']);
+  const a = f.find((x) => x.name === 'approbation');
+  assert.deepEqual(a.values, ['en_attente', 'valide']);
+  assert.ok(f.some((x) => x.name === 'alerte_inactivite' && x.type === 'date'));
   assert.equal(champsUsers(f), null);
+  // déjà migré avant (approbation seule) : n'ajoute que l'alerte
+  const g = champsUsers([{ name: 'approbation', values: ['en_attente', 'valide'] }]);
+  assert.deepEqual(g.map((x) => x.name), ['approbation', 'alerte_inactivite']);
   assert.throws(() => champsUsers([{ name: 'approbation', values: ['x'] }]));
 });
