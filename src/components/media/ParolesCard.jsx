@@ -11,9 +11,8 @@ import CompteurVues from "@/components/media/CompteurVues";
 import { ChevronRight, Music, Music2 } from "lucide-react";
 import AccordsParole from "./AccordsParole";
 
-// 1.4.15 : bouton 🎵 (notes pour les musiciens) retenu sur l'appareil.
-const CLE_NOTES = "chay_paroles_notes";
-const lireNotes = () => { try { return localStorage.getItem(CLE_NOTES) === "1"; } catch { return false; } };
+// Bouton 🎵 (notes pour les musiciens) : 1.4.19 : chaque parole s'ouvre SANS les notes ; le bouton les montre
+// pour cette lecture seulement (plus retenu sur l'appareil).
 import TexteRiche from "./TexteRiche";
 import LecteurParole from "./LecteurParole";
 import BadgeNotification from "@/components/BadgeNotification";
@@ -33,11 +32,10 @@ export default function ParolesCard({ texte, variante = "carte" }) {
   const [open, setOpenLocal] = useState(() => searchParams.get("parole") === texte.id);
   const [depuisNotif] = useState(() => searchParams.get("parole") === texte.id);
   const [loading] = useState(false);
-  const [notes, setNotesLocal] = useState(lireNotes);
+  const [notes, setNotes] = useState(false);
 
   const aNotes = Boolean(String(texte.accords || "").trim());
   const voirNotes = aNotes && notes;
-  const setNotes = (v) => { setNotesLocal(v); try { localStorage.setItem(CLE_NOTES, v ? "1" : "0"); } catch { /* rien */ } };
 
   const setOpen = (v) => {
     setOpenLocal(Boolean(v));
@@ -108,4 +106,4 @@ export default function ParolesCard({ texte, variante = "carte" }) {
       </Dialog>
     </>
   );
-}
+}

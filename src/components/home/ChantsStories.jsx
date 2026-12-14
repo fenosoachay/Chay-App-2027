@@ -10,8 +10,7 @@ import { couleurChant } from "@/lib/chants";
 // 1.4.18 : « Les chants », lus comme des stories : barre de progression en haut, on glisse (ou flèches, ou
 // télécommande) pour passer au chant suivant, gros bouton « Suivant » en bas. Quand la musique d'un chant se
 // termine, on passe tout seul au suivant et sa musique démarre : personne n'a à chercher la chanson suivante.
-const CLE_NOTES = "chay_paroles_notes";
-const lireNotes = () => { try { return localStorage.getItem(CLE_NOTES) === "1"; } catch { return false; } };
+// Notes pour les musiciens : 1.4.19 : toujours masquées à l'ouverture (bouton 🎵 pour les voir).
 // « Tout voir » : la chanson entière tient dans l'écran (texte réduit, jusqu'à la moitié), retenu sur ce téléphone.
 const CLE_ENTIER = "chay_chants_entier";
 const lireEntier = () => { try { return localStorage.getItem(CLE_ENTIER) !== "0"; } catch { return true; } };
@@ -19,7 +18,7 @@ const lireEntier = () => { try { return localStorage.getItem(CLE_ENTIER) !== "0"
 export default function ChantsStories({ chants, depart = 0, onClose }) {
   const [i, setI] = useState(depart);
   const [enchainer, setEnchainer] = useState(false); // la musique du chant précédent s'est finie : lancer la suivante
-  const [notes, setNotes] = useState(lireNotes);
+  const [notes, setNotes] = useState(false);
   const zone = useRef(null);
   const contenu = useRef(null);
   const [entier, setEntier] = useState(lireEntier);
@@ -67,11 +66,7 @@ export default function ChantsStories({ chants, depart = 0, onClose }) {
   const p = chant.parole;
   const aNotes = Boolean(String(p.accords || "").trim());
   const voirNotes = aNotes && notes;
-  const basculerNotes = () => {
-    const v = !notes;
-    setNotes(v);
-    try { localStorage.setItem(CLE_NOTES, v ? "1" : "0"); } catch { /* ce téléphone seulement */ }
-  };
+  const basculerNotes = () => setNotes((v) => !v);
 
   // Glisser à gauche / à droite (un défilement vertical des paroles ne compte pas).
   const debut = (e) => { const t = e.touches[0]; toucher.current = { x: t.clientX, y: t.clientY }; };
