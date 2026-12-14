@@ -18,11 +18,9 @@ const EVENEMENTS = [
 
 function Tuile({ p, local, grand, miroir, nom, photo }) {
   const videoRef = useRef(null);
-  const audioRef = useRef(null);
   const cam = p.getTrackPublication(Track.Source.Camera);
   const video = cam && !cam.isMuted ? cam.track : null;
   const mic = p.getTrackPublication(Track.Source.Microphone);
-  const audio = !local && mic ? mic.track : null;
   const muet = !mic || mic.isMuted;
   useEffect(() => {
     const el = videoRef.current;
@@ -30,12 +28,6 @@ function Tuile({ p, local, grand, miroir, nom, photo }) {
     video.attach(el);
     return () => { video.detach(el); };
   }, [video]);
-  useEffect(() => {
-    const el = audioRef.current;
-    if (!audio || !el) return undefined;
-    audio.attach(el);
-    return () => { audio.detach(el); };
-  }, [audio]);
   return (
     <div className={`relative overflow-hidden bg-neutral-800 ${grand ? "w-full h-full" : "rounded-2xl aspect-[3/4]"} ${p.isSpeaking && !grand ? "ring-2 ring-emerald-400" : ""}`}>
       {video ? (
@@ -45,7 +37,6 @@ function Tuile({ p, local, grand, miroir, nom, photo }) {
           <Avatar name={nom} src={photo} size={grand ? 96 : 64} />
         </div>
       )}
-      {!local && <audio ref={audioRef} autoPlay />}
       {!grand && (
         <div className="absolute bottom-1.5 left-1.5 right-1.5 flex items-center gap-1 text-[11px] font-semibold text-white">
           <span className="truncate rounded-full bg-black/45 px-2 py-0.5">{local ? "Moi" : nom}</span>
@@ -54,6 +45,20 @@ function Tuile({ p, local, grand, miroir, nom, photo }) {
       )}
     </div>
   );
+}
+
+// Voix d'une personne : toujours jouée, que sa vignette (vidéo) soit affichée ou non.
+function Voix({ p }) {
+  const ref = useRef(null);
+  const mic = p.getTrackPublication(Track.Source.Microphone);
+  const piste = mic ? mic.track : null;
+  useEffect(() => {
+    const el = ref.current;
+    if (!piste || !el) return undefined;
+    piste.attach(el);
+    return () => { piste.detach(el); };
+  }, [piste]);
+  return <audio ref={ref} autoPlay />;
 }
 
 function Bouton({ onClick, actif = true, rouge, label, children }) {
@@ -81,6 +86,7 @@ export default function AppelEcran({ session, user, sortant, titre, onFin }) {
   const [debut, setDebut] = useState(null);
   const [, setTic] = useState(0);
   const fini = useRef(false);
+  const connecte = useRef(false);
 
   const raccrocher = useRef(null);
   raccrocher.current = () => {
@@ -101,11 +107,14 @@ export default function AppelEcran({ session, user, sortant, titre, onFin }) {
     room.on(RoomEvent.ParticipantDisconnected, () => {
       if (!appel.groupe && room.remoteParticipants.size === 0) raccrocher.current();
     });
-    room.on(RoomEvent.Disconnected, () => raccrocher.current());
+    // Déconnexion après une vraie connexion (réseau perdu, serveur) : fin de l'appel. Échec de la première
+    // connexion : l'erreur reste affichée, on raccroche avec le bouton rouge.
+    room.on(RoomEvent.Disconnected, () => { if (connecte.current) raccrocher.current(); });
     let verrou = null;
     (async () => {
       try {
         await room.connect(session.url, session.token);
+        connecte.current = true;
       } catch {
         setErreur("Connexion à l'appel impossible. Vérifiez Internet et réessayez.");
         return;
@@ -203,6 +212,7 @@ export default function AppelEcran({ session, user, sortant, titre, onFin }) {
       </div>
       {erreur && <div className="mx-4 mb-2 rounded-xl bg-red-600/80 px-3 py-2 text-sm">{erreur}</div>}
       {contenu}
+      {autres.map((p) => <Voix key={`voix-${p.identity}`} p={p} />)}
       <div className="flex items-center justify-center gap-4 py-5">
         <Bouton onClick={basculerMicro} actif={micro} label={micro ? "Couper le micro" : "Activer le micro"}>
           {micro ? <Mic className="h-6 w-6" /> : <MicOff className="h-6 w-6" />}
