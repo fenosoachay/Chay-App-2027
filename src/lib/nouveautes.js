@@ -24,6 +24,10 @@ export const NOUVEAUTES = [
     version: "1.4.18",
     date: "déc. 2026",
     items: [
+      n("messages", "Appels vocaux et vidéo", "Dans une conversation, touchez 📞 ou 🎥 : à deux ou en groupe. Un appel manqué reste dans la conversation."),
+      n("messages", "Les sons de Chay", "Un son Chay pour les notifications et une sonnerie Chay pour les appels."),
+      n("messages", "Nouvelle conversation", "Pour écrire à quelqu'un, tapez au moins 2 lettres de son nom."),
+      n("accueil", "The Perfection Path.", "Notre slogan, écrit comme une signature, à l'ouverture de l'app."),
       n("accueil", "Au programme", "Sous la prochaine réunion : les chants à chanter, dans l'ordre. On voit toute la chanson, on glisse pour passer au suivant, et quand la musique se termine, le chant suivant s'ouvre tout seul."),
       n("accueil", "Un accueil plus doux", "Les éléments apparaissent l'un après l'autre, de haut en bas."),
       n("application", "Recherche sans accents", "« priere » trouve aussi « Prière »."),

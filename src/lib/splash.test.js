@@ -5,8 +5,8 @@ import { BOOT_SPLASH_ID, SPLASH_COLORS, SPLASH_DURATION_MS, SPLASH_EXIT_S, SPLAS
 
 const lire = (f) => fs.readFileSync(new URL(`../../${f}`, import.meta.url), "utf8");
 
-test("durée : 4 secondes, apparitions lentes terminées avant la fin", () => {
-  assert.equal(SPLASH_DURATION_MS, 4000);
+test("durée : 5 secondes, apparitions lentes terminées avant la fin", () => {
+  assert.equal(SPLASH_DURATION_MS, 5000);
   const fin = Math.max(...Object.values(SPLASH_STEPS).map((s) => s.delay + s.duration));
   assert.ok(fin <= SPLASH_DURATION_MS / 1000, `dernière apparition à ${fin} s`);
   assert.ok(Object.values(SPLASH_STEPS).every((s) => s.duration >= 0.8), "apparitions lentes");

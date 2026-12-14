@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import Slogan from "@/components/Slogan";
 import { Link } from "react-router-dom";
 import { Capacitor } from "@capacitor/core";
 import { base44 } from "@/api/base44Client";
@@ -98,6 +99,10 @@ export default function Login() {
         {/* Logo — seule zone en dégradé */}
         <div className="flex justify-center mb-6">
           <img src={LOGO_URL} alt="Chay" className="h-20 w-20 md:h-24 md:w-24 rounded-2xl" />
+        </div>
+        {/* 1.4.18 : slogan sous le logo. */}
+        <div className="flex justify-center -mt-3 mb-3">
+          <Slogan couleur="#B8892E" taille={34} delai={0.3} />
         </div>
 
         <h1 className="text-center font-display font-extrabold text-2xl text-[#111827] dark:text-[#E6F1FB] mb-1">

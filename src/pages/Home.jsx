@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import Slogan from "@/components/Slogan";
 import { useLocation } from "react-router-dom";
 import { useAuth } from "@/lib/AuthContext";
 import PullToRefresh from "@/components/PullToRefresh";
@@ -54,6 +55,8 @@ export default function Home() {
                 <span className="brand-gradient-text">ÉGLISE CHAY</span>
               </h1>
               <div className="mx-auto mt-2 h-[3px] w-16 rounded-full brand-gradient" />
+              {/* 1.4.18 : slogan, écrit une seule fois par ouverture de l'app. */}
+              <Slogan couleur="#B8892E" taille={30} delai={0.4} cle="accueil" className="mt-1" />
               <p className="mt-3 text-lg md:text-2xl font-display font-bold text-foreground/80">
                 {isLocalMode || !user?.first_name ? "Shalom" : `Shalom ${user.first_name}`}
               </p>

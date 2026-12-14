@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { motion } from "framer-motion";
 import { SPLASH_EXIT_S, SPLASH_GRADIENT, SPLASH_STEPS, removeBootSplash } from "@/lib/splash";
+import Slogan, { Arabesque } from "@/components/Slogan";
 
 // Écran d'affichage au lancement : nom, sigle et devise malgache (4 s, lent ; un toucher le passe).
 // Pas de logo — le texte seul, en Montserrat Bold.
@@ -39,22 +40,7 @@ export default function SplashScreen({ onSkip, instantane = false }) {
       {/* Contenu Central */}
       <div className="relative z-10 flex flex-col items-center justify-center gap-2 px-8 text-center">
 
-        {/* 1. Nom */}
-        <motion.h1
-          className="text-white text-3xl md:text-4xl tracking-tight"
-          style={{
-            fontFamily: MONTBOLD,
-            fontWeight: 700,
-            letterSpacing: "-0.02em",
-            textShadow: "0 0 20px rgba(255,255,255,0.4)",
-          }}
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ ...SPLASH_STEPS.nom, ease }}
-        >
-          Église Chay
-        </motion.h1>
-
+        {/* 1.4.18 : « Église Chay » retiré ; EGC, trait, citation, arabesque, slogan. */}
         {/* 2. Sigle */}
         <motion.h2
           className="text-white text-5xl md:text-6xl tracking-tight"
@@ -95,6 +81,10 @@ export default function SplashScreen({ onSkip, instantane = false }) {
         >
           Ny marina hahafaka anareo tsy ho andevo.
         </motion.p>
+
+        {/* 5. Arabesque (deux lignes courbées, style vintage) puis 6. slogan écrit comme une signature. */}
+        <Arabesque couleur="#fff" largeur={250} delai={SPLASH_STEPS.arabesque.delay} className="mt-4" />
+        <Slogan couleur="#fff" taille={40} delai={SPLASH_STEPS.slogan.delay} duree={SPLASH_STEPS.slogan.duration} className="-mt-1" />
       </div>
 
       {/* 1.4.18 : plus d'indication « Touchez l'écran pour passer » (toucher l'écran passe toujours). */}
