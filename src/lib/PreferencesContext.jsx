@@ -125,8 +125,10 @@ export function PreferencesProvider({ children }) {
     root.classList.toggle("reduce-animations", !!prefs.reduce_animations);
   }, [prefs.contrast, prefs.density, prefs.reduce_animations]);
 
+  // 1.4.21 : `silencieux` (réglage noté automatiquement, ex. « nouveautés vues ») : en cas d'échec, ni fenêtre
+  // rouge ni retour en arrière (gardé sur cet appareil). Sinon, la fenêtre donne la raison du serveur.
   const persistToAccount = useCallback(
-    (next, previous) => {
+    (next, previous, silencieux = false) => {
       if (!user || isLocalMode) return;
       setSaving(true);
       base44.auth
@@ -135,6 +137,7 @@ export function PreferencesProvider({ children }) {
         .catch((error) => {
           setSaving(false);
           console.error("[Preferences] Impossible d'enregistrer les préférences.", error);
+          if (silencieux) return;
           if (prefsRef.current === next) {
             prefsRef.current = previous;
             setPrefs(previous);
@@ -146,7 +149,9 @@ export function PreferencesProvider({ children }) {
           }
           toast({
             title: "Préférence non enregistrée",
-            description: "Vérifiez votre connexion puis réessayez.",
+            description: error?.status && error.status !== 0 && error?.message
+              ? `Le serveur a refusé (${error.status}) : ${String(error.message).slice(0, 160)}`
+              : "Vérifiez votre connexion puis réessayez.",
             variant: "destructive",
           });
         });
@@ -155,7 +160,7 @@ export function PreferencesProvider({ children }) {
   );
 
   const setPref = useCallback(
-    (key, value) => {
+    (key, value, { silencieux = false } = {}) => {
       const previous = prefsRef.current;
       const next = { ...previous, [key]: value };
       prefsRef.current = next;
@@ -169,7 +174,7 @@ export function PreferencesProvider({ children }) {
         // Persistance immédiate pour le script anti-flash de index.html
         persistTheme(localStorage, value);
       }
-      persistToAccount(next, previous);
+      persistToAccount(next, previous, silencieux);
     },
     [persistToAccount]
   );
@@ -185,4 +190,4 @@ export function usePreferences() {
   const ctx = useContext(PreferencesContext);
   if (!ctx) return { prefs: DEFAULT_PREFS, setPref: () => {}, saving: false };
   return ctx;
-}
+}

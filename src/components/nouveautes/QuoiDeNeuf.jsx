@@ -42,7 +42,7 @@ export default function QuoiDeNeuf({ pret = true }) {
     const vue = versionVue(gardee, dejaUtilise());
     const liste = nouveautesDepuis(vue);
     ecrire(CLE_VERSION_VUE, VERSION_ACTUELLE); // montré une seule fois
-    if (user && comparerVersions(compteVu || "0", VERSION_ACTUELLE) < 0) setPref("version_vue", VERSION_ACTUELLE);
+    if (user && comparerVersions(compteVu || "0", VERSION_ACTUELLE) < 0) setPref("version_vue", VERSION_ACTUELLE, { silencieux: true });
     setVersions(liste);
   }, [pret, versions, isLoadingAuth, user, compteCharge, compteVu, setPref]);
 
