@@ -7,6 +7,7 @@ import {
   DrawerTitle,
   DrawerDescription,
 } from "@/components/ui/drawer";
+import { plier } from "@/lib/rechercheGlobale"; // 1.4.21 : recherche sans accents (ç, é, œ…)
 
 export default function DrawerSelect({
   value,
@@ -29,7 +30,7 @@ export default function DrawerSelect({
 
   const filtered = query
     ? options.filter((o) =>
-        getLabel(o).toLowerCase().includes(query.toLowerCase())
+        plier(getLabel(o)).includes(plier(query))
       )
     : options;
 
@@ -111,4 +112,4 @@ export default function DrawerSelect({
       </Drawer>
     </>
   );
-}
+}

@@ -2,6 +2,7 @@ import React, { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Search, X, ArrowRight } from "lucide-react";
 import useConcordanceFavorites from "@/hooks/useConcordanceFavorites";
+import { plier } from "@/lib/rechercheGlobale"; // 1.4.21 : recherche sans accents (ç, é, œ…)
 
 export default function ConcordanceTab() {
   const fr = useConcordanceFavorites("fr");
@@ -17,9 +18,9 @@ export default function ConcordanceTab() {
   }, [fr.favorites, mg.favorites]);
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = plier(query.trim());
     if (!q) return items;
-    return items.filter((i) => i.word.toLowerCase().includes(q));
+    return items.filter((i) => plier(i.word).includes(q));
   }, [items, query]);
 
   const open = (word, lang) =>
@@ -115,4 +116,4 @@ function EmptyState({ text, hint }) {
       </div>
     </div>
   );
-}
+}

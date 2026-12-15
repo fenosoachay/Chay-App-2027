@@ -43,7 +43,7 @@ test("1.4.18 : recherche sans accents (motif large côté serveur, vérifié ici
   assert.equal(motifSansAccents("Prière"), "pr__r_");
   assert.equal(motifSansAccents("priere"), "pr__r_");
   assert.equal(motifSansAccents("ny"), ""); // trop court
-  assert.equal(motifSansAccents("grâce"), "gr_c_"); // « _ » n'est pas un métacaractère : accepté par l'adaptateur
+  assert.equal(motifSansAccents("grâce"), "gr___"); // « _ » n'est pas un métacaractère : accepté par l'adaptateur
   const paroles = S.find((s) => s.entite === "Paroles");
   assert.ok(correspond(paroles, { title: "Ny Fitiavanao", body: "<p>Ô <b>Prière</b> sainte</p>" }, "priere"));
   assert.ok(correspond(paroles, { title: "Prière du soir" }, "PRIÈRE"));
@@ -58,4 +58,20 @@ test("extraits sans codes HTML : &#39; devient une apostrophe", () => {
   assert.match(st, /dû/);
   assert.match(st, /L'ADORATION/);
   assert.equal(correspond(src, fiche, "t'es"), true);
+});
+
+test("1.4.21 : ç, ñ, œ et apostrophes trouvés sans les taper", async () => {
+  const { motifsSansAccents, correspond: c2, SOURCES: S } = await import("./rechercheGlobale.js");
+  const paroles = S.find((s) => s.entite === "Paroles");
+  assert.deepEqual(motifsSansAccents("recois"), ["r____s"]);
+  assert.ok(c2(paroles, { title: "REÇOIS L'ADORATION" }, "recois"));
+  assert.ok(c2(paroles, { title: "Digne", body: "<p>Reçois nos louanges</p>" }, "RECOIS"));
+  assert.ok(c2(paroles, { title: "Mon cœur" }, "coeur"));
+  assert.ok(c2(paroles, { title: "Mon coeur" }, "cœur"));
+  assert.equal(motifsSansAccents("coeur").length, 2);
+  assert.equal(motifsSansAccents("coeur")[1], "___r"); // c-œ-u-r : 4 lettres
+  assert.ok(c2(paroles, { title: "x", body: "<p>Je t&#39;adore</p>" }, "t'adore"));
+  assert.ok(c2(paroles, { title: "Je t’adore" }, "t'adore"));
+  assert.equal(motifsSansAccents("t'adore")[0], "t%_d_r_");
+  assert.ok(c2(paroles, { title: "Señor" }, "senor"));
 });

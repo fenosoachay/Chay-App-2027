@@ -13,6 +13,7 @@ import { apercuPiece } from "@/lib/piecesJointes";
 import { prenomDe } from "@/hooks/useMemberDirectory";
 import { vuParDernier } from "@/lib/vuParDernier";
 import { estSoi } from "@/lib/conversations";
+import { plier } from "@/lib/rechercheGlobale"; // 1.4.21 : recherche sans accents (ç, é, œ…)
 
 const FILTER_KEY = "chay_msg_filter";
 
@@ -76,12 +77,13 @@ export default function ConversationList({
 
   const unreadConvCount = items.filter((it) => it.unread > 0).length;
 
-  const q = query.trim().toLowerCase();
-  let filtered = q
+  const q = query.trim().toLowerCase(); // surlignage dans la liste
+  const qp = plier(query.trim());
+  let filtered = qp
     ? items.filter(
         (it) =>
-          (it.title || "").toLowerCase().includes(q) ||
-          (it.preview || "").toLowerCase().includes(q)
+          plier(it.title).includes(qp) ||
+          plier(it.preview).includes(qp)
       )
     : items;
   if (filter === "unread") filtered = filtered.filter((it) => it.unread > 0);
@@ -196,4 +198,4 @@ export default function ConversationList({
       </div>
     </PullToRefresh>
   );
-}
+}

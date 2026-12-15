@@ -10,6 +10,7 @@ import {
   StickyNote,
   Check,
 } from "lucide-react";
+import { plier } from "@/lib/rechercheGlobale"; // 1.4.21 : recherche sans accents (ç, é, œ…)
 
 const refKey = (a) =>
   `${a.book_id}_${String(a.chapter).padStart(4, "0")}_${String(a.verse).padStart(4, "0")}`;
@@ -33,11 +34,11 @@ export default function PersonalNotesTab({ api }) {
   const items = useMemo(() => annotations.filter((a) => a.note), [annotations]);
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = plier(query.trim());
     if (!q) return items;
     return items.filter((a) => {
-      const ref = `${bookName(a.translation_id, a.book_id)} ${a.chapter}:${a.verse}`.toLowerCase();
-      return ref.includes(q) || (a.note || "").toLowerCase().includes(q);
+      const ref = plier(`${bookName(a.translation_id, a.book_id)} ${a.chapter}:${a.verse}`);
+      return ref.includes(q) || plier(a.note).includes(q);
     });
   }, [items, query, bookName]);
 
@@ -224,4 +225,4 @@ function EmptyState({ icon: Icon, text, hint }) {
       </div>
     </div>
   );
-}
+}

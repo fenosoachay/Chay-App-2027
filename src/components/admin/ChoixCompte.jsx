@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Search, X } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { initiales } from "@/lib/menuEglise";
+import { plier } from "@/lib/rechercheGlobale"; // 1.4.21 : recherche sans accents (ç, é, œ…)
 
 // 1.4.13 : Admin › Personnel : associer la fiche au compte de la personne (champ user_id). À l'enregistrement, Chay
 // lui demande si les membres peuvent la contacter depuis « En service » ; elle seule choisit.
@@ -21,9 +22,9 @@ export default function ChoixCompte({ value, onChange, onChangeChamp, donnees, c
   }, []);
   const choisi = useMemo(() => profils?.find((p) => p.created_by_id === value) || null, [profils, value]);
   const trouves = useMemo(() => {
-    const q = cherche.trim().toLowerCase();
+    const q = plier(cherche.trim());
     if (!q || !profils) return [];
-    return profils.filter((p) => String(p.display_name || "").toLowerCase().includes(q)).slice(0, 8);
+    return profils.filter((p) => plier(p.display_name).includes(q)).slice(0, 8);
   }, [profils, cherche]);
   const [libelle, couleur, fond] = ETATS[donnees?.disponibilite || ""] || ETATS[""];
   const avatar = (p) => (

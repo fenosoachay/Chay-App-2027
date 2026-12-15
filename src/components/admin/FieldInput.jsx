@@ -8,6 +8,7 @@ import ChoixCompte from "@/components/admin/ChoixCompte";
 import ImageCrop from "@/components/media/ImageCrop";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { FORMATS, ratioDe } from "@/lib/imagesDefilantes";
+import { plier } from "@/lib/rechercheGlobale"; // 1.4.21 : recherche sans accents (ç, é, œ…)
 
 // Seuil au-delà duquel un fichier est envoyé en mode morcelé (chunked) avec
 // progression détaillée — même logique que src/lib/upload.js (SEUIL_UPLOAD_DIRECT).
@@ -225,8 +226,8 @@ function ChoixLecteur({ value, onChange, cls, mode }) {
       </div>
     );
   }
-  const f = filtre.trim().toLowerCase();
-  const visibles = options.filter((o) => o.value === value || !f || o.label.toLowerCase().includes(f));
+  const f = plier(filtre.trim());
+  const visibles = options.filter((o) => o.value === value || !f || plier(o.label).includes(f));
   return (
     <div className="space-y-2">
       <input type="search" value={filtre} onChange={(e) => setFiltre(e.target.value)} placeholder="Chercher…" className={cls} />
@@ -256,8 +257,8 @@ function MusiqueSelect({ value, onChange, cls }) {
       </div>
     );
   }
-  const f = filtre.trim().toLowerCase();
-  const liste = musiques.filter((m) => m.id === value || !f || `${m.title || ""} ${m.artist || ""}`.toLowerCase().includes(f));
+  const f = plier(filtre.trim());
+  const liste = musiques.filter((m) => m.id === value || !f || plier(`${m.title || ""} ${m.artist || ""}`).includes(f));
   return (
     <div className="space-y-2">
       <input

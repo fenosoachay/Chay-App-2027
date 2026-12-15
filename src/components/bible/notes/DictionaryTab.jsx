@@ -2,6 +2,7 @@ import React, { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { BookMarked, Search, X, ArrowRight } from "lucide-react";
 import useDictionaryFavorites from "@/hooks/useDictionaryFavorites";
+import { plier } from "@/lib/rechercheGlobale"; // 1.4.21 : recherche sans accents (ç, é, œ…)
 
 export default function DictionaryTab() {
   const { favorites, toggle } = useDictionaryFavorites();
@@ -17,9 +18,9 @@ export default function DictionaryTab() {
   );
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = plier(query.trim());
     if (!q) return sorted;
-    return sorted.filter((m) => m.toLowerCase().includes(q));
+    return sorted.filter((m) => plier(m).includes(q));
   }, [sorted, query]);
 
   const open = (mot) =>
@@ -107,4 +108,4 @@ function EmptyState({ text, hint }) {
       </div>
     </div>
   );
-}
+}

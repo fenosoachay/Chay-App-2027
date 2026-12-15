@@ -5,7 +5,7 @@ import {
   Music, Newspaper, Search, Type, User, Users, Youtube, FileText,
 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
-import { chercherRubriques, correspond, filtreContient, motifSansAccents, nettoyerRecherche, SOURCES, versResultats } from "@/lib/rechercheGlobale";
+import { chercherRubriques, correspond, filtreContient, motifsSansAccents, nettoyerRecherche, SOURCES, versResultats } from "@/lib/rechercheGlobale";
 
 const ICONES = {
   rubrique: LayoutGrid, music: Music, playlist: ListMusic, sermon: Mic, film: Film, youtube: Youtube, paroles: Type,
@@ -88,14 +88,14 @@ export default function Recherche() {
     let actif = true;
     setEnCours(SOURCES.length);
     // 1.4.18 : deux demandes par source : le texte tel que tapé, et le motif « sans accents » (vérifié ici).
-    const motif = motifSansAccents(texte);
+    const motifs = motifsSansAccents(texte);
     const chercher = (s, f, n) => (base44.entities[s.entite] ? base44.entities[s.entite].filter(f, undefined, n).catch(() => []) : Promise.resolve([]));
     Promise.all(SOURCES.map((s) => Promise.all([
       chercher(s, filtreContient(texte, s.champs), PAR_GROUPE),
-      motif ? chercher(s, filtreContient(motif, s.champs), 60) : Promise.resolve([]),
-    ]).then(([exactes, larges]) => {
+      ...motifs.map((m) => chercher(s, filtreContient(m, s.champs), 120)),
+    ]).then(([exactes, ...larges]) => {
       const vus = new Set();
-      const lignes = [...(exactes || []), ...(larges || []).filter((r) => correspond(s, r, texte))]
+      const lignes = [...(exactes || []), ...larges.flat().filter((r) => r && correspond(s, r, texte))]
         .filter((r) => r && !vus.has(r.id) && vus.add(r.id)).slice(0, PAR_GROUPE);
       return [s.entite, versResultats(s, lignes)];
     })))

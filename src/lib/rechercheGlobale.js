@@ -20,7 +20,9 @@ export function nettoyerRecherche(texte) {
 }
 
 /** Sans accents ni majuscules, pour comparer (« Prière » = « priere »). */
-export const plier = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+// 1.4.21 : aussi œ -> oe, æ -> ae, ’ -> ' (« coeur » trouve « cœur », « t'adore » trouve « t’adore »).
+export const plier = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
+  .replace(/œ/g, "oe").replace(/æ/g, "ae").replace(/[’‘`´]/g, "'");
 
 /** Filtre « un des champs contient le texte » (traduit par l'adaptateur en `champ ~ "%texte%"`). */
 export const filtreContient = (texte, champs) => ({ $or: champs.map((c) => ({ [c]: { $regex: texte } })) });
@@ -28,11 +30,23 @@ export const filtreContient = (texte, champs) => ({ $or: champs.map((c) => ({ [c
 /**
  * 1.4.18 : recherche sans accents (« priere » trouve « Prière », et l'inverse). Le serveur compare avec LIKE, qui
  * ne connaît pas les accents : chaque lettre qui peut en porter devient « _ » (un caractère quelconque), puis
- * `correspond` garde ici seulement les vrais résultats. "" si le texte est trop court (motif trop large).
+ * `correspond` garde ici seulement les vrais résultats.
+ * 1.4.21 : aussi ç et ñ (« recois » trouve « Reçois »), l'apostrophe (« % » : ', ’ ou &#39; dans les paroles) et
+ * œ / æ (« coeur » trouve « cœur » : variante où « oe » compte pour une seule lettre).
+ * Liste vide si le texte est trop court (motif trop large).
  */
-export function motifSansAccents(texte) {
+export function motifsSansAccents(texte) {
   const p = plier(texte).trim();
-  return p.length >= 3 && /[aeiouy]/.test(p) ? p.replace(/[aeiouy]/g, "_") : "";
+  if (p.length < 3 || !/[aeiouycn']/.test(p)) return [];
+  const motif = (x) => x.replace(/'/g, "%").replace(/[aeiouycn]/g, "_");
+  const res = [motif(p)];
+  if (/oe|ae/.test(p)) res.push(motif(p.replace(/oe|ae/g, "#")).replace(/#/g, "_"));
+  return res;
+}
+
+/** Premier motif (compatibilité). */
+export function motifSansAccents(texte) {
+  return motifsSansAccents(texte)[0] || "";
 }
 
 /** Une fiche contient-elle le texte cherché (sans accents ni majuscules, balises HTML ignorées) ? */

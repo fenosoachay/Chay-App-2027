@@ -25,6 +25,7 @@ import { enregistrerOrdreMedia, useOrdresMedia } from "@/hooks/useOrdreMedia";
 import { useToast } from "@/components/ui/use-toast";
 import BlocOrdonnable from "@/components/media/BlocOrdonnable";
 import { faireBrillerEcran } from "@/lib/ecranBrille";
+import { plier } from "@/lib/rechercheGlobale"; // 1.4.21 : recherche sans accents (ç, é, œ…)
 
 const TITLES = {
   radio: "Radio",
@@ -95,8 +96,8 @@ function ArticlesGrid({
     setOrderedArticles(articles);
   }, [articles]);
 
-  const q = query.trim().toLowerCase();
-  const match = (t) => (q ? (t || "").toLowerCase().includes(q) : true);
+  const q = plier(query.trim());
+  const match = (t) => (q ? plier(t).includes(q) : true);
   // Ordre admin prioritaire (plus petit indice en premier), puis date de création.
   const fArticles = useMemo(
     () =>
