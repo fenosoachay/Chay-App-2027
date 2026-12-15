@@ -26,17 +26,13 @@ routerUse((e) => {
   return e.next();
 });
 
-const estAdminDemande = (e) => {
-  try {
-    if (e.hasSuperuserAuth()) return true;
-  } catch (_) { /* ancienne API */ }
-  return Boolean(e.auth && e.auth.collection().name === 'users' && e.auth.getString('role') === 'admin');
-};
+// ATTENTION : les gestionnaires PocketBase ne voient pas les fonctions déclarées dans ce fichier ; tout passe par
+// require() (lib/inscriptions.js). Une fonction d'ici appelée dans un gestionnaire le fait échouer (erreur 400).
 
 // Inscription publique : toujours en attente (même si la demande envoie autre chose).
 // Adresse supprimée 3 fois pour inactivité (lib/inactivite.js) : inscription refusée.
 onRecordCreateRequest((e) => {
-  if (!estAdminDemande(e)) {
+  if (!require(`${__hooks}/lib/inscriptions.js`).demandeAdmin(e)) {
     const ina = require(`${__hooks}/lib/inactivite.js`);
     let bloquee = false;
     try { bloquee = ina.suppressionsAdresse($app, e.record.email()) >= ina.MAX_SUPPRESSIONS_ADRESSE; } catch (_) { bloquee = false; }
@@ -50,7 +46,7 @@ onRecordCreateRequest((e) => {
 
 // Le statut ne change que par un admin (route deciderInscription ou tableau de bord).
 onRecordUpdateRequest((e) => {
-  if (!estAdminDemande(e)) e.record.set('approbation', e.record.original().getString('approbation'));
+  if (!require(`${__hooks}/lib/inscriptions.js`).demandeAdmin(e)) e.record.set('approbation', e.record.original().getString('approbation'));
   e.next();
 }, 'users');
 

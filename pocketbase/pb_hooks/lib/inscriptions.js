@@ -78,9 +78,21 @@ function emailRefusee(mail, prenom) {
   return { sujet: 'Votre demande d\'inscription à l\'Église Chay', html, texte };
 }
 
+/** Demande faite par un superuser ou un admin de l'app (eux seuls fixent le statut d'inscription). */
+function demandeAdmin(e) {
+  try {
+    if (e.hasSuperuserAuth()) return true;
+  } catch (_) { /* ancienne API */ }
+  try {
+    return Boolean(e.auth && e.auth.collection().name === 'users' && e.auth.getString('role') === 'admin');
+  } catch (_) {
+    return false;
+  }
+}
+
 /** Décision demandée par l'admin : 'valider' | 'refuser' | null. */
 function decision(v) {
   return v === 'valider' || v === 'refuser' ? v : null;
 }
 
-module.exports = { EN_ATTENTE, VALIDE, enAttente, demandeAutorisee, reponseBloquee, notificationInscription, emailValidee, emailRefusee, decision };
+module.exports = { EN_ATTENTE, VALIDE, enAttente, demandeAdmin, demandeAutorisee, reponseBloquee, notificationInscription, emailValidee, emailRefusee, decision };

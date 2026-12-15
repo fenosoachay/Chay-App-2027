@@ -83,3 +83,12 @@ test('migration : ajoute users.approbation et alerte_inactivite une seule fois',
   assert.deepEqual(g.map((x) => x.name), ['approbation', 'alerte_inactivite']);
   assert.throws(() => champsUsers([{ name: 'approbation', values: ['x'] }]));
 });
+
+test('demandeAdmin : superuser ou admin de l\'app seulement, jamais d\'erreur', () => {
+  const u = (role) => ({ collection: () => ({ name: 'users' }), getString: () => role });
+  assert.equal(ins.demandeAdmin({ hasSuperuserAuth: () => true, auth: null }), true);
+  assert.equal(ins.demandeAdmin({ hasSuperuserAuth: () => false, auth: u('admin') }), true);
+  assert.equal(ins.demandeAdmin({ hasSuperuserAuth: () => false, auth: u('user') }), false);
+  assert.equal(ins.demandeAdmin({ hasSuperuserAuth: () => false, auth: null }), false);
+  assert.equal(ins.demandeAdmin({}), false);
+});
