@@ -76,7 +76,7 @@ export default function PlaylistCategoryView({
   onToggleFavorite,
   isFavorite,
   favoriteCategory,
-  intro = "Les contenus sont organisés en playlist. Ajoutez vos chansons préférées dans vos favoris.",
+  intro = "Les vidéos sont utiles pour l'enseignement de l'Église afin de comprendre les choses invisibles.",
 }) {
   const { toast } = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
