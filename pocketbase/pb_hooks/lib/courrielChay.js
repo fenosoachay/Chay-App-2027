@@ -30,6 +30,7 @@ function sujetReponse(sujet) {
 /** Texte affiché dans l'app pour un message reçu. */
 function texteEntrant(d) {
   const lignes = [];
+  if (d.date) lignes.push(`📅 Reçu le ${d.date}`);
   if (d.source === 'site') lignes.push('🌐 Message du formulaire du site chay.fr');
   if (d.sujet) lignes.push(`Objet : ${String(d.sujet).slice(0, 200)}`);
   const corps = String(d.texte || '').trim();
@@ -44,6 +45,12 @@ function fil(references, messageId) {
   const l = (Array.isArray(references) ? references : []).filter((x) => typeof x === 'string' && x);
   if (messageId && l.indexOf(messageId) === -1) l.push(messageId);
   return l.slice(-10);
+}
+
+/** « 2026-03-12 14:05:00.000Z » -> « 12/03/2026 » (date d'un ancien message importé). */
+function dateFr(pbDate) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(pbDate || ''));
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : '';
 }
 
 function nomConversation(nom, email) {
@@ -95,7 +102,8 @@ function conversationDe(app, email, nom, sujet, membres) {
  * Message reçu (e-mail ou formulaire du site) : rangé dans la conversation du correspondant, push aux membres.
  * d = { de, nom, sujet, texte, message_id, references, pieces, source: 'email' | 'site' }.
  */
-function recevoir(app, d) {
+function recevoir(app, d, options) {
+  const silencieux = Boolean(options && options.silencieux);
   const fn = require(`${__hooks}/lib/fn.js`);
   const membres = membresRelies();
   if (!membres.length) return { ok: false, raison: 'aucun_membre_relie' };
@@ -113,9 +121,13 @@ function recevoir(app, d) {
   const conv = conversationDe(app, email, nom, sujet, membres);
   const c = lireJson(conv, 'courriel', {}) || {};
   conv.set('courriel', Object.assign({}, c, { references: fil(c.references, messageId), dernier_id: messageId || c.dernier_id || '' }));
-  const texte = texteEntrant({ sujet, texte: d.texte, pieces: d.pieces, source: d.source });
-  conv.set('last_message_text', texte.slice(0, 200));
-  conv.set('last_message_at', new Date().toISOString());
+  const texte = texteEntrant({ sujet, texte: d.texte, pieces: d.pieces, source: d.source, date: d.date });
+  // Import d'anciens messages : la conversation garde sa place (date d'origine), sans remonter en tête.
+  const at = silencieux && d.at ? String(d.at) : new Date().toISOString();
+  if (!silencieux || !conv.getString('last_message_at') || conv.getString('last_message_at') < at) {
+    conv.set('last_message_text', texte.slice(0, 200));
+    conv.set('last_message_at', at);
+  }
   app.save(conv);
   const msg = fn.newRecord(app, 'Message', {
     conversation_id: conv.id,
@@ -125,11 +137,13 @@ function recevoir(app, d) {
     text: texte,
     image_url: '',
     reply_to_id: '',
-    read_by: [systeme.id],
+    // Import des anciens messages (silencieux) : déjà lus, sans notification.
+    read_by: silencieux ? [systeme.id].concat(membres.map((m) => m.uid)) : [systeme.id],
     created_by_id: systeme.id,
     courriel: { sens: 'entrant', de: email, nom, sujet, message_id: messageId, source: d.source === 'site' ? 'site' : 'email' },
   });
   app.save(msg);
+  if (silencieux) return { ok: true, conversation_id: conv.id, message_id: msg.id };
   try {
     require(`${__hooks}/lib/notifications.js`).messagePush(msg);
   } catch (_) {
@@ -180,6 +194,6 @@ function envoyerReponse(app, conv, message, caller) {
 }
 
 module.exports = {
-  MAX_TEXTE, liens, emailValide, sujetReponse, texteEntrant, fil, nomConversation, lireJson,
+  MAX_TEXTE, dateFr, liens, emailValide, sujetReponse, texteEntrant, fil, nomConversation, lireJson,
   membresRelies, recevoir, envoyerReponse,
 };

@@ -37,3 +37,9 @@ test('adresses et nom de conversation', () => {
   assert.equal(c.nomConversation('', 'jean@exemple.fr'), '✉️ jean@exemple.fr');
   assert.equal(c.nomConversation('Jean Rabe', 'jean@exemple.fr'), '✉️ Jean Rabe');
 });
+
+test('import des anciens messages : date d’origine', () => {
+  assert.equal(c.dateFr('2026-03-12 14:05:00.000Z'), '12/03/2026');
+  assert.equal(c.dateFr(''), '');
+  assert.equal(c.texteEntrant({ sujet: 'Visite', texte: 'Salut', source: 'site', date: '12/03/2026' }), '📅 Reçu le 12/03/2026\n🌐 Message du formulaire du site chay.fr\nObjet : Visite\n\nSalut');
+});

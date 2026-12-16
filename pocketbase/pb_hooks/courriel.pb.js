@@ -20,3 +20,35 @@ routerAdd('POST', '/api/chay/courriel/entrant', (e) => {
     return r;
   });
 });
+
+// Import UNIQUE des messages du formulaire (ContactMessage) reçus depuis `depuis` (par défaut : les dernières
+// 24 heures) dans les conversations e-mail : superuser seulement (scripts/importer-formulaire.mjs). Sans doublon
+// (message_id « site-<id>@chay.fr », comme les nouveaux), déjà lus, sans notification, avec leur date d'origine.
+// { appliquer: false } : simple comptage.
+routerAdd('POST', '/api/chay/courriel/importer-formulaire', (e) => {
+  const fn = require(`${__hooks}/lib/fn.js`);
+  return fn.run(e, 'importerFormulaire', 'Import impossible', () => {
+    let su = false;
+    try { su = e.hasSuperuserAuth(); } catch (_) { su = false; }
+    if (!su) throw new fn.HttpError(403, 'superuser requis');
+    const cc = require(`${__hooks}/lib/courrielChay.js`);
+    const b = fn.readBody(e);
+    const appliquer = b.appliquer === true;
+    const depuis = typeof b.depuis === 'string' && /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}/.test(b.depuis)
+      ? b.depuis : new Date(Date.now() - 24 * 3600 * 1000).toISOString().replace('T', ' ');
+    const rows = $app.findRecordsByFilter('ContactMessage', 'created >= {:d}', 'created', 0, 0, { d: depuis });
+    const bilan = { total: rows.length, importes: 0, deja: 0, refuses: 0 };
+    for (const r of rows) {
+      const messageId = `site-${r.id}@chay.fr`;
+      const deja = $app.findRecordsByFilter('Message', 'courriel.message_id = {:m}', '', 1, 0, { m: messageId });
+      if (deja.length) { bilan.deja++; continue; }
+      if (!appliquer) { bilan.importes++; continue; }
+      const res = cc.recevoir($app, {
+        de: r.getString('email'), nom: r.getString('name'), sujet: r.getString('subject'), texte: r.getString('message'),
+        message_id: messageId, source: 'site', date: cc.dateFr(r.getString('created')), at: r.getString('created'),
+      }, { silencieux: true });
+      if (res.ok) bilan.importes++; else bilan.refuses++;
+    }
+    return bilan;
+  });
+});
