@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { MessageCircle, PenSquare, Search } from "lucide-react";
+import { MessageCircle, PenSquare, Phone, Search } from "lucide-react";
+import { Link } from "react-router-dom";
 import { isOnline } from "@/hooks/usePresence";
 import { usePreferences } from "@/lib/PreferencesContext";
 import PullToRefresh from "@/components/PullToRefresh";
@@ -122,13 +123,23 @@ export default function ConversationList({
           <h1 className="font-display font-extrabold text-3xl">
             <span className="brand-gradient-text">Messages</span>
           </h1>
-          <button
-            onClick={onNew}
-            className="h-11 w-11 rounded-full brand-gradient text-white grid place-items-center shadow-sm hover:scale-105 transition"
-            aria-label="Nouvelle conversation"
-          >
-            <PenSquare className="h-5 w-5" />
-          </button>
+          <div className="flex items-center gap-2">
+            {/* 1.4.22 (lot 2) : historique des appels */}
+            <Link
+              to="/appels"
+              className="h-11 w-11 rounded-full border border-border bg-card text-primary grid place-items-center hover:scale-105 transition"
+              aria-label="Historique des appels"
+            >
+              <Phone className="h-5 w-5" />
+            </Link>
+            <button
+              onClick={onNew}
+              className="h-11 w-11 rounded-full brand-gradient text-white grid place-items-center shadow-sm hover:scale-105 transition"
+              aria-label="Nouvelle conversation"
+            >
+              <PenSquare className="h-5 w-5" />
+            </button>
+          </div>
         </header>
 
         <div className="flex items-center gap-2 rounded-full border border-border bg-card px-3 py-2 mb-3">

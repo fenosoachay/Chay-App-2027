@@ -13,11 +13,11 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Room, RoomEvent, Track } from "livekit-client";
-import { ChevronDown, Mic, MicOff, PhoneOff, RefreshCw, SwitchCamera, Video, VideoOff, Volume2, VolumeX, Phone, MessageCircle, X } from "lucide-react";
+import { ChevronDown, Check, UserPlus, Mic, MicOff, PhoneOff, RefreshCw, SwitchCamera, Video, VideoOff, Volume2, VolumeX, Phone, MessageCircle, X } from "lucide-react";
 import Avatar from "@/components/messages/Avatar";
 import useMemberDirectory from "@/hooks/useMemberDirectory";
 import { useBackHandler } from "@/hooks/useBackHandler";
-import { quitterAppel, chrono } from "@/lib/appels";
+import { quitterAppel, chrono, inviterAppel } from "@/lib/appels";
 import { sonnerieSortante, arreterSonnerie, sonConnecte, sonFin, sonOccupe } from "@/lib/sonnerie";
 import {
   audioNatif, debutAudioAppel, demanderAutorisations, ecouterAppelNatif, etatAutorisations, finAudioAppel, hautParleurAppel,
@@ -103,6 +103,9 @@ export default function AppelEcran({ session, user, attente, onRepondreAttente, 
   const [fin, setFin] = useState(null); // null | "termine" | "manque" | "refuse" | "occupe"
   const [bloque, setBloque] = useState(null); // autorisations refusées : { micro, camera }
   const [pip, setPip] = useState(false); // Android : fenêtre « image dans l'image »
+  const [ajout, setAjout] = useState(false); // 1.4.22 (lot 2) : inviter des membres (appel de groupe)
+  const [choix, setChoix] = useState([]);
+  const [envoiInvit, setEnvoiInvit] = useState("");
   const demarrer = useRef(null);
   const [, setTic] = useState(0);
   const fini = useRef(false);
@@ -350,6 +353,11 @@ export default function AppelEcran({ session, user, attente, onRepondreAttente, 
             <ChevronDown className="h-6 w-6" />
           </button>
         )}
+        {appel.groupe && !fin && (
+          <button type="button" onClick={() => { setAjout(true); setChoix([]); setEnvoiInvit(""); }} aria-label="Ajouter des participants" className="order-last grid h-10 w-10 place-items-center rounded-full bg-white/10 backdrop-blur">
+            <UserPlus className="h-5 w-5" />
+          </button>
+        )}
         <div className="min-w-0 flex-1">
           {(enVideoPleine || appel.groupe) && <div className="truncate text-sm font-bold">{nomAutre}</div>}
           {(enVideoPleine || appel.groupe) && <div className="text-xs tabular-nums text-white/75">{appel.groupe && !fin ? `${autres.length + 1} participant${autres.length ? "s" : ""} · ` : ""}{statut}</div>}
@@ -404,6 +412,49 @@ export default function AppelEcran({ session, user, attente, onRepondreAttente, 
         )}
         {reconnexion && !fin && <div className="mt-2 flex items-center justify-center gap-1.5 text-xs text-white/75"><RefreshCw className="h-3.5 w-3.5 animate-spin" /> Reconnexion…</div>}
       </div>
+      {ajout && !fin && (() => {
+        const connectes = new Set([user.id, ...autres.map((p) => p.identity)]);
+        const invites = new Set((appel.invites || []).filter((x) => x && Date.now() - Number(x.at || 0) < 60000).map((x) => x.id));
+        const membres = (appel.participant_ids || []).filter((id) => !connectes.has(id));
+        const inviter = async () => {
+          if (!choix.length) return;
+          setEnvoiInvit("envoi");
+          try { await inviterAppel(appel.id, choix); setEnvoiInvit("ok"); setChoix([]); } catch (e) { setEnvoiInvit(e?.message || "Invitation impossible"); }
+        };
+        return (
+          <div className="absolute inset-0 z-[5] flex items-end bg-black/50" onClick={() => setAjout(false)} role="presentation">
+            <div role="dialog" aria-label="Ajouter des participants" className="max-h-[75vh] w-full overflow-y-auto rounded-t-[1.75rem] bg-neutral-900 p-5" style={{ paddingBottom: "calc(var(--sa-bottom, 0px) + 1.25rem)" }} onClick={(e) => e.stopPropagation()}>
+              <div className="mb-3 flex items-center justify-between">
+                <h3 className="text-lg font-bold">Ajouter à l'appel</h3>
+                <button type="button" onClick={() => setAjout(false)} aria-label="Fermer" className="grid h-9 w-9 place-items-center rounded-full bg-white/10"><X className="h-4 w-4" /></button>
+              </div>
+              {!membres.length && <p className="py-6 text-center text-sm text-white/70">Tous les membres du groupe sont déjà dans l'appel.</p>}
+              <ul className="space-y-1">
+                {membres.map((id) => {
+                  const coche = choix.includes(id);
+                  return (
+                    <li key={id}>
+                      <button type="button" onClick={() => setChoix((c) => (coche ? c.filter((x) => x !== id) : [...c, id]))} className="flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left hover:bg-white/5">
+                        <Avatar name={nameOf(id)} src={avatarOf(id)} size={40} />
+                        <span className="min-w-0 flex-1 truncate font-semibold">{nameOf(id)}</span>
+                        {invites.has(id) && <span className="text-xs text-emerald-400">Invité · sonne…</span>}
+                        <span className={`grid h-6 w-6 place-items-center rounded-full border ${coche ? "border-[#2BB673] bg-[#2BB673]" : "border-white/40"}`}>{coche && <Check className="h-4 w-4" />}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+              {envoiInvit === "ok" && <p className="mt-3 text-center text-sm text-emerald-400" role="status">Invitation envoyée : leur téléphone sonne.</p>}
+              {envoiInvit && envoiInvit !== "ok" && envoiInvit !== "envoi" && <p className="mt-3 text-center text-sm text-red-400" role="alert">{envoiInvit}</p>}
+              {membres.length > 0 && (
+                <button type="button" disabled={!choix.length || envoiInvit === "envoi"} onClick={inviter} className="mt-4 w-full rounded-full bg-[#2BB673] py-3 text-sm font-bold disabled:opacity-50">
+                  {envoiInvit === "envoi" ? "Envoi…" : `Inviter${choix.length ? ` (${choix.length})` : ""}`}
+                </button>
+              )}
+            </div>
+          </div>
+        );
+      })()}
       {autres.map((p) => <Voix key={`voix-${p.identity}`} p={p} />)}
     </div>,
     document.body,

@@ -69,6 +69,7 @@ const Contact = lazy(() => import("@/pages/Contact"));
 const Requests = lazy(() => import("@/pages/Requests"));
 const Admin = lazy(() => import("@/pages/Admin"));
 const Messages = lazy(() => import("@/pages/Messages"));
+const Appels = lazy(() => import("@/pages/Appels")); // 1.4.22 (lot 2) : historique des appels
 import AppLoader from '@/components/AppLoader';
 import ErrorBoundary from '@/components/ErrorBoundary';
 import { AudioPlayerProvider } from '@/lib/AudioPlayerContext';
@@ -180,6 +181,7 @@ const AuthenticatedApp = () => {
           <Route path="/requests" element={<Requests />} />
           <Route path="/admin/*" element={<Admin />} />
           <Route path="/messages" element={<RequiresOnline><Messages /></RequiresOnline>} />
+          <Route path="/appels" element={<RequiresOnline><Appels /></RequiresOnline>} />
           <Route path="/settings" element={<Settings />} />
           <Route path="/notifications" element={<Notifications />} />
           <Route path="/recherche" element={<Recherche />} />

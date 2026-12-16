@@ -7,11 +7,17 @@ export const demarrerAppel = (conversationId, type) => fn("appelDemarrer", { con
 export const rejoindreAppel = (appelId) => fn("appelRejoindre", { appel_id: appelId });
 export const quitterAppel = (appelId) => fn("appelQuitter", { appel_id: appelId }).catch(() => null);
 export const refuserAppel = (appelId, motif) => fn("appelRefuser", { appel_id: appelId, motif }).catch(() => null);
+// 1.4.22 (lot 2) : inviter des membres pendant un appel de groupe ; supprimer des appels de MON historique.
+export const inviterAppel = (appelId, userIds) => fn("appelInviter", { appel_id: appelId, user_ids: userIds });
+export const masquerAppels = (appelIds) => fn("appelMasquer", { appel_ids: appelIds });
+const INVITATION_MS = 60 * 1000;
+const inviteRecent = (appel, uid) => (appel.invites || []).some((x) => x && x.id === uid && Date.now() - Number(x.at || 0) < INVITATION_MS);
 
-/** Appel qui sonne pour `uid` (il n'en est pas l'auteur et n'y est pas encore). */
+/** Appel qui sonne pour `uid` (il n'en est pas l'auteur et n'y est pas encore), ou invitation à un appel de groupe. */
 export function estEntrant(appel, uid) {
-  return !!appel && !!uid && appel.statut === "sonne" && appel.initiateur_id !== uid
-    && (appel.participant_ids || []).includes(uid) && !(appel.presents || []).includes(uid);
+  if (!appel || !uid || !(appel.participant_ids || []).includes(uid) || (appel.presents || []).includes(uid)) return false;
+  if (appel.statut === "sonne" && appel.initiateur_id !== uid) return true;
+  return appel.statut === "en_cours" && Boolean(appel.groupe) && inviteRecent(appel, uid);
 }
 
 export const estActif = (appel) => !!appel && (appel.statut === "sonne" || appel.statut === "en_cours");

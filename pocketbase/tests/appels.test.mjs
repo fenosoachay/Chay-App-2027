@@ -55,3 +55,18 @@ test('collection AnnonceFete : lecture publique des fêtes actives, écriture ad
   assert.equal(c.createRule, '@request.auth.role = "admin"');
   assert.ok(c.fields.some((f) => f.name === 'decorations' && f.type === 'json'));
 });
+
+test('1.4.22 inviter : membres du groupe pas encore là, sans doublon, invitation valable 60 s', () => {
+  const p = { participant_ids: ['a', 'b', 'c', 'd'], presents: ['a', 'b'], invites: [{ id: 'c', par: 'a', at: 1000 }] };
+  let r = ap.inviter(p, 'a', ['b', 'c', 'd', 'x', 'a'], 30000);
+  assert.deepEqual(r.nouveaux, ['d']); // b déjà là, c déjà invité, x pas membre, a soi-même
+  r = ap.inviter(p, 'a', ['c'], 1000 + 61000);
+  assert.deepEqual(r.nouveaux, ['c']); // invitation expirée : on peut relancer
+  assert.equal(r.invites.filter((x) => x.id === 'c').length, 1);
+});
+
+test('1.4.22 masquer : une seule fois par personne', () => {
+  assert.deepEqual(ap.masquer({ masque_pour: ['a'] }, 'b'), ['a', 'b']);
+  assert.deepEqual(ap.masquer({ masque_pour: ['a'] }, 'a'), ['a']);
+  assert.deepEqual(ap.masquer({}, 'a'), ['a']);
+});

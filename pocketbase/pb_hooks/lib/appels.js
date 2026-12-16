@@ -126,4 +126,34 @@ function clore(appel, demande, parInitiateur) {
   }
 }
 
-module.exports = { acces, clore, occupe, finSonnerie, TYPES, ACTIFS, STATUTS, SONNERIE_MS, DUREE_MAX_MS, JETON_S, duree, resume, statutFin, contenuJeton, nomDe, sonneTropLongtemps };
+/**
+ * 1.4.22 (lot 2) — Invitations pendant un appel de groupe : membres de la conversation pas encore dans l'appel.
+ * `invites` = [{ id, par, at }] ; renvoie la nouvelle liste et les ids réellement invités (max 20 par appel).
+ */
+const INVITATION_MS = 60 * 1000;
+function inviter(p, callerId, ids, maintenant) {
+  const presents = p.presents || [];
+  const membres = p.participant_ids || [];
+  const avant = Array.isArray(p.invites) ? p.invites : [];
+  const recents = avant.filter((x) => x && maintenant - Number(x.at || 0) < INVITATION_MS);
+  const nouveaux = [];
+  for (const id of ids || []) {
+    if (typeof id !== 'string' || !id || id === callerId) continue;
+    if (membres.indexOf(id) === -1 || presents.indexOf(id) !== -1) continue;
+    if (recents.some((x) => x.id === id) || nouveaux.indexOf(id) !== -1) continue;
+    nouveaux.push(id);
+  }
+  const liste = recents.filter((x) => nouveaux.indexOf(x.id) === -1)
+    .concat(nouveaux.map((id) => ({ id, par: callerId, at: maintenant })))
+    .slice(-20);
+  return { invites: liste, nouveaux };
+}
+
+/** 1.4.22 (lot 2) — « Supprimer de mon historique » : liste des personnes qui ne voient plus l'appel. */
+function masquer(p, uid) {
+  const l = Array.isArray(p.masque_pour) ? p.masque_pour.slice() : [];
+  if (l.indexOf(uid) === -1) l.push(uid);
+  return l;
+}
+
+module.exports = { inviter, masquer, INVITATION_MS, acces, clore, occupe, finSonnerie, TYPES, ACTIFS, STATUTS, SONNERIE_MS, DUREE_MAX_MS, JETON_S, duree, resume, statutFin, contenuJeton, nomDe, sonneTropLongtemps };

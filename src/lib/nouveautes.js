@@ -28,6 +28,8 @@ export const NOUVEAUTES = [
       n("messages", "Appel hors de l'app", "L'appel continue quand vous quittez l'app : notification « Appel en cours » pour revenir ou raccrocher, petite fenêtre vidéo en appel vidéo."),
       n("messages", "Son des appels", "Les boutons de volume règlent bien l'appel ; casque et écouteurs Bluetooth pris en charge."),
       n("messages", "Autorisations", "Micro et caméra demandés une seule fois ; s'ils sont refusés, Chay explique pourquoi et ouvre les réglages."),
+      n("messages", "Historique des appels", "Bouton téléphone dans Messages : appels entrants, sortants, manqués, durée ; rappeler ou supprimer de votre historique."),
+      n("messages", "Ajouter à un appel de groupe", "Pendant un appel de groupe, invitez les membres absents : leur téléphone sonne."),
     ],
   },
   {

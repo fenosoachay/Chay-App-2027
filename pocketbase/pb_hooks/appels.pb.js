@@ -147,6 +147,64 @@ routerAdd('POST', '/api/fn/appelRefuser', (e) => {
   });
 });
 
+// 1.4.22 (lot 2) — Inviter des membres du groupe pendant un appel : leur téléphone sonne (dans l'app et app fermée).
+routerAdd('POST', '/api/fn/appelInviter', (e) => {
+  const fn = require(`${__hooks}/lib/fn.js`);
+  const ap = require(`${__hooks}/lib/appels.js`);
+  return fn.run(e, 'appelInviter', 'Erreur interne', () => {
+    const caller = fn.requireUser(e, 'Unauthorized');
+    const body = fn.readBody(e);
+    const id = fn.requireString(body, 'appel_id', 'appel_id requis', 64);
+    const ids = Array.isArray(body.user_ids) ? body.user_ids.slice(0, 20) : [];
+    const appel = fn.findById('Appel', id);
+    if (!appel) throw new fn.HttpError(404, 'Appel introuvable');
+    const p = fn.plain(appel);
+    if (!p.groupe) throw new fn.HttpError(400, 'On ne peut inviter que dans un appel de groupe.');
+    if ((p.presents || []).indexOf(caller.id) === -1) throw new fn.HttpError(403, 'Forbidden');
+    if (ap.ACTIFS.indexOf(p.statut) === -1) throw new fn.HttpError(410, 'Cet appel est terminé.');
+    const r = ap.inviter(p, caller.id, ids, Date.now());
+    if (!r.nouveaux.length) return { ok: true, invites: 0 };
+    appel.set('invites', r.invites);
+    $app.save(appel);
+    try {
+      const nom = ap.nomDe(caller);
+      require(`${__hooks}/lib/push.js`).sendToUsers(r.nouveaux, {
+        title: `${nom} vous invite à un appel`,
+        body: `${p.type === 'video' ? 'Appel vidéo' : 'Appel vocal'} de groupe · touchez pour rejoindre`,
+        target_type: 'message', target_id: p.conversation_id, canal: 'appel', appel_id: appel.id,
+        route: `/messages?c=${encodeURIComponent(p.conversation_id)}&appel=${appel.id}`,
+      }, 'appelInviter');
+    } catch (_) {
+      $app.logger().warn('[appels] invitation impossible');
+    }
+    return { ok: true, invites: r.nouveaux.length };
+  });
+});
+
+// 1.4.22 (lot 2) — « Supprimer de mon historique » (les autres participants gardent l'appel dans le leur).
+routerAdd('POST', '/api/fn/appelMasquer', (e) => {
+  const fn = require(`${__hooks}/lib/fn.js`);
+  const ap = require(`${__hooks}/lib/appels.js`);
+  return fn.run(e, 'appelMasquer', 'Erreur interne', () => {
+    const caller = fn.requireUser(e, 'Unauthorized');
+    const body = fn.readBody(e);
+    const ids = (Array.isArray(body.appel_ids) ? body.appel_ids : [body.appel_id]).filter((x) => typeof x === 'string' && x.length <= 64).slice(0, 100);
+    if (!ids.length) throw new fn.HttpError(400, 'appel_ids requis');
+    let n = 0;
+    for (const id of ids) {
+      const appel = fn.findById('Appel', id);
+      if (!appel) continue;
+      const p = fn.plain(appel);
+      if ((p.participant_ids || []).indexOf(caller.id) === -1) continue;
+      if (ap.ACTIFS.indexOf(p.statut) !== -1) continue; // jamais un appel en cours
+      appel.set('masque_pour', ap.masquer(p, caller.id));
+      $app.save(appel);
+      n += 1;
+    }
+    return { ok: true, masques: n };
+  });
+});
+
 // Toutes les minutes : appel sans réponse (50 s) -> manqué ; appel oublié (4 h) -> terminé.
 cronAdd('appels_delais', '* * * * *', () => {
   const ap = require(`${__hooks}/lib/appels.js`);
