@@ -3,7 +3,9 @@ import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import useMemberDirectory from "@/hooks/useMemberDirectory";
-import { X, ChevronLeft, ChevronRight, PenLine, Send, Loader2, Pencil, Trash2, Check } from "lucide-react";
+import { X, ChevronLeft, ChevronRight, Send, Loader2, Pencil, Trash2, Check, Heart, MessageCircle } from "lucide-react";
+import { useJaimes } from "@/hooks/useJaimes";
+import { REACTION_PAR_DEFAUT } from "@/lib/reactions";
 import { useBackHandler } from "@/hooks/useBackHandler";
 import useKeyboardShortcuts from "@/hooks/useKeyboardShortcuts";
 import { parseWixMediaUrl, buildTransformUrl } from "@/components/ui/image-helpers";
@@ -53,6 +55,8 @@ export default function GalleryViewer({ items = [], index, onClose, onItemUpdate
     if (index !== null && index !== undefined) setI(index);
   }
   const [showComments, setShowComments] = useState(false);
+  // 1.4.28 (maquette B) : cœur sur la photo (même système de réactions que les vidéos verticales).
+  const jaimes = useJaimes(items[i]?.id ? [items[i].id] : []);
   // 1.4.28 : plein écran (rien que la photo). Automatique à l'horizontale ; un simple toucher l'active ou le retire.
   const paysage = () => typeof window !== "undefined" && window.matchMedia?.("(orientation: landscape)").matches;
   const [pleinEcran, setPleinEcran] = useState(() => Boolean(paysage()) && typeof window !== "undefined" && window.innerHeight < 600);
@@ -422,17 +426,29 @@ export default function GalleryViewer({ items = [], index, onClose, onItemUpdate
           )}
 
           {/* Commentaires : bandeau sous la photo */}
+          {/* 1.4.28 (maquette B) : cœur + « Commentaires » côte à côte, texte plus petit, sans crayon. */}
           {!showComments && !sansCommentaires && !pleinEcran && (
-            <button
-              onClick={(e) => { e.stopPropagation(); setShowComments(true); }}
-              className="absolute bottom-[calc(var(--sa-bottom)+1rem)] left-1/2 z-20 inline-flex -translate-x-1/2 items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm font-medium text-white hover:bg-white/20"
-              aria-label="Voir les commentaires"
-            >
-              <PenLine className="h-4 w-4" />
-              {comments.length > 0
-                ? `${comments.length} commentaire${comments.length > 1 ? "s" : ""}`
-                : "Soyez le premier à commenter"}
-            </button>
+            <div className="absolute bottom-[calc(var(--sa-bottom)+1rem)] left-1/2 z-20 flex -translate-x-1/2 items-center gap-1 rounded-full bg-black/45 p-1 text-xs font-semibold text-white">
+              {current?.id && (
+                <button
+                  onClick={(e) => { e.stopPropagation(); jaimes.reagir(current.id, REACTION_PAR_DEFAUT); }}
+                  aria-pressed={Boolean(jaimes.maReaction(current.id))}
+                  aria-label={jaimes.maReaction(current.id) ? "Retirer mon cœur" : "Mettre un cœur"}
+                  className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 hover:bg-white/15"
+                >
+                  <Heart className={`h-4 w-4 ${jaimes.maReaction(current.id) ? "fill-[#ff4d6d] text-[#ff4d6d]" : ""}`} />
+                  {jaimes.compte(current.id) || ""}
+                </button>
+              )}
+              <button
+                onClick={(e) => { e.stopPropagation(); setShowComments(true); }}
+                className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 hover:bg-white/15"
+                aria-label="Voir les commentaires"
+              >
+                <MessageCircle className="h-4 w-4" />
+                Commentaires{comments.length > 0 ? ` (${comments.length})` : ""}
+              </button>
+            </div>
           )}
 
           {/* Indicateur seulement tant qu'AUCUNE photo n'est affichée (première ouverture) */}
@@ -578,7 +594,7 @@ export default function GalleryViewer({ items = [], index, onClose, onItemUpdate
                   ))
                 ) : (
                   <p className="text-sm text-white/50">
-                    Soyez le premier à commenter
+                    Aucun commentaire pour le moment.
                   </p>
                 )}
               </div>

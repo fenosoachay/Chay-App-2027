@@ -31,6 +31,9 @@ export const NOUVEAUTES = [
       n("messages", "Conversations", "Elles s'ouvrent toujours sur les derniers messages ; le bouton retour ramène à la liste des messages."),
       n("multimedia", "Durées en heures", "Les audios et vidéos de plus d'une heure affichent la durée en heures (1:35:12, 1h35)."),
       n("multimedia", "Galerie en plein écran", "Tournez le téléphone : la photo s'affiche seule, en grand. Un toucher montre ou cache les boutons."),
+      n("multimedia", "Cœurs dans la galerie", "Mettez un cœur sur une photo ; « Commentaires » est juste à côté."),
+      n("multimedia", "Paroles des chants", "La fenêtre des paroles ne bouge plus ; boutons « Écouter » et « Notes » bien visibles, sous le titre."),
+      n("multimedia", "Vidéos verticales", "Réactions, vues et son dans des carrés arrondis, alignés à droite."),
     ],
   },
   {

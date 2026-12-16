@@ -7,7 +7,7 @@ import { useAudioPlayer } from "@/lib/AudioPlayerContext";
 // la Webradio du site). La musique passe par le lecteur de l'app : barre de notification pendant la lecture, et
 // elle continue si on ferme la parole. Pas de plein écran (piste « discrète »).
 // 1.4.18 (Les chants) : `onFin` appelé quand la musique se termine ; `lancer` = démarrer dès qu'elle est prête.
-export default function LecteurParole({ musiqueId, titreParole, onFin, lancer = false }) {
+export default function LecteurParole({ musiqueId, titreParole, onFin, lancer = false, libelle = false }) {
   const { currentTrack, isPlaying, play, toggle } = useAudioPlayer();
   const [piste, setPiste] = useState(null);
 
@@ -38,18 +38,19 @@ export default function LecteurParole({ musiqueId, titreParole, onFin, lancer = 
     else jouer(piste);
   };
 
+  // 1.4.28 : plus de halo qui pulse (la fenêtre des paroles semblait bouger) ; en lecture, un anneau fixe.
+  // `libelle` : bouton large « Écouter » / « Pause » (fenêtre des paroles) ; sinon bouton rond (chants de l'accueil).
+  const couleur = joue ? "bg-gradient-to-br from-[#ffd66b] to-[#f0a81c] ring-2 ring-[#f5b93a]/60 ring-offset-2 ring-offset-background" : "bg-gradient-to-br from-[#ffe08a] to-[#f5b93a]";
   return (
     <button
       type="button"
       onClick={appuyer}
       aria-label={joue ? "Pause" : `Écouter ${piste.title || "la musique"}`}
       title={piste.title || "Écouter"}
-      className={`relative grid h-10 w-10 shrink-0 place-items-center rounded-full text-[#1a1206] shadow-[0_4px_14px_rgba(245,180,40,0.45)] transition active:scale-95 ${
-        joue ? "bg-gradient-to-br from-[#ffd66b] to-[#f0a81c]" : "bg-gradient-to-br from-[#ffe08a] to-[#f5b93a]"
-      }`}
+      className={`relative inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-full text-[#1a1206] shadow-[0_4px_14px_rgba(245,180,40,0.35)] transition active:scale-95 ${libelle ? "px-4 text-sm font-bold" : "w-10"} ${couleur}`}
     >
-      {joue && <span className="absolute inset-0 animate-ping rounded-full bg-[#f5b93a]/40" aria-hidden="true" />}
-      {joue ? <Pause className="relative h-4 w-4" fill="currentColor" /> : <Play className="relative ml-0.5 h-4 w-4" fill="currentColor" />}
+      {joue ? <Pause className="h-4 w-4" fill="currentColor" /> : <Play className={`h-4 w-4 ${libelle ? "" : "ml-0.5"}`} fill="currentColor" />}
+      {libelle && <span>{joue ? "Pause" : "Écouter"}</span>}
     </button>
   );
 }

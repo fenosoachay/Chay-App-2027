@@ -20,11 +20,15 @@ import { REACTIONS, emojiDe } from "@/lib/reactions";
 
 const compact = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1).replace(".0", "")} M` : n >= 1000 ? `${(n / 1000).toFixed(1).replace(".0", "")} k` : String(n));
 
+// 1.4.28 (maquette C) : chaque icône dans un carré aux coins arrondis, fond transparent, tous de la même taille et
+// alignés au bord droit (avant : ronds sombres flous).
+const CARRE = "grid h-12 w-12 place-items-center rounded-[14px] border border-white/25 bg-white/10 shadow-[0_2px_10px_rgba(0,0,0,0.25)]";
+
 function Action({ label, valeur, onClick, children, actif = false }) {
   return (
-    <button type="button" onClick={onClick} aria-label={label} aria-pressed={actif} className="flex flex-col items-center gap-1">
-      <span className="grid h-12 w-12 place-items-center rounded-full bg-black/35 backdrop-blur">{children}</span>
-      {valeur !== undefined && <span className="text-xs font-bold drop-shadow">{valeur}</span>}
+    <button type="button" onClick={onClick} aria-label={label} aria-pressed={actif} className="flex w-14 flex-col items-center gap-1">
+      <span className={`${CARRE} ${actif ? "border-white/60 bg-white/20" : ""}`}>{children}</span>
+      {valeur !== undefined && <span className="max-w-full truncate text-[11px] font-bold drop-shadow">{valeur}</span>}
     </button>
   );
 }
@@ -32,9 +36,9 @@ function Action({ label, valeur, onClick, children, actif = false }) {
 function Vues({ item }) {
   const n = useCompteur({ type: "piste", id: item.track_id }, item.listen_count);
   return (
-    <div className="flex flex-col items-center gap-1" aria-label={`${n || 0} vues`}>
-      <span className="grid h-12 w-12 place-items-center rounded-full bg-black/35 backdrop-blur"><Eye className="h-6 w-6" /></span>
-      <span className="text-xs font-bold drop-shadow">{compact(Math.max(0, Math.floor(Number(n) || 0)))}</span>
+    <div className="flex w-14 flex-col items-center gap-1" aria-label={`${n || 0} vues`}>
+      <span className={CARRE}><Eye className="h-6 w-6" /></span>
+      <span className="max-w-full truncate text-[11px] font-bold drop-shadow">{compact(Math.max(0, Math.floor(Number(n) || 0)))}</span>
     </div>
   );
 }
@@ -200,7 +204,7 @@ export default function DefilementVertical({ items, depart = 0, titre, onClose }
             )}
 
             {/* Colonne de droite, comme TikTok (sans bouton Partager, retiré à la demande). */}
-            <div className="absolute right-3 bottom-[max(6rem,calc(var(--sa-bottom)+5rem))] z-10 flex flex-col items-center gap-5">
+            <div className="absolute right-2 bottom-[max(6rem,calc(var(--sa-bottom)+5rem))] z-10 flex flex-col items-end gap-4">
               <div className="relative">
                 <Action
                   label={jaimes.maReaction(r.track_id) ? "Changer ou retirer ma réaction" : "Réagir"}

@@ -72,27 +72,34 @@ export default function ParolesCard({ texte, variante = "carte" }) {
       </button>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className={`max-w-2xl max-h-[88vh] overflow-y-auto sm:rounded-3xl ${depuisNotif ? "chay-brille" : ""}`}>
-          <div className="pr-7">
+        {/* 1.4.28 : hauteur fixe (avant : la fenêtre se recentrait — elle « bougeait » — dès que son contenu changeait :
+            musique chargée, notes affichées) ; titre à gauche avec la place de la croix ; boutons Écouter / Notes
+            en dessous (avant : collés sous la croix de fermeture). */}
+        <DialogContent className={`max-w-2xl h-[88dvh] max-h-[88dvh] content-start overflow-y-auto sm:rounded-3xl ${depuisNotif ? "chay-brille" : ""}`}>
+          <div>
             {depuisNotif && <BadgeNotification className="mb-3" />}
-            <DialogHeader className="flex-row items-start gap-3 space-y-0">
-              <DialogTitle className="min-w-0 flex-1 font-display text-2xl md:text-3xl font-extrabold leading-[1.15] tracking-normal text-foreground">
+            <DialogHeader className="space-y-0 pr-10">
+              <DialogTitle className="font-display text-2xl md:text-3xl font-extrabold leading-[1.15] tracking-normal text-foreground">
                 {texte.title}
               </DialogTitle>
-              {aNotes && (
-                <button
-                  type="button"
-                  onClick={() => setNotes(!notes)}
-                  aria-pressed={voirNotes}
-                  aria-label={voirNotes ? "Masquer les notes des musiciens" : "Afficher les notes des musiciens"}
-                  title="Notes pour les musiciens"
-                  className={`grid h-10 w-10 shrink-0 place-items-center rounded-full transition active:scale-95 ${voirNotes ? "bg-[#f5b93a] text-[#1a1206] shadow-[0_4px_14px_rgba(245,180,40,0.45)]" : "bg-muted text-foreground/45"}`}
-                >
-                  <Music2 className="h-5 w-5" />
-                </button>
-              )}
-              {texte.musique_id && <LecteurParole musiqueId={texte.musique_id} titreParole={texte.title} />}
             </DialogHeader>
+            {(aNotes || texte.musique_id) && (
+              <div className="mt-4 flex flex-wrap items-center gap-2">
+                {texte.musique_id && <LecteurParole musiqueId={texte.musique_id} titreParole={texte.title} libelle />}
+                {aNotes && (
+                  <button
+                    type="button"
+                    onClick={() => setNotes(!notes)}
+                    aria-pressed={voirNotes}
+                    aria-label={voirNotes ? "Masquer les notes des musiciens" : "Afficher les notes des musiciens"}
+                    title="Notes pour les musiciens"
+                    className={`inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-bold transition active:scale-95 ${voirNotes ? "bg-[#f5b93a] text-[#1a1206]" : "border border-border bg-muted text-foreground/70"}`}
+                  >
+                    <Music2 className="h-4 w-4" /> {voirNotes ? "Paroles seules" : "Notes"}
+                  </button>
+                )}
+              </div>
+            )}
 
             <div className="my-5 h-px bg-border" />
 
