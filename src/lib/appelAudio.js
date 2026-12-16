@@ -64,7 +64,8 @@ export async function demanderAutorisations(video) {
       flux.getTracks().forEach((t) => t.stop());
       return { etat: "accorde", detail: "" };
     } catch (e) {
-      return { etat: etatErreurMedia(e), detail: e?.name || "" };
+      // Nom ET message du navigateur (« Permission denied by system » = bloqué par Windows / macOS, pas par le site).
+      return { etat: etatErreurMedia(e), detail: `${e?.name || "Erreur"}${e?.message ? ` : ${e.message}` : ""}`.slice(0, 160) };
     }
   };
   const m = await essayer({ audio: true });

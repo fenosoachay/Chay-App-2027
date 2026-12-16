@@ -236,7 +236,9 @@ export default function AppelEcran({ session, user, attente, onRepondreAttente, 
       // Autorisations d'abord : demandées une seule fois (le téléphone retient la réponse).
       const video = appel.type === "video";
       let a = await etatAutorisations(video);
-      if (a.micro === "a_demander" || a.camera === "a_demander") a = await demanderAutorisations(video);
+      // 1.4.26 : micro pas accordé -> on essaie quand même (le navigateur répond tout de suite s'il est bloqué, avec la
+      // raison exacte, affichée sur l'écran « Micro… »).
+      if (a.micro !== "accorde" || a.camera === "a_demander") a = await demanderAutorisations(video);
       if (a.micro !== "accorde") { setBloque(a); return; }
       setBloque(null);
       if (video && a.camera !== "accorde") {
@@ -267,7 +269,7 @@ export default function AppelEcran({ session, user, attente, onRepondreAttente, 
         connecte = false;
         room.disconnect();
         setMicro(false);
-        setBloque({ micro: etatErreurMedia(erreurMicro), camera: a.camera, detail: erreurMicro?.name || "" });
+        setBloque({ micro: etatErreurMedia(erreurMicro), camera: a.camera, detail: `${erreurMicro?.name || "Erreur"}${erreurMicro?.message ? ` : ${erreurMicro.message}` : ""}`.slice(0, 160) });
         return;
       }
       if (video && a.camera === "accorde") {
@@ -446,7 +448,7 @@ export default function AppelEcran({ session, user, attente, onRepondreAttente, 
               {sansMicro
                 ? "Pour que votre correspondant vous entende, Chay a besoin du micro. Il n'est utilisé que pendant les appels et les messages vocaux."
                 : "Pour que votre correspondant vous voie, Chay a besoin de la caméra pendant les appels vidéo."}
-              {" "}{audioNatif() ? "Autorisez-le dans les réglages du téléphone (Autorisations), puis revenez ici." : "Autorisez-le dans les réglages du navigateur (icône à gauche de l'adresse), puis réessayez."}
+              {" "}{audioNatif() ? "Autorisez-le dans les réglages du téléphone (Autorisations), puis revenez ici." : "Autorisez-le dans les réglages du navigateur (icône à gauche de l'adresse), puis réessayez. Sur Windows, vérifiez aussi Paramètres › Confidentialité › Microphone : « Autoriser les applications de bureau à accéder au microphone » doit être activé."}
             </p>
           </>
         )}
