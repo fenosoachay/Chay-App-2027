@@ -4,6 +4,12 @@
 // - bouton retour ou ⌄ : l'appel est RÉDUIT en bulle (jamais raccroché par erreur) ;
 // - fin : « Appel terminé », ou « Pas de réponse » / « … n'est pas disponible » / « … est occupé » avec Rappeler ;
 // - 2e appel pendant un appel : bandeau « Appel en attente » (Refuser / Raccrocher et répondre).
+// 1.4.22 (lot 1) :
+// - autorisations micro / caméra vérifiées AVANT de rejoindre (demandées une seule fois ; refusées : explication et
+//   bouton « Ouvrir les réglages » ; jamais d'appel affiché comme actif sans micro) ;
+// - appel réduit : bulle déplaçable + bouton vert « Revenir à l'appel » (BulleAppel), même session ;
+// - Android : notification « appel en cours » (Revenir / Raccrocher) et service qui garde l'appel vivant hors de
+//   l'app ; image dans l'image en appel vidéo ; volume de l'appel réglé par les boutons du téléphone.
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Room, RoomEvent, Track } from "livekit-client";
@@ -13,8 +19,12 @@ import useMemberDirectory from "@/hooks/useMemberDirectory";
 import { useBackHandler } from "@/hooks/useBackHandler";
 import { quitterAppel, chrono } from "@/lib/appels";
 import { sonnerieSortante, arreterSonnerie, sonConnecte, sonFin, sonOccupe } from "@/lib/sonnerie";
-import { audioNatif, debutAudioAppel, finAudioAppel, hautParleurAppel } from "@/lib/appelAudio";
+import {
+  audioNatif, debutAudioAppel, demanderAutorisations, ecouterAppelNatif, etatAutorisations, finAudioAppel, hautParleurAppel,
+  ouvrirReglagesApp, pipAppel, retourAppelEnAttente, serviceAppelDebut, serviceAppelFin,
+} from "@/lib/appelAudio";
 import { Rond } from "@/components/appels/BoutonAppel";
+import BulleAppel from "@/components/appels/BulleAppel";
 
 const EVENEMENTS = [
   RoomEvent.ParticipantConnected, RoomEvent.ParticipantDisconnected, RoomEvent.TrackSubscribed,
@@ -91,6 +101,9 @@ export default function AppelEcran({ session, user, attente, onRepondreAttente, 
   const [sonBloque, setSonBloque] = useState(false);
   const [reduit, setReduit] = useState(false);
   const [fin, setFin] = useState(null); // null | "termine" | "manque" | "refuse" | "occupe"
+  const [bloque, setBloque] = useState(null); // autorisations refusées : { micro, camera }
+  const [pip, setPip] = useState(false); // Android : fenêtre « image dans l'image »
+  const demarrer = useRef(null);
   const [, setTic] = useState(0);
   const fini = useRef(false);
   const aEuQuelquUn = useRef(false);
@@ -110,6 +123,8 @@ export default function AppelEcran({ session, user, attente, onRepondreAttente, 
     if (statut === "termine") setTimeout(() => onFin(), 1000);
   };
   const raccrocher = () => { if (!fini.current) quitterAppel(appel.id); fermer.current("termine"); };
+  const raccrocherRef = useRef(raccrocher);
+  raccrocherRef.current = raccrocher;
 
   // Retour : réduit l'appel (comme Messenger) ; quand il est réduit, le retour reprend son rôle normal.
   useBackHandler(!reduit && !fin, () => setReduit(true));
@@ -140,7 +155,14 @@ export default function AppelEcran({ session, user, attente, onRepondreAttente, 
     let connecte = false;
     room.on(RoomEvent.Disconnected, () => { if (connecte) fermer.current("termine"); });
     let verrou = null;
-    (async () => {
+    demarrer.current = async () => {
+      // Autorisations d'abord : demandées une seule fois (le téléphone retient la réponse).
+      const video = appel.type === "video";
+      let a = await etatAutorisations(video);
+      if (a.micro === "a_demander" || a.camera === "a_demander") a = await demanderAutorisations(video);
+      if (a.micro !== "accorde") { setBloque(a); return; }
+      setBloque(null);
+      if (video && a.camera !== "accorde") { setCamera(false); setErreur("Caméra refusée : appel sans vidéo. Vous pouvez l'autoriser dans les réglages."); }
       try {
         await room.connect(session.url, session.token);
         connecte = true;
@@ -153,9 +175,10 @@ export default function AppelEcran({ session, user, attente, onRepondreAttente, 
         await room.localParticipant.setMicrophoneEnabled(true);
       } catch {
         setMicro(false);
-        setErreur("Micro refusé : autorisez-le dans les réglages du téléphone.");
+        setBloque({ micro: "refuse", camera: a.camera });
+        return;
       }
-      if (appel.type === "video") {
+      if (video && a.camera === "accorde") {
         try { await room.localParticipant.setCameraEnabled(true, { facingMode: "user" }); } catch { setCamera(false); }
       }
       await room.startAudio().catch(() => {});
@@ -164,7 +187,8 @@ export default function AppelEcran({ session, user, attente, onRepondreAttente, 
       else if (session.sortant) sonnerieSortante();
       try { verrou = await navigator.wakeLock?.request("screen"); } catch { /* l'écran peut s'éteindre */ }
       maj();
-    })();
+    };
+    demarrer.current();
     const t = setInterval(() => setTic((x) => x + 1), 1000);
     return () => {
       clearInterval(t);
@@ -173,8 +197,28 @@ export default function AppelEcran({ session, user, attente, onRepondreAttente, 
       room.removeAllListeners();
       room.disconnect();
       finAudioAppel();
+      serviceAppelFin();
+      pipAppel(false);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Notification « appel en cours » (Android) : dès que l'appel est connecté ; la durée part de la mise en relation.
+  const connecteAuServeur = room.state === "connected";
+  useEffect(() => {
+    if (fin || !connecteAuServeur) return;
+    serviceAppelDebut(nomAutre, appel.type === "video", debut || 0);
+  }, [connecteAuServeur, debut, fin, nomAutre, appel.type]);
+
+  // Boutons de la notification et fenêtre « image dans l'image ».
+  useEffect(() => {
+    const stops = [
+      ecouterAppelNatif("raccrocher", () => raccrocherRef.current()),
+      ecouterAppelNatif("revenir", () => setReduit(false)),
+      ecouterAppelNatif("pip", (d) => setPip(Boolean(d?.actif))),
+    ];
+    retourAppelEnAttente().then((r) => { if (r) setReduit(false); });
+    return () => stops.forEach((f) => f());
   }, []);
 
   // Tout toucher débloque le son si le téléphone l'avait bloqué (lecture automatique refusée).
@@ -202,21 +246,51 @@ export default function AppelEcran({ session, user, attente, onRepondreAttente, 
   const statut = fin ? "" : reconnexion ? "Reconnexion…" : debut ? chrono((Date.now() - debut) / 1000)
     : session.occupe ? "En ligne sur un autre appel…" : session.sortant ? "Sonnerie…" : "Connexion…";
   const unAUn = !appel.groupe && autres.length <= 1;
+  const enVideo = Boolean(camera || videoAutre);
+  useEffect(() => { pipAppel(enVideo && !fin); }, [enVideo, fin]);
+
+  // ── Fenêtre « image dans l'image » (Android, appel vidéo, app quittée) : seulement la vidéo ──
+  if (pip && !fin) {
+    const principal = videoAutre || (camera ? moi : null);
+    return createPortal(
+      <div className="fixed inset-0 z-[120] bg-black text-white">
+        {principal ? <Tuile p={principal} grand local={principal === moi} miroir={principal === moi && face === "user"} nom={principal === moi ? "Moi" : nomDe(principal)} /> : <div className="grid h-full place-items-center"><Avatar name={nomAutre} src={photoAutre} size={64} /></div>}
+        {autres.map((p) => <Voix key={`voix-${p.identity}`} p={p} />)}
+      </div>,
+      document.body,
+    );
+  }
+
+  // ── Autorisations refusées : explication claire, réglages, réessayer ──
+  if (bloque && !fin) {
+    const sansMicro = bloque.micro !== "accorde";
+    return createPortal(
+      <div className="chay-appel-entree fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#121019] px-6 text-center text-white" style={{ paddingTop: "var(--sa-top)", paddingBottom: "var(--sa-bottom)" }}>
+        <div className="grid h-20 w-20 place-items-center rounded-full bg-white/10"><MicOff className="h-9 w-9" /></div>
+        <h2 className="mt-5 text-xl font-bold">{sansMicro ? "Micro nécessaire pour appeler" : "Caméra nécessaire pour la vidéo"}</h2>
+        <p className="mt-3 max-w-sm text-sm leading-relaxed text-white/80">
+          {sansMicro
+            ? "Pour que votre correspondant vous entende, Chay a besoin du micro. Il n'est utilisé que pendant les appels et les messages vocaux."
+            : "Pour que votre correspondant vous voie, Chay a besoin de la caméra pendant les appels vidéo."}
+          {" "}{audioNatif() ? "Autorisez-le dans les réglages du téléphone (Autorisations), puis revenez ici." : "Autorisez-le dans les réglages du navigateur (icône à gauche de l'adresse), puis réessayez."}
+        </p>
+        <div className="mt-6 flex w-full max-w-xs flex-col gap-2">
+          {audioNatif() && <button type="button" onClick={ouvrirReglagesApp} className="rounded-full bg-white py-3 text-sm font-bold text-neutral-900">Ouvrir les réglages</button>}
+          <button type="button" onClick={() => demarrer.current?.()} className="rounded-full bg-[#2BB673] py-3 text-sm font-bold">Réessayer</button>
+          <button type="button" onClick={raccrocher} className="rounded-full bg-[#E5383B] py-3 text-sm font-bold">Raccrocher</button>
+        </div>
+      </div>,
+      document.body,
+    );
+  }
 
   // ── Bulle (appel réduit) ──
   if (reduit && !fin) {
-    return createPortal(
-      <button
-        type="button"
-        onClick={() => setReduit(false)}
-        aria-label="Revenir à l'appel"
-        className="chay-bulle-appel fixed bottom-24 right-4 z-[100] h-32 w-24 overflow-hidden rounded-2xl bg-neutral-900 text-white shadow-2xl ring-2 ring-[#2BB673]"
-      >
+    return (
+      <BulleAppel statut={statut} onRevenir={() => setReduit(false)}>
         {videoAutre ? <Tuile p={videoAutre} grand nom={nomDe(videoAutre)} /> : <div className="grid h-full place-items-center"><Avatar name={nomAutre} src={photoAutre} size={52} /></div>}
-        <span className="absolute inset-x-0 bottom-0 bg-black/55 py-1 text-[11px] font-semibold tabular-nums">{statut}</span>
         {autres.map((p) => <Voix key={`voix-${p.identity}`} p={p} />)}
-      </button>,
-      document.body,
+      </BulleAppel>
     );
   }
 

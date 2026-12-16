@@ -781,3 +781,9 @@ html[data-police-grande] .flex:not(.flex-col):not([data-barre-icones]) > .flex-1
 .chay-sablier { animation: chay-sablier 3s ease-in-out infinite; }
 @keyframes chay-sablier { 0%, 40% { transform: rotate(0); } 50%, 90% { transform: rotate(180deg); } 100% { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .chay-sablier { animation: none; } }
+
+/* 1.4.22 (lot 1) — bouton vert « Revenir à l'appel » : arrive en douceur et pulse légèrement. */
+.chay-retour-appel { animation: chay-retour-entree .35s cubic-bezier(.2,.9,.3,1.2), chay-retour-pulse 2.4s ease-in-out .4s infinite; }
+@keyframes chay-retour-entree { from { opacity: 0; transform: translate(-50%, -10px) scale(.9); } to { opacity: 1; transform: translate(-50%, 0) scale(1); } }
+@keyframes chay-retour-pulse { 0%, 100% { box-shadow: 0 6px 18px -6px rgba(43,182,115,.6); } 50% { box-shadow: 0 6px 26px -2px rgba(43,182,115,.9); } }
+@media (prefers-reduced-motion: reduce) { .chay-retour-appel { animation: none; } }

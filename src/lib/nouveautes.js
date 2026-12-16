@@ -21,6 +21,16 @@ const n = (cat, titre, texte = "") => ({ cat, titre, texte });
 /** Historique, la version la plus récente en premier. */
 export const NOUVEAUTES = [
   {
+    version: "1.4.22",
+    date: "déc. 2026",
+    items: [
+      n("messages", "Appel réduit", "Pendant un appel, naviguez dans l'app : une miniature déplaçable et un bouton vert « Revenir à l'appel » restent visibles."),
+      n("messages", "Appel hors de l'app", "L'appel continue quand vous quittez l'app : notification « Appel en cours » pour revenir ou raccrocher, petite fenêtre vidéo en appel vidéo."),
+      n("messages", "Son des appels", "Les boutons de volume règlent bien l'appel ; casque et écouteurs Bluetooth pris en charge."),
+      n("messages", "Autorisations", "Micro et caméra demandés une seule fois ; s'ils sont refusés, Chay explique pourquoi et ouvre les réglages."),
+    ],
+  },
+  {
     version: "1.4.21",
     date: "déc. 2026",
     items: [

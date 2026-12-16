@@ -49,6 +49,8 @@
             android:label="@string/title_activity_main"
             android:theme="@style/AppTheme.NoActionBarLaunch"
             android:launchMode="singleTask"
+            android:supportsPictureInPicture="true"
+            android:resizeableActivity="true"
             android:exported="true">
 
             <intent-filter>
@@ -94,6 +96,12 @@
             android:exported="false" />
 
         <!-- Service FCM : celui du plugin est remplacé par ChayMessagingService (bulles / conversations). -->
+        <!-- 1.4.22 : appel en cours (notification permanente, Revenir / Raccrocher). -->
+        <service
+            android:name=".AppelEnCoursService"
+            android:exported="false"
+            android:foregroundServiceType="microphone|camera" />
+
         <service
             android:name="com.capacitorjs.plugins.pushnotifications.MessagingService"
             tools:node="remove" />
@@ -167,6 +175,9 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <!-- 1.4.22 : appel en cours qui continue quand on quitte l'app (AppelEnCoursService). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Mise à jour depuis l'app (ChayMiseAJourPlugin) : Android demande l'accord du membre la première fois. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />

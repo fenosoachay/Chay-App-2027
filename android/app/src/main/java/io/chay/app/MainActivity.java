@@ -58,6 +58,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(ChayVoixPlugin.class); // 1.4.13 : lecture à voix haute (assistant biblique)
         registerPlugin(ChayAppelAudioPlugin.class); // 1.4.18 : son des appels (haut-parleur / écouteur)
         ouvertPourAppel(getIntent());
+        retourAppel(getIntent());
         if (savedInstanceState == null) PartageRecu.recevoir(this, getIntent()); // 1.4.20 : partage reçu d'une autre app
         // Android 16 (API 36) : l'appli s'affiche toujours bord à bord. Capacitor 8 (SystemBars, insetsHandling
         // « native ») garde la page sous les barres ou lui donne les bons env(safe-area-inset-*).
@@ -189,10 +190,40 @@ public class MainActivity extends BridgeActivity {
         ChayAppelAudioPlugin.retenir(intent);
     }
 
+    // 1.4.22 (lot 1) : « Revenir » de la notification « appel en cours » -> l'app rouvre l'écran d'appel (même session).
+    private void retourAppel(android.content.Intent intent) {
+        if (intent == null || !intent.getBooleanExtra(AppelEnCoursService.EXTRA_RETOUR, false)) return;
+        intent.removeExtra(AppelEnCoursService.EXTRA_RETOUR);
+        ChayAppelAudioPlugin.retourDemande = true;
+        ChayAppelAudioPlugin.evenement("revenir");
+    }
+
+    // 1.4.22 (lot 1) : appel vidéo en cours + on quitte l'app -> petite fenêtre vidéo (image dans l'image).
+    @Override
+    public void onUserLeaveHint() {
+        super.onUserLeaveHint();
+        if (!ChayAppelAudioPlugin.pipVoulu || android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.O) return;
+        try {
+            enterPictureInPictureMode(new android.app.PictureInPictureParams.Builder()
+                .setAspectRatio(new android.util.Rational(9, 16)).build());
+        } catch (Exception ignored) {
+            // appareil sans image dans l'image : le son continue (service « appel en cours »)
+        }
+    }
+
+    @Override
+    public void onPictureInPictureModeChanged(boolean actif, Configuration config) {
+        super.onPictureInPictureModeChanged(actif, config);
+        com.getcapacitor.JSObject d = new com.getcapacitor.JSObject();
+        d.put("actif", actif);
+        ChayAppelAudioPlugin.evenement("pip", d);
+    }
+
     @Override
     public void onNewIntent(android.content.Intent intent) {
         super.onNewIntent(intent);
         ouvertPourAppel(intent);
+        retourAppel(intent);
         PartageRecu.recevoir(this, intent);
     }
 }
