@@ -77,7 +77,7 @@ membres.chay.fr {
 		X-Content-Type-Options "nosniff"
 		Referrer-Policy "strict-origin-when-cross-origin"
 		X-Frame-Options "DENY"
-		Permissions-Policy "geolocation=(self), camera=(), microphone=(), payment=(), usb=()"
+		Permissions-Policy "geolocation=(self), camera=(self), microphone=(self), payment=(), usb=()"
 		Cross-Origin-Opener-Policy "same-origin"
 		-Server
 		# CSP d'abord en observation (rien n'est bloqué, les écarts sont signalés dans la console) ;
