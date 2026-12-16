@@ -40,6 +40,22 @@ function texteEntrant(d) {
   return t.slice(0, MAX_TEXTE);
 }
 
+// Signature des réponses : partie personnelle (écrite par chaque membre dans l'app, users.signature_courriel)
+// puis bloc fixe de l'église, le même pour tous.
+const SIGNATURE_FIXE = 'Église Chay\nhttps://chay.fr\nchay@chay.fr';
+const MAX_SIGNATURE = 500;
+
+function nettoyerSignature(t) {
+  return String(t || '').replace(/\r\n?/g, '\n').split('\n').map((l) => l.trimEnd()).join('\n').trim()
+    .replace(/\n{3,}/g, '\n\n').slice(0, MAX_SIGNATURE);
+}
+
+/** Texte envoyé : message, séparateur « -- », signature personnelle (ou le prénom), bloc fixe de l'église. */
+function avecSignature(texte, perso, nomDefaut) {
+  const p = nettoyerSignature(perso) || String(nomDefaut || '').trim();
+  return `${String(texte || '').trimEnd()}\n\n-- \n${p ? `${p}\n\n` : ''}${SIGNATURE_FIXE}`;
+}
+
 /** Fil des Message-ID (pour que la réponse se range dans la même discussion chez le correspondant). */
 function fil(references, messageId) {
   const l = (Array.isArray(references) ? references : []).filter((x) => typeof x === 'string' && x);
@@ -172,7 +188,7 @@ function envoyerReponse(app, conv, message, caller) {
         headers: { 'Content-Type': 'application/json', 'X-Chay-Courriel-Secret': secret },
         body: JSON.stringify({
           de: lien.email, de_nom: `${nom} – Église Chay`, a: c.email, a_nom: c.nom || '', sujet,
-          texte: message.getString('text'), in_reply_to: c.dernier_id || '', references: Array.isArray(c.references) ? c.references : [],
+          texte: avecSignature(message.getString('text'), caller.getString('signature_courriel'), nom), in_reply_to: c.dernier_id || '', references: Array.isArray(c.references) ? c.references : [],
         }),
         timeout: 40,
       });
@@ -194,6 +210,6 @@ function envoyerReponse(app, conv, message, caller) {
 }
 
 module.exports = {
-  MAX_TEXTE, dateFr, liens, emailValide, sujetReponse, texteEntrant, fil, nomConversation, lireJson,
+  MAX_TEXTE, SIGNATURE_FIXE, MAX_SIGNATURE, nettoyerSignature, avecSignature, dateFr, liens, emailValide, sujetReponse, texteEntrant, fil, nomConversation, lireJson,
   membresRelies, recevoir, envoyerReponse,
 };

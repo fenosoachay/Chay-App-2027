@@ -52,3 +52,23 @@ routerAdd('POST', '/api/chay/courriel/importer-formulaire', (e) => {
     return bilan;
   });
 });
+
+// Signature personnelle des réponses e-mail (membres reliés à une adresse @chay.fr seulement).
+// { } : lecture ; { signature: "…" } : enregistrement (500 caractères au plus). users.signature_courriel est caché.
+routerAdd('POST', '/api/fn/signatureCourriel', (e) => {
+  const fn = require(`${__hooks}/lib/fn.js`);
+  return fn.run(e, 'signatureCourriel', 'Signature non enregistrée', () => {
+    const caller = fn.requireUser(e, 'Connexion requise');
+    const cc = require(`${__hooks}/lib/courrielChay.js`);
+    const lien = cc.liens($os.getenv('COURRIEL_MEMBRES')).find((l) => l.uid === caller.id);
+    if (!lien) throw new fn.HttpError(403, 'Votre compte n’est relié à aucune adresse @chay.fr.');
+    const b = fn.readBody(e);
+    const u = $app.findRecordById('users', caller.id);
+    if (typeof b.signature === 'string') {
+      u.set('signature_courriel', cc.nettoyerSignature(b.signature));
+      $app.save(u);
+    }
+    const perso = u.getString('signature_courriel');
+    return { signature: perso, adresse: lien.email, defaut: lien.nom, fixe: cc.SIGNATURE_FIXE, apercu: cc.avecSignature('', perso, lien.nom).trim() };
+  });
+});

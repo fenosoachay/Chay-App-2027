@@ -76,7 +76,7 @@ export default function PlaylistCategoryView({
   onToggleFavorite,
   isFavorite,
   favoriteCategory,
-  intro = "Les vidéos sont utiles pour l'enseignement de l'Église afin de comprendre les choses invisibles.",
+  intro = "", // phrase sous l'en-tête : seulement si la section en donne une (Vidéo)
 }) {
   const { toast } = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -453,10 +453,8 @@ export default function PlaylistCategoryView({
           Ce contenu n'est plus disponible dans cette playlist.
         </p>
       )}
-      <div className="flex items-center justify-between mb-5 gap-3">
-        <p className="text-sm text-foreground/55">
-          {intro}
-        </p>
+      <div className={`flex items-center gap-3 ${intro ? "mb-5 justify-between" : "mb-3 justify-end"}`}>
+        {intro && <p className="text-sm text-foreground/55">{intro}</p>}
         {isAdmin && cats.length > 1 && (
           <LockToggle
             locked={playlistsLocked}
@@ -487,4 +485,4 @@ export default function PlaylistCategoryView({
       )}
     </div>
   );
-}
+}

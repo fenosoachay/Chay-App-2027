@@ -59,6 +59,7 @@ import { isRenderableMessage } from "@/lib/messageNotifications";
 import { formatTimestamp } from "@/lib/formatTimestamp";
 import { enqueue } from "@/lib/offlineQueue";
 import { envoyerMessageTexte } from "@/lib/messageSend";
+import SignatureCourriel from "@/components/messages/SignatureCourriel";
 
 function fmtTime(d) {
   return formatTimestamp(d, { date: false });
@@ -75,6 +76,7 @@ export default function ConversationView({
   onRefresh,
 }) {
   const { toast } = useToast();
+  const [signatureOuverte, setSignatureOuverte] = useState(false); // 1.4.22 : signature e-mail
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
   const [typing, setTyping] = useState(false);
@@ -943,9 +945,11 @@ image_url: uploadedUrl,
           )}
         </AnimatePresence>
         <MenuPlus ouvert={menuPlus} onFermer={() => setMenuPlus(false)} onFichiers={surFichiers} onPosition={envoyerPosition} />
+        {courriel && signatureOuverte && <SignatureCourriel onFermer={() => setSignatureOuverte(false)} />}
         {courriel && (
           <p className="mx-auto mb-1.5 w-full max-w-3xl px-1 text-[0.72rem] leading-snug text-foreground/55">
-            ✉️ Conversation e-mail avec <span className="font-semibold">{courriel.email}</span> : votre réponse part par e-mail depuis votre adresse @chay.fr (texte seulement).
+            ✉️ Conversation e-mail avec <span className="font-semibold">{courriel.email}</span> : votre réponse part par e-mail depuis votre adresse @chay.fr (texte seulement).{" "}
+            <button type="button" onClick={() => setSignatureOuverte((o) => !o)} className="font-semibold text-primary underline underline-offset-2">Ma signature</button>
           </p>
         )}
 

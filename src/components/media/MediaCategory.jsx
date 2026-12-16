@@ -391,6 +391,7 @@ export default function MediaCategory({
       {cat === "films" && (
         <PlaylistCategoryView
           category="films" kind="video" favoriteCategory="films"
+          intro="Les vidéos sont utiles pour l'enseignement de l'Église afin de comprendre les choses invisibles."
           playlists={playlists} playlistTracks={playlistTracks}
           currentTrack={currentTrack} isPlaying={isPlaying} playQueue={playQueue} toggle={toggle}
           isAdmin={isAdmin}

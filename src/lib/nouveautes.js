@@ -21,6 +21,14 @@ const n = (cat, titre, texte = "") => ({ cat, titre, texte });
 /** Historique, la version la plus récente en premier. */
 export const NOUVEAUTES = [
   {
+    version: "1.4.23",
+    date: "déc. 2026",
+    items: [
+      n("multimedia", "Multimédia plus lisible", "Les sections de Multimédia sont plus grandes, avec des titres et des descriptions plus faciles à lire."),
+      n("messages", "Signature des e-mails", "Dans une conversation e-mail, « Ma signature » : votre partie personnelle (nom, rôle, téléphone…) puis la signature de l'église, ajoutées à chaque réponse."),
+    ],
+  },
+  {
     version: "1.4.22",
     date: "déc. 2026",
     items: [

@@ -43,3 +43,11 @@ test('import des anciens messages : date d’origine', () => {
   assert.equal(c.dateFr(''), '');
   assert.equal(c.texteEntrant({ sujet: 'Visite', texte: 'Salut', source: 'site', date: '12/03/2026' }), '📅 Reçu le 12/03/2026\n🌐 Message du formulaire du site chay.fr\nObjet : Visite\n\nSalut');
 });
+
+test('signature : partie personnelle puis bloc fixe de l’église', () => {
+  assert.equal(c.avecSignature('Bonjour Jean,\nÀ dimanche.  ', 'Fenosoa Rabe\nPasteur\n06 00 00 00 00', 'Fenosoa'),
+    'Bonjour Jean,\nÀ dimanche.\n\n-- \nFenosoa Rabe\nPasteur\n06 00 00 00 00\n\nÉglise Chay\nhttps://chay.fr\nchay@chay.fr');
+  assert.equal(c.avecSignature('Merci', '', 'Meva'), 'Merci\n\n-- \nMeva\n\nÉglise Chay\nhttps://chay.fr\nchay@chay.fr');
+  assert.equal(c.nettoyerSignature('  a  \r\n\n\n\nb '), 'a\n\nb');
+  assert.equal(c.nettoyerSignature('x'.repeat(600)).length, c.MAX_SIGNATURE);
+});

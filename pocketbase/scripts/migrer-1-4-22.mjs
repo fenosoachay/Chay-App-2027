@@ -7,6 +7,7 @@
 //   Conversation.masques   { uid: date } : « supprimer pour moi » (lot 3)
 //   Conversation.supprime  { par, at } : groupe supprimé pour tous (lot 3)
 //   users.bloques       (caché) personnes bloquées dans la messagerie (lot 5)
+//   users.signature_courriel (caché) : signature personnelle des réponses e-mail
 //   Conversation.courriel / Message.courriel : chay@chay.fr reliée à l'app (e-mails reçus et réponses envoyées)
 // Usage (tunnel SSH ouvert, SUPERUSER, MFA désactivée le temps de la migration) :
 //   node pocketbase/scripts/migrer-1-4-22.mjs              -> simulation
@@ -20,7 +21,8 @@ export const AJOUTS = {
   Appel: [json('invites'), json('masque_pour')],
   Message: [json('evenement'), { name: 'transfere', type: 'bool', required: false, hidden: false, system: false }, json('courriel')],
   Conversation: [json('masques'), json('supprime'), json('courriel')],
-  users: [{ name: 'bloques', type: 'json', required: false, hidden: true, system: false, maxSize: 0 }],
+  users: [{ name: 'bloques', type: 'json', required: false, hidden: true, system: false, maxSize: 0 },
+    { name: 'signature_courriel', type: 'text', required: false, hidden: true, system: false, min: 0, max: 500, pattern: '' }],
 };
 
 /** Champs complétés, ou null si rien ne manque. */

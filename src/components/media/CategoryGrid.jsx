@@ -103,15 +103,15 @@ export default function CategoryGrid({ onOpen, radioPlaying, onToggleRadio: _onT
           <button
             key={c.id}
             onClick={() => onOpen(c.id)}
-            className="chay-aurore-carte group flex min-w-0 items-center gap-3 rounded-[1.25rem] p-3 text-left transition-transform duration-200 active:scale-[0.97] md:p-4"
+            className="chay-aurore-carte group flex min-h-[5.5rem] min-w-0 items-center gap-2.5 rounded-[1.25rem] px-3 py-3.5 text-left transition-transform duration-200 active:scale-[0.97] md:min-h-[6.5rem] md:p-5"
           >
-            <span className={`relative grid h-11 w-11 shrink-0 place-items-center rounded-[0.9rem] bg-gradient-to-br ${c.tone} text-white shadow-md md:h-14 md:w-14`}>
-              <Icon className="h-5 w-5 md:h-6 md:w-6" />
+            <span className={`relative grid h-11 w-11 shrink-0 place-items-center rounded-[0.9rem] bg-gradient-to-br ${c.tone} text-white shadow-md md:h-16 md:w-16 md:rounded-[1rem]`}>
+              <Icon className="h-6 w-6 md:h-8 md:w-8" />
               {isRadio && radioPlaying && <span className="absolute -right-1 -top-1 h-3 w-3 rounded-full border-2 border-white bg-red-500 animate-pulse" aria-label="En direct" />}
             </span>
             <span className="min-w-0">
-              <span className="block truncate text-[0.9375rem] font-extrabold leading-tight md:text-base">{c.label}</span>
-              <span className="block truncate text-[0.75rem] text-foreground/55 md:text-xs">
+              <span className="block break-words text-base font-extrabold leading-tight md:text-lg">{c.label}</span>
+              <span className="mt-0.5 line-clamp-2 text-[0.8125rem] leading-snug text-foreground/60 md:text-sm">
                 {isRadio && radioPlaying ? "En direct maintenant" : SOUS_TITRES[c.id] || ""}
               </span>
             </span>
@@ -121,4 +121,4 @@ export default function CategoryGrid({ onOpen, radioPlaying, onToggleRadio: _onT
     </div>
     </div>
   );
-}
+}
