@@ -793,3 +793,6 @@ html[data-police-grande] .flex:not(.flex-col):not([data-barre-icones]) > .flex-1
 .rendu-leger .fs-a { animation: none !important; will-change: auto !important; }
 .rendu-leger *, .rendu-leger *::before, .rendu-leger *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 .rendu-leger .chay-tuile { filter: none !important; }
+/* Écran d'appel : la photo floutée plein écran derrière l'appel (et les ondes de la sonnerie par-dessus) gelait
+ * certains téléphones ; en rendu allégé, photo assombrie sans flou. */
+.rendu-leger .chay-appel-fond { filter: none !important; transform: none !important; opacity: .22 !important; }
