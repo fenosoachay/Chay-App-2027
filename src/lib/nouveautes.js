@@ -33,6 +33,7 @@ export const NOUVEAUTES = [
       n("messages", "Message épinglé", "Épinglez un message important en haut de la conversation (appui long › Épingler)."),
       n("messages", "Sondages", "Dans un groupe : bouton + › Sondage, une ou plusieurs réponses possibles."),
       n("messages", "Filmer une vidéo", "Bouton + › Filmer une vidéo, envoyée directement dans la discussion."),
+      n("multimedia", "Lecture non-stop partout", "Dans Votre Playlist et dans chaque playlist de musique, les chansons s'enchaînent sans pause et la playlist recommence au début, sans rien à activer."),
       n("messages", "Couleur de la conversation", "Choisissez la couleur des bulles dans les infos (i) de la conversation, la même pour tous."),
     ],
   },
