@@ -64,6 +64,14 @@ export default function Messages() {
     }
   };
   useEffect(() => { chargerConversation(activeId); }, [activeId]); // eslint-disable-line react-hooks/exhaustive-deps
+  // 1.4.22 (lot 3) : conversation « supprimée pour moi » cachée, jusqu'à un message plus récent.
+  const conversationsVisibles = useMemo(() => conversations.filter((c) => {
+    const at = c.masques && user?.id ? c.masques[user.id] : null;
+    if (!at) return true;
+    const l = messagesByConv[c.id] || [];
+    const dernier = l.length ? l[l.length - 1].created_date : c.last_message_at;
+    return Boolean(dernier) && new Date(dernier).getTime() > new Date(at).getTime();
+  }), [conversations, messagesByConv, user?.id]);
   const messagesActifs = useMemo(
     () => fusionMessages(messagesByConv[activeId], historique[activeId]),
     [messagesByConv, historique, activeId],
@@ -270,7 +278,7 @@ export default function Messages() {
       ) : (
         <ConversationList
           user={user}
-          conversations={conversations}
+          conversations={conversationsVisibles}
           messagesByConv={messagesByConv}
           profiles={profiles}
           loading={loading}

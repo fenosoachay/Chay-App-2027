@@ -2,6 +2,9 @@
 // Migration 1.4.22 (idempotente) — messagerie et appels (lots 1 à 5) :
 //   Appel.invites       [{ id, par, at }] : membres invités pendant un appel de groupe (lot 2)
 //   Appel.masque_pour   [ids] : « supprimer de mon historique » des appels (lot 2)
+//   Message.evenement   journal des groupes (créé, ajouté, retiré, quitté, renommé…), écrit par le serveur (lot 3)
+//   Conversation.masques   { uid: date } : « supprimer pour moi » (lot 3)
+//   Conversation.supprime  { par, at } : groupe supprimé pour tous (lot 3)
 // Usage (tunnel SSH ouvert, SUPERUSER, MFA désactivée le temps de la migration) :
 //   node pocketbase/scripts/migrer-1-4-22.mjs              -> simulation
 //   node pocketbase/scripts/migrer-1-4-22.mjs --appliquer  -> applique
@@ -12,6 +15,8 @@ const json = (name) => ({ name, type: 'json', required: false, hidden: false, sy
 /** Champs à ajouter par collection (les collections et champs existants ne sont jamais modifiés). */
 export const AJOUTS = {
   Appel: [json('invites'), json('masque_pour')],
+  Message: [json('evenement')],
+  Conversation: [json('masques'), json('supprime')],
 };
 
 /** Champs complétés, ou null si rien ne manque. */

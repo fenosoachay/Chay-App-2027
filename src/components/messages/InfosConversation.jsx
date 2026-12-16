@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ChevronLeft, ExternalLink, Image as ImageIcon, Link2, Search, UserRound, Users, X } from "lucide-react";
+import { ChevronLeft, ExternalLink, Image as ImageIcon, Link2, LogOut, Search, Trash2, UserRound, Users, X } from "lucide-react";
+import { base44 } from "@/api/base44Client";
 import GroupeMembres, { EnteteGroupe } from "@/components/messages/GroupeMembres";
 import { useBackHandler } from "@/hooks/useBackHandler";
 import { confirmFr } from "@/lib/confirmFr";
@@ -17,7 +18,53 @@ const dateCourte = (d) => {
   return Number.isNaN(x.getTime()) ? "" : x.toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" });
 };
 
-export default function InfosConversation({ titre, avatar, autreId, messages, nomDe, onFermer, onAllerAuMessage, onVoirPhoto, groupe = null }) {
+/**
+ * 1.4.22 (lot 3) : quitter le groupe / supprimer pour moi / supprimer pour tous (admin), chacun confirmé.
+ * Les actions passent par le serveur (groupes.pb.js), qui note l'événement dans la conversation.
+ */
+function ActionsConversation({ actions, groupe, onFermer }) {
+  const [erreur, setErreur] = useState("");
+  const [enCours, setEnCours] = useState(false);
+  if (!actions) return null;
+  const { conversation, user, onQuitte } = actions;
+  const supprime = Boolean(conversation.supprime);
+  const membre = (conversation.participant_ids || []).includes(user.id);
+  const lancer = async (question, route) => {
+    if (!(await confirmFr(question))) return;
+    setEnCours(true);
+    setErreur("");
+    try {
+      await base44.functions.invoke(route, { conversation_id: conversation.id });
+      onFermer();
+      onQuitte?.();
+    } catch (e) {
+      setErreur(e?.message || "Action impossible. Réessayez.");
+    } finally {
+      setEnCours(false);
+    }
+  };
+  const bouton = "flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left text-sm font-bold hover:bg-muted disabled:opacity-50";
+  return (
+    <div className="border-t border-border px-4 py-4">
+      {groupe && membre && !supprime && (
+        <button type="button" disabled={enCours} className={bouton} onClick={() => lancer("Quitter ce groupe ? Les autres membres le verront dans la conversation.", "groupeQuitter")}>
+          <LogOut className="h-5 w-5 text-foreground/60" /> Quitter le groupe
+        </button>
+      )}
+      <button type="button" disabled={enCours} className={bouton} onClick={() => lancer(groupe ? "Supprimer ce groupe de VOTRE liste ? Les autres membres le gardent. Il réapparaîtra si un nouveau message arrive." : "Supprimer cette conversation de VOTRE liste ? L'autre personne la garde. Elle réapparaîtra si un nouveau message arrive.", "groupeMasquer")}>
+        <Trash2 className="h-5 w-5 text-foreground/60" /> Supprimer pour moi
+      </button>
+      {groupe && groupe.peutGerer && !supprime && (
+        <button type="button" disabled={enCours} className={`${bouton} text-red-600`} onClick={() => lancer("Supprimer ce groupe POUR TOUS les membres ? Plus personne ne pourra y écrire ni y appeler. Cette action est définitive.", "groupeSupprimer")}>
+          <Trash2 className="h-5 w-5" /> Supprimer le groupe pour tous
+        </button>
+      )}
+      {erreur && <p role="alert" className="px-3 pt-1 text-sm text-red-600">{erreur}</p>}
+    </div>
+  );
+}
+
+export default function InfosConversation({ titre, avatar, autreId, messages, nomDe, onFermer, onAllerAuMessage, onVoirPhoto, groupe = null, actions = null }) {
   const navigate = useNavigate();
   const [onglet, setOnglet] = useState(groupe ? "membres" : "photos");
   const [recherche, setRecherche] = useState("");
@@ -176,6 +223,7 @@ export default function InfosConversation({ titre, avatar, autreId, messages, no
             )}
           </div>
         )}
+        <ActionsConversation actions={actions} groupe={groupe} onFermer={onFermer} />
       </div>
     </div>
   );

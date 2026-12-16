@@ -493,7 +493,10 @@ image_url: uploadedUrl,
   );
   const repliedOf = (id) => messages.find((x) => x.id === id);
   // 1.3.35 : « vu » façon Messenger : la photo de chaque lecteur sous le dernier message qu'il a lu.
-  const visibles = messages.filter(isRenderableMessage);
+  // 1.4.22 (lot 3) : « supprimer pour moi » cache les messages d'avant ; groupe supprimé pour tous.
+  const masqueLe = conversation.masques && conversation.masques[user.id] ? new Date(conversation.masques[user.id]).getTime() : 0;
+  const groupeSupprime = Boolean(conversation.supprime);
+  const visibles = messages.filter(isRenderableMessage).filter((m) => !masqueLe || new Date(m.created_date).getTime() > masqueLe);
   const vus = positionsVu(visibles, otherParticipants);
   const profilDe = (uid) => profiles.find((p) => p.created_by_id === uid) || { created_by_id: uid, display_name: nameOf(uid) };
   const dernier = visibles[visibles.length - 1];
@@ -530,7 +533,7 @@ image_url: uploadedUrl,
           </div>
         </div>
         {/* 1.4.19 : appels vocal / vidéo (pas avec soi-même ni avec le compte automatique Chay). */}
-        {!soi && !automatique && (
+        {!soi && !automatique && !groupeSupprime && (
           <>
             <button
               onClick={() => lancerAppel(conversation.id, "audio")}
@@ -570,6 +573,16 @@ image_url: uploadedUrl,
             Aucun message pour le moment. Écrivez le premier !
           </div>
         ) : visibles.map((m, i, visibleMessages) => {
+          // 1.4.22 (lot 3) : événement du groupe (ajouté, retiré, renommé…) : centré, sans bulle ni menu.
+          if (m.evenement) {
+            return (
+              <div key={m.id} className="chay-evenement my-2 flex justify-center px-6">
+                <span className="max-w-full rounded-full bg-muted/80 px-3 py-1 text-center text-xs font-medium text-foreground/65">
+                  {m.text} · {fmtTime(m.created_date)}
+                </span>
+              </div>
+            );
+          }
           const mine = m.sender_id === user.id;
           const pj = aPieceJointe(m) ? m.piece_jointe : null;
           // Photo seule, vidéo ou photo jointe : sans bulle autour.
@@ -804,7 +817,19 @@ image_url: uploadedUrl,
           </button>
         </div>
       )}
-      {automatique ? (
+      {groupeSupprime ? (
+        <div
+          className="relative z-10 border-t border-border bg-background/95 px-4 py-3 text-center text-sm text-foreground/70"
+          style={{ paddingBottom: "max(0.75rem, var(--sa-bottom))" }}
+          role="status"
+        >
+          <p className="font-semibold">Ce groupe a été supprimé.</p>
+          <p className="text-xs text-foreground/55">On ne peut plus y écrire ni y appeler. L'historique reste visible ici.</p>
+          <button type="button" onClick={async () => { try { await base44.functions.invoke("groupeMasquer", { conversation_id: conversation.id }); onBack?.(); } catch { /* réessayer */ } }} className="mt-2 rounded-full border border-border px-4 py-1.5 text-xs font-bold">
+            Supprimer pour moi
+          </button>
+        </div>
+      ) : automatique ? (
         <div
           className="relative z-10 border-t border-border bg-background/95 px-4 py-3 text-center text-xs text-foreground/60"
           style={{ paddingBottom: "max(0.75rem, var(--sa-bottom))" }}
@@ -1013,6 +1038,7 @@ image_url: uploadedUrl,
             peutGerer: conversation?.admin_id === user?.id || user?.role === "admin",
             onUpdated: onRefresh,
           } : null}
+          actions={automatique ? null : { conversation, user, onQuitte: () => { onRefresh?.(); onBack?.(); } }}
         />
       )}
 

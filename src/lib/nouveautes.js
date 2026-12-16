@@ -30,6 +30,8 @@ export const NOUVEAUTES = [
       n("messages", "Autorisations", "Micro et caméra demandés une seule fois ; s'ils sont refusés, Chay explique pourquoi et ouvre les réglages."),
       n("messages", "Historique des appels", "Bouton téléphone dans Messages : appels entrants, sortants, manqués, durée ; rappeler ou supprimer de votre historique."),
       n("messages", "Ajouter à un appel de groupe", "Pendant un appel de groupe, invitez les membres absents : leur téléphone sonne."),
+      n("messages", "Journal des groupes", "Les groupes affichent qui a créé le groupe, ajouté ou retiré un membre, changé le nom ou la photo, et qui l'a quitté."),
+      n("messages", "Quitter ou supprimer", "Dans Infos : quitter le groupe, supprimer pour moi, ou (administrateur) supprimer le groupe pour tous."),
     ],
   },
   {

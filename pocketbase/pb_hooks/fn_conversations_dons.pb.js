@@ -36,6 +36,18 @@ routerAdd('POST', '/api/fn/createConversation', (e) => {
       }
       const rec = fn.newRecord(txApp, 'Conversation', values);
       txApp.save(rec);
+      // 1.4.22 (lot 3) : « X a créé le groupe », puis « X a ajouté … ». Jamais bloquant.
+      if (type === 'group') {
+        try {
+          const j = require(`${__hooks}/lib/journalGroupe.js`);
+          const autres = ids.filter((id) => id !== caller.id);
+          const evs = [{ action: 'creation', acteur: caller.id, valeur: name }];
+          if (autres.length) evs.push({ action: 'ajout', acteur: caller.id, cibles: autres });
+          j.ecrire(txApp, rec, evs, (id) => j.nomMembre(txApp, id));
+        } catch (_) {
+          txApp.logger().warn('[journal] création non notée');
+        }
+      }
       return fn.ok(fn.plain(rec));
     });
   });
@@ -68,8 +80,16 @@ routerAdd('POST', '/api/fn/updateConversationParticipants', (e) => {
       if (groupAdmin && ids.indexOf(groupAdmin) === -1) return fn.fail(400, 'L’admin du groupe doit rester membre');
       const added = ids.filter((id) => current.indexOf(id) === -1);
       if (conv.missingUsers(txApp, added)) return fn.fail(400, 'Participant introuvable');
+      const avant = fn.plain(rec);
       rec.set('participant_ids', ids);
       txApp.save(rec);
+      // 1.4.22 (lot 3) : « X a ajouté … » / « X a retiré … » dans la conversation. Jamais bloquant.
+      try {
+        const j = require(`${__hooks}/lib/journalGroupe.js`);
+        j.ecrire(txApp, rec, j.changements(avant, fn.plain(rec), caller.id), (id) => j.nomMembre(txApp, id));
+      } catch (_) {
+        txApp.logger().warn('[journal] membres non notés');
+      }
       return fn.ok(fn.plain(rec));
     });
   });
