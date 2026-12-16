@@ -179,10 +179,6 @@ export default function MessageActionMenu({
             <Trash2 className="h-4 w-4" /> Supprimer
           </button>
         )}
-        <div className="border-t border-border my-1" />
-        <div className="px-3 py-1 text-[0.75rem] text-foreground/40">
-          Long-appui / clic droit pour les actions
-        </div>
       </div>
       </div>
     </div>

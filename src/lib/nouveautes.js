@@ -23,6 +23,16 @@ const nAdmin = (cat, titre, texte = "") => ({ cat, titre, texte, admin: true });
 /** Historique, la version la plus récente en premier. */
 export const NOUVEAUTES = [
   {
+    version: "1.4.27",
+    date: "déc. 2026",
+    items: [
+      n("messages", "Écran d'appel", "La petite vidéo est un rectangle aux coins arrondis, un peu plus grand ; touchez-la pour échanger qui est en grand."),
+      n("messages", "Revenir à l'appel", "Quand l'appel est réduit, une barre verte sur toute la largeur, en haut, montre la durée en entier."),
+      n("application", "Plus fluide", "Sur les téléphones modestes, les fonds animés et les effets de flou s'allègent : plus de carrés blancs ni d'écran qui semble figé."),
+      n("bible", "Assistant biblique", "Il comprend mieux vos questions (« Michael », « tu peux me donner quelle info ? »…)."),
+    ],
+  },
+  {
     version: "1.4.26",
     date: "déc. 2026",
     items: [

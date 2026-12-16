@@ -752,19 +752,18 @@ image_url: uploadedUrl,
               60000;
           const isLastOfGroup = !nextSame;
           const peutGlisser = !selection && editing?.id !== m.id && !groupeSupprime && !automatique;
-          const dx = repondreGlisse.x(m);
           return (
             <div
               key={m.id}
               id={`msg-${m.id}`}
               {...repondreGlisse.props(m, peutGlisser)}
-              style={{ transform: dx ? `translateX(${dx}px)` : undefined, transition: repondreGlisse.enCours(m) ? "none" : "transform 180ms ease-out", touchAction: "pan-y" }}
+              style={{ touchAction: "pan-y" }}
               className={`relative flex items-end gap-2 ${mine ? "justify-end" : "justify-start"} ${nouveau ? (mine ? "chay-msg-moi" : "chay-msg-autre") : ""} ${
                 grouped ? "mt-0.5" : "mt-2.5"
               } ${surligne === m.id ? "rounded-[12px] bg-primary/15 transition-colors" : ""}`}
             >
-              {dx > 0 && (
-                <span className="absolute -left-8 bottom-2 grid h-7 w-7 place-items-center rounded-full bg-muted text-foreground/70" style={{ opacity: Math.min(1, dx / 56) }} aria-hidden="true">
+              {peutGlisser && (
+                <span data-icone-reponse className="pointer-events-none absolute -left-8 bottom-2 grid h-7 w-7 place-items-center rounded-full bg-muted text-foreground/70" style={{ opacity: 0 }} aria-hidden="true">
                   <Reply className="h-4 w-4" />
                 </span>
               )}

@@ -2,9 +2,24 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import '@/index.css'
 import { installerAttenteMedia } from '@/lib/attenteMedia'
+import { installerAntiGel } from '@/lib/antiGel'
+import { installerRenduLeger, activerRenduLeger } from '@/lib/renduLeger'
 
 // Image d'attente Chay sur les photos et vidéos qui chargent (1.3.25).
 installerAttenteMedia()
+
+// 1.4.27 : page bloquée au toucher par une fenêtre mal fermée -> débloquée ; vrais gels notés côté serveur.
+// 1.4.27 : rendu allégé sur les téléphones modestes, ou après un gel.
+installerRenduLeger()
+installerAntiGel({
+  surGel: activerRenduLeger,
+  signaler: (detail) => {
+    import('@/lib/appVersion')
+      .then(({ APP_VERSION }) => import('@/api/base44Client').then(({ base44 }) =>
+        base44.functions.invoke('signalerGel', { ...detail, version: APP_VERSION })))
+      .catch(() => {})
+  },
+})
 
 // Message discret si l'application ne peut pas démarrer (jamais d'écran de diagnostic).
 function showStartupError() {

@@ -787,3 +787,9 @@ html[data-police-grande] .flex:not(.flex-col):not([data-barre-icones]) > .flex-1
 @keyframes chay-retour-entree { from { opacity: 0; transform: translate(-50%, -10px) scale(.9); } to { opacity: 1; transform: translate(-50%, 0) scale(1); } }
 @keyframes chay-retour-pulse { 0%, 100% { box-shadow: 0 6px 18px -6px rgba(43,182,115,.6); } 50% { box-shadow: 0 6px 26px -2px rgba(43,182,115,.9); } }
 @media (prefers-reduced-motion: reduce) { .chay-retour-appel { animation: none; } }
+
+/* 1.4.27 — Rendu allégé (src/lib/renduLeger.js) : téléphone modeste, ou un gel déjà vu. Fonds immobiles, pas de flou
+ * derrière les cartes ni à l'apparition des photos : ces effets saturaient le moteur graphique (carrés blancs, flou). */
+.rendu-leger .fs-a { animation: none !important; will-change: auto !important; }
+.rendu-leger *, .rendu-leger *::before, .rendu-leger *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+.rendu-leger .chay-tuile { filter: none !important; }

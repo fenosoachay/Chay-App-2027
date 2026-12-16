@@ -196,7 +196,8 @@ export const THEMES = [
       pratique: "Lisez un passage de la Bible en famille ; Chay Enfants propose des vidéos et des jeux pour les plus jeunes.",
       appli: ["enfants", "david", "musique"],
     }),
-  t("argent", "argent", ["argent", "riche", "richesse", "pauvre", "dette", "finance", "dime", "offrande", "generosite", "donner"],
+  // 1.4.27 : « donner » seul retiré (« tu peux me donner quelle info ? » recevait une réponse sur l'argent).
+  t("argent", "argent", ["argent", "riche", "richesse", "pauvre", "dette", "finance", "dime", "offrande", "generosite", "donner de l argent", "donner aux pauvres"],
     "La Bible ne condamne pas l'argent, mais « l'amour de l'argent ». Elle invite à travailler honnêtement, à éviter l'avidité, à être généreux et à faire confiance à Dieu pour nos besoins.",
     {
       versets: ["1TI.6.10", "MAT.6.24", "2CO.9.7", "PRO.3.9", "PHP.4.19"],

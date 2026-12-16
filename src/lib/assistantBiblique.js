@@ -246,7 +246,10 @@ export function trouverNote(notes, question, langue = "fr") {
     let score = 0;
     for (const f of formes) {
       const fp = plier(f);
-      if (fp && (fp === qp || (fp.length >= 4 && qp.includes(fp)))) { score = Math.max(score, 1); continue; }
+      // 1.4.27 : la forme la plus précise gagne (« Compare grâce et foi » plutôt que « grâce » ; « Combien de type de
+      // baptême » plutôt que « baptême ») : question identique > forme plus longue contenue dans la question.
+      if (fp && fp === qp) { score = Math.max(score, 2); continue; }
+      if (fp && fp.length >= 4 && qp.includes(fp)) { score = Math.max(score, 1 + Math.min(fp.length, 200) / 1000); continue; }
       const m = motsCles(f, langue).map(racine);
       if (!m.length) continue;
       const communs = m.filter((x) => q.has(x)).length;

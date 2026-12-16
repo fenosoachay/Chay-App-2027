@@ -84,13 +84,18 @@ function PhotoPleine({ src, nom }) {
 // 1.4.24 : ma miniature dans l'écran d'appel : rectangle aux coins arrondis, déplaçable au doigt (coin le plus
 // proche), au-dessus des boutons, comme dans Messenger.
 const memoireMoi = { coin: "hd" };
-function MiniatureMoi({ children }) {
+// 1.4.27 (maquettes C et D) : rectangle aux coins peu arrondis (12 px), en pixels (avant : en rem, ovale avec une
+// grande taille de texte) ; déplaçable ; un simple toucher échange qui est en grand (onToucher).
+const MINI_L = 104;
+const MINI_H = 148;
+function MiniatureMoi({ children, onToucher, label = "Ma caméra (déplaçable)" }) {
   const { style, handlers } = useDeplacable({
-    largeur: 112, hauteur: 160, memoire: memoireMoi,
+    largeur: MINI_L, hauteur: MINI_H, memoire: memoireMoi, onToucher,
     coins: { haut: "calc(var(--sa-top, 0px) + 4.5rem)", bas: "calc(var(--sa-bottom, 0px) + 9rem)" },
   });
   return (
-    <div {...handlers} style={style} className="fixed z-[105] h-40 w-28 touch-none select-none overflow-hidden rounded-2xl shadow-xl ring-1 ring-white/30" aria-label="Ma caméra (déplaçable)">
+    <div {...handlers} role={onToucher ? "button" : undefined} style={{ ...style, width: MINI_L, height: MINI_H }}
+      className="fixed z-[105] touch-none select-none overflow-hidden rounded-[12px] shadow-xl ring-1 ring-white/40" aria-label={label}>
       {children}
     </div>
   );
@@ -139,6 +144,7 @@ export default function AppelEcran({ session, user, attente, onRepondreAttente, 
   const [hp, setHp] = useState(appel.type === "video");
   const [debut, setDebut] = useState(null);
   const [reconnexion, setReconnexion] = useState(false);
+  const [moiEnGrand, setMoiEnGrand] = useState(false); // 1.4.27 : toucher la vignette échange les deux vidéos
   const [attenteAutre, setAttenteAutre] = useState(false); // 1.4.25 : l'autre a coupé, on l'attend 20 s
   const [laisserMessage, setLaisserMessage] = useState(false); // 1.4.25 (lot B) : message vocal après « pas de réponse »
   const minuteurRetour = useRef(0);
@@ -494,8 +500,19 @@ export default function AppelEcran({ session, user, attente, onRepondreAttente, 
   } else if (unAUn && videoAutre && !fin) {
     centre = (
       <div className="absolute inset-0">
-        <Tuile p={videoAutre} grand nom={nomDe(videoAutre)} photo={photoDe(videoAutre)} />
-        {camera && <MiniatureMoi><Tuile p={moi} local remplir miroir={face === "user"} nom="Moi" /></MiniatureMoi>}
+        {camera && moiEnGrand
+          ? <Tuile p={moi} grand local miroir={face === "user"} nom="Moi" />
+          : <Tuile p={videoAutre} grand nom={nomDe(videoAutre)} photo={photoDe(videoAutre)} />}
+        {camera && (
+          <MiniatureMoi
+            onToucher={() => setMoiEnGrand((v) => !v)}
+            label={moiEnGrand ? `Vidéo de ${nomDe(videoAutre)} : toucher pour l'afficher en grand` : "Ma caméra : toucher pour l'afficher en grand"}
+          >
+            {moiEnGrand
+              ? <Tuile p={videoAutre} remplir nom={nomDe(videoAutre)} photo={photoDe(videoAutre)} />
+              : <Tuile p={moi} local remplir miroir={face === "user"} nom="Moi" />}
+          </MiniatureMoi>
+        )}
       </div>
     );
   } else if (unAUn || fin) {

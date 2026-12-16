@@ -260,3 +260,12 @@ test("à voix haute : « Proverbes 12:11 » se lit chapitre et verset, pas l'heu
   assert.match(pourLaVoix("Jean 3:16-18", "fr"), /chapitre 3, versets 16 à 18/);
   assert.match(pourLaVoix("John 3:16", "en"), /chapter 3, verse 16/);
 });
+
+// 1.4.27 : avis des membres (entraînement).
+test("« tu peux me donner quelle info ? » ne parle plus d'argent ; « Michael » est reconnu", async () => {
+  const { comprendre } = await import("./assistantBiblique.js");
+  assert.notEqual(comprendre("tu peux me donner quelle info ?", "fr").theme?.id, "argent");
+  assert.equal(comprendre("Que dit la Bible sur la dîme ?", "fr").theme?.id, "argent");
+  assert.equal(comprendre("Michael", "fr").theme?.id, "michel");
+  assert.equal(comprendre("Qui est Michel ?", "fr").theme?.id, "michel");
+});
