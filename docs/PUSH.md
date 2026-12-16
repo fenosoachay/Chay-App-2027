@@ -113,6 +113,10 @@ Voir `docs/VARIABLES-PRODUCTION.md`.
 | `VITE_VAPID_PUBLIC_KEY` | build de l'app | même valeur que `VAPID_PUBLIC_KEY` |
 | `VAPID_SUBJECT` | sidecar | `mailto:no-reply@chay.fr` (défaut) |
 | `PUSH_PORT` | sidecar | 8091 par défaut |
+| `APNS_KEY_FILE` | sidecar | 1.4.22, iPhone : chemin de la clé APNs d'Apple (`/etc/chay/apns.p8`, `root:chay-push`, droits 640) ; jamais dans git |
+| `APNS_KEY_ID`, `APNS_TEAM_ID` | sidecar | identifiant de la clé (10 caractères) et Team ID du compte Apple Developer |
+| `APNS_TOPIC` | sidecar | bundle id de l'app iPhone : `io.chay.app` (défaut) ; les appels utilisent `io.chay.app.voip` |
+| `APNS_HOST` | sidecar | `https://api.push.apple.com` (défaut, apps TestFlight / App Store) ; `https://api.sandbox.push.apple.com` pour une app lancée depuis Xcode |
 | (SMTP) | réglages PocketBase | pas de variable : hôte, port, utilisateur et mot de passe SMTP sont dans les réglages « Mail settings » de PocketBase (chiffrés en base avec `--encryptionEnv`) ; les e-mails d'authentification et de notification les partagent |
 | `FCM_API_BASE`, `PUSH_LOCAL_ONLY` | sidecar, **tests seulement** | adresse du faux FCM ; refus de toute adresse hors 127.0.0.1 |
 

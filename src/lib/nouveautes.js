@@ -35,6 +35,8 @@ export const NOUVEAUTES = [
       n("messages", "Transférer et sélectionner", "Appui long sur un message : Transférer vers d'autres conversations, ou Sélectionner plusieurs messages (copier, transférer, supprimer)."),
       n("messages", "Conversations plus claires", "Séparateurs par jour, repère « Nouveaux messages », coche « distribué » avant la photo « vu »."),
       n("messages", "Mentions et réponses", "Écrivez @Prénom dans un groupe : la personne reçoit « X vous a mentionné ». Quand on répond à votre message, vous êtes prévenu même si les notifications de messages sont coupées."),
+      n("messages", "Caméra en pause", "En appel vidéo, si vous quittez Chay sans petite fenêtre, votre caméra se met en pause (l'autre voit « Caméra en pause ») et reprend toute seule à votre retour."),
+      n("messages", "Appels sur iPhone", "Sur iPhone, les appels Chay sonnent dans l'écran d'appel d'Apple, même téléphone verrouillé ou app fermée."),
       n("messages", "Bloquer et signaler", "Dans Infos d'une conversation privée : bloquer (plus de messages, d'appels ni de notifications entre vous) ou signaler la personne aux responsables."),
       n("messages", "Ma position", "Bouton + : envoyez votre position actuelle (avec votre accord)."),
     ],

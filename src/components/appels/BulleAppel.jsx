@@ -83,7 +83,7 @@ export default function BulleAppel({ children, statut, onRevenir }) {
         style={style}
       >
         {children}
-        <span className="pointer-events-none absolute inset-x-0 bottom-0 bg-black/55 py-1 text-center text-[11px] font-semibold tabular-nums">{statut}</span>
+        <span className="pointer-events-none absolute inset-x-0 bottom-0 bg-black/55 py-1 text-center text-[0.6875rem] font-semibold tabular-nums">{statut}</span>
       </div>
     </>,
     document.body,

@@ -1,11 +1,15 @@
 #!/usr/bin/env node
-// Sidecar push de Chay : livre les notifications FCM (HTTP v1) et Web Push (VAPID, aes128gcm).
+// Sidecar push de Chay : livre les notifications FCM (HTTP v1), Web Push (VAPID, aes128gcm) et, depuis 1.4.22,
+// APNs (iPhone : notifications, et appels par PushKit / CallKit ; apns.mjs).
 // Appelé uniquement par les hooks PocketBase. Voir docs/PUSH.md.
 //   - écoute 127.0.0.1 seulement (jamais exposé par Caddy) ;
 //   - en-tête X-Chay-Push-Secret obligatoire (comparaison à temps constant) ;
 //   - aucune donnée personnelle dans les journaux (seulement des nombres et des classifications).
 import fs from 'node:fs';
 import http from 'node:http';
+import http2 from 'node:http2';
+import crypto from 'node:crypto';
+import { apnsClasser, apnsJwt, apnsRequete, JETON_APNS_RE, PLATEFORMES_IOS } from './apns.mjs';
 import {
   checkVapid, encryptWebPush, parseServiceAccount, sameSecret, serviceAccountJwt, vapidAuthorization, GOOGLE_TOKEN_URI,
 } from './crypto-push.mjs';
@@ -41,6 +45,18 @@ if (SECRET.length < 32) {
 }
 const { sa, error: fcmConfigError } = parseServiceAccount(env.FIREBASE_SERVICE_ACCOUNT, (p) => fs.readFileSync(p, 'utf8'));
 const vapidError = checkVapid(env.VAPID_PUBLIC_KEY, env.VAPID_PRIVATE_KEY);
+
+// APNs (iPhone) : clé .p8 d'Apple dans /etc/chay (jamais dans git), identifiants dans l'environnement du service.
+const APNS_KEY_ID = String(env.APNS_KEY_ID || '').trim();
+const APNS_TEAM_ID = String(env.APNS_TEAM_ID || '').trim();
+const APNS_TOPIC = String(env.APNS_TOPIC || 'io.chay.app').trim();
+const APNS_HOST = String(env.APNS_HOST || 'https://api.push.apple.com').trim().replace(/\/+$/, '');
+let apnsKey = null;
+let apnsConfigError = null;
+if (!env.APNS_KEY_FILE || !APNS_KEY_ID || !APNS_TEAM_ID) apnsConfigError = 'apns_not_configured';
+else {
+  try { apnsKey = crypto.createPrivateKey(fs.readFileSync(env.APNS_KEY_FILE, 'utf8')); } catch { apnsConfigError = 'apns_key_unreadable'; }
+}
 
 /** Refuse toute adresse hors 127.0.0.1 en mode test (PUSH_LOCAL_ONLY=1). */
 function assertAllowed(url) {
@@ -156,6 +172,72 @@ async function deliverFcm(target, n) {
   }
 }
 
+// ── APNs (iPhone) ────────────────────────────────────────────────────────────
+let apnsSession = null;
+let apnsJeton = { valeur: '', at: 0 };
+
+function sessionApns() {
+  if (apnsSession && !apnsSession.closed && !apnsSession.destroyed) return apnsSession;
+  assertAllowed(APNS_HOST);
+  const s = http2.connect(APNS_HOST);
+  s.on('error', () => { if (apnsSession === s) apnsSession = null; });
+  s.on('goaway', () => { if (apnsSession === s) apnsSession = null; });
+  s.on('close', () => { if (apnsSession === s) apnsSession = null; });
+  s.setTimeout(5 * 60 * 1000, () => s.close());
+  apnsSession = s;
+  return s;
+}
+
+function jetonApns(force = false) {
+  const now = Math.floor(Date.now() / 1000);
+  if (force || !apnsJeton.valeur || now - apnsJeton.at > 40 * 60) apnsJeton = { valeur: apnsJwt(apnsKey, APNS_KEY_ID, APNS_TEAM_ID, now), at: now };
+  return apnsJeton.valeur;
+}
+
+function apnsOnce(token, req, forceJwt) {
+  return new Promise((ok) => {
+    let fini = false;
+    const finir = (v) => { if (!fini) { fini = true; ok(v); } };
+    let s;
+    try { s = sessionApns(); } catch (err) { finir({ status: 0, raison: err.blocked ? 'blocked_non_local' : 'transport_error' }); return; }
+    const headers = {
+      ':method': 'POST', ':path': `/3/device/${token}`, authorization: `bearer ${jetonApns(forceJwt)}`,
+      'apns-topic': APNS_TOPIC + req.suffixe, 'apns-push-type': req.type, 'apns-priority': String(req.priorite),
+      'apns-expiration': String(req.expiration), 'content-type': 'application/json',
+    };
+    let status = 0;
+    const morceaux = [];
+    let r;
+    try { r = s.request(headers); } catch { finir({ status: 0, raison: 'transport_error' }); return; }
+    r.setTimeout(REQUEST_TIMEOUT_MS, () => { r.close(http2.constants.NGHTTP2_CANCEL); finir({ status: 0, raison: 'timeout' }); });
+    r.on('response', (h) => { status = Number(h[':status']) || 0; });
+    r.on('data', (c) => morceaux.push(c));
+    r.on('end', () => {
+      let raison = '';
+      try { raison = JSON.parse(Buffer.concat(morceaux).toString('utf8')).reason || ''; } catch { raison = ''; }
+      finir({ status, raison });
+    });
+    r.on('error', () => finir({ status: 0, raison: 'transport_error' }));
+    r.end(JSON.stringify(req.payload));
+  });
+}
+
+async function deliverApns(target, n) {
+  const voip = target.platform === 'ios-voip';
+  if (!JETON_APNS_RE.test(target.token)) return { ref: target.ref, ok: false, invalid: true, retry: false, classification: 'BadDeviceToken' };
+  const req = apnsRequete(target, n);
+  if (!req) return { ref: target.ref, ok: false, invalid: false, retry: false, classification: 'non_applicable' };
+  let c = { classification: 'transport_error', transient: true };
+  for (let essai = 0; essai < 2; essai++) {
+    const rep = await apnsOnce(target.token, req, essai > 0 && c.authErreur);
+    c = apnsClasser(rep.status, rep.raison);
+    if (c.ok || !c.transient) break;
+    if (!c.authErreur) await sleep(1000);
+  }
+  // Un appel qui sonne ne se renvoie pas plus tard (il serait fini) : jamais remis en file.
+  return { ref: target.ref, ok: c.ok, invalid: c.invalid, retry: Boolean(!c.ok && c.transient && !voip && n.canal !== 'appel'), classification: c.classification };
+}
+
 // ── Web Push ─────────────────────────────────────────────────────────────────
 async function deliverWeb(target, payload, ttl) {
   let body;
@@ -205,12 +287,20 @@ function validate(body) {
   if (typeof n.route === 'string' && n.route.length <= 200 && /^\/[A-Za-z0-9\-._~/?=&%]*$/.test(n.route) && !n.route.startsWith('//')) notification.route = n.route;
   if (n.canal === 'appel' || n.canal === 'appel_fin') notification.canal = n.canal;
   if (notification.canal && typeof n.appel_id === 'string' && /^[A-Za-z0-9]{1,32}$/.test(n.appel_id)) notification.appel_id = n.appel_id;
+  if (notification.canal === 'appel') {
+    notification.nom = str(n.nom, 80);
+    notification.video = n.video === true;
+  }
   if (notification.target_type === 'message' && n.style === 'conversation') {
     notification.style = 'conversation';
     notification.expediteur = str(n.expediteur, 80);
     if (typeof n.avatar === 'string' && n.avatar.length <= 500 && /^https:\/\/\S+$/.test(n.avatar)) notification.avatar = n.avatar;
   }
-  const fcm = (Array.isArray(body?.fcm) ? body.fcm : []).filter((t) => t && typeof t.token === 'string' && t.token.length <= 4096);
+  const fcm = (Array.isArray(body?.fcm) ? body.fcm : []).filter((t) => t && typeof t.token === 'string' && t.token.length <= 4096).map((t) => ({
+    ref: t.ref, token: t.token, platform: str(t.platform, 16),
+    refus: typeof t.refus === 'string' && /^[0-9a-f]{1,128}$/.test(t.refus) ? t.refus : '',
+    uid: typeof t.uid === 'string' && /^[A-Za-z0-9]{1,32}$/.test(t.uid) ? t.uid : '',
+  }));
   const web = (Array.isArray(body?.web) ? body.web : []).filter((t) => t && typeof t.endpoint === 'string' && /^https?:\/\//.test(t.endpoint) && t.endpoint.length <= 2048);
   const ttl = Number.isInteger(body?.ttl) && body.ttl >= 0 && body.ttl <= 2419200 ? body.ttl : 21600;
   return { notification, fcm, web, ttl };
@@ -226,23 +316,34 @@ async function handleSend(body) {
     return [200, { fcm: fcm.map(blocked), web: web.map(blocked), fcmError: fcm.length ? 'notifications_off' : null, webSkipped: web.length ? 'notifications_off' : null }];
   }
 
+  // iPhone : directement chez Apple (APNs), le reste par Firebase.
+  const ios = fcm.filter((t) => PLATEFORMES_IOS.includes(t.platform));
+  let iosResults = [];
+  if (ios.length) {
+    iosResults = apnsKey
+      ? await pool(ios, FCM_CONCURRENCY, (t) => deliverApns(t, notification))
+      : ios.map((t) => ({ ref: t.ref, ok: false, invalid: false, retry: false, classification: apnsConfigError }));
+  }
+  const android = fcm.filter((t) => !PLATEFORMES_IOS.includes(t.platform));
+
   let fcmResults = [];
   let fcmError = null;
-  if (fcm.length) {
+  if (android.length) {
     if (!sa) {
       fcmError = fcmConfigError;
-      fcmResults = fcm.map((t) => ({ ref: t.ref, ok: false, invalid: false, retry: false, classification: 'configuration_error' }));
+      fcmResults = android.map((t) => ({ ref: t.ref, ok: false, invalid: false, retry: false, classification: 'configuration_error' }));
     } else {
       try {
         await getAccessToken();
         // 1.4.20 : texte entier (300 caractères max, validate) ; Android l'affiche en entier quand on déplie.
-        fcmResults = await pool(fcm, FCM_CONCURRENCY, (t) => deliverFcm(t, notification));
+        fcmResults = await pool(android, FCM_CONCURRENCY, (t) => deliverFcm(t, notification));
       } catch (err) {
         fcmError = err.blocked ? 'adresse non locale refusée (PUSH_LOCAL_ONLY)' : 'authentification Firebase impossible';
-        fcmResults = fcm.map((t) => ({ ref: t.ref, ok: false, invalid: false, retry: !err.blocked, classification: 'firebase_authentication_failed' }));
+        fcmResults = android.map((t) => ({ ref: t.ref, ok: false, invalid: false, retry: !err.blocked, classification: 'firebase_authentication_failed' }));
       }
     }
   }
+  fcmResults = fcmResults.concat(iosResults);
 
   let webResults = [];
   let webSkipped = null;
@@ -272,7 +373,7 @@ const server = http.createServer((req, res) => {
   };
   if (!sameSecret(req.headers['x-chay-push-secret'], SECRET)) return reply(401, { error: 'unauthorized' });
   if (req.method === 'GET' && req.url === '/etat') {
-    return reply(200, { fcm: sa ? 'configured' : fcmConfigError, web: vapidError || 'configured', localOnly: LOCAL_ONLY, mode: NOTIFICATIONS_MODE });
+    return reply(200, { fcm: sa ? 'configured' : fcmConfigError, web: vapidError || 'configured', apns: apnsConfigError || 'configured', localOnly: LOCAL_ONLY, mode: NOTIFICATIONS_MODE });
   }
   if (req.method !== 'POST' || req.url !== '/envoyer') return reply(404, { error: 'not found' });
   const chunks = [];
@@ -297,5 +398,5 @@ const server = http.createServer((req, res) => {
 });
 
 server.listen(PORT, HOST, () => {
-  log(`à l'écoute sur ${HOST}:${PORT}`, { fcm: sa ? 'configuré' : 'non configuré', web: vapidError || 'configuré', localOnly: LOCAL_ONLY, mode: NOTIFICATIONS_MODE });
+  log(`à l'écoute sur ${HOST}:${PORT}`, { fcm: sa ? 'configuré' : 'non configuré', web: vapidError || 'configuré', apns: apnsConfigError || 'configuré', localOnly: LOCAL_ONLY, mode: NOTIFICATIONS_MODE });
 });

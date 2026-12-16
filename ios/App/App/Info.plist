@@ -66,10 +66,13 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
-	<!-- Chay : musique, prédications et webradio continuent écran éteint. -->
+	<!-- Chay : musique, prédications et webradio continuent écran éteint ; 1.4.22 : appels (VoIP, CallKit) et
+	     push silencieux de fin de sonnerie. -->
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>audio</string>
+		<string>voip</string>
+		<string>remote-notification</string>
 	</array>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Chay a besoin de vos photos pour les envoyer dans les messages, la galerie ou votre profil.</string>

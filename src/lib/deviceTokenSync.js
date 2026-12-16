@@ -63,13 +63,17 @@ export async function upsertDeviceToken(entities, { token, platform, userId, now
 // notifications de l'ancien compte).
 let jetonAppareil = null;
 export function memoriserJetonAppareil(token) { jetonAppareil = token || null; }
+// 1.4.22 : iPhone, jeton PushKit (appels) : désactivé lui aussi à la déconnexion.
+let jetonVoipAppareil = null;
+export function memoriserJetonVoip(token) { jetonVoipAppareil = token || null; }
 
 /** Déconnexion : désactive le jeton de cet appareil pour le compte qui part (2,5 s au plus). */
 export async function desactiverAvantDeconnexion(entities, delaiMs = 2500) {
-  const t = jetonAppareil;
-  if (!t) return;
+  const jetons = [jetonAppareil, jetonVoipAppareil].filter(Boolean);
+  if (!jetons.length) return;
   jetonAppareil = null;
-  await Promise.race([deactivateDeviceToken(entities, t), new Promise((r) => setTimeout(r, delaiMs))]);
+  jetonVoipAppareil = null;
+  await Promise.race([Promise.all(jetons.map((t) => deactivateDeviceToken(entities, t))), new Promise((r) => setTimeout(r, delaiMs))]);
 }
 
 /** Désactive la ligne de ce jeton (déconnexion, push coupé). Ne lève jamais d'erreur. */

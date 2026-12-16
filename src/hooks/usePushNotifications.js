@@ -6,7 +6,8 @@ import { backendText, PB_URL } from "@/api/backendConfig";
 import { useAuth } from "@/lib/AuthContext";
 import { useToast } from "@/components/ui/use-toast";
 import { usePreferences } from "@/lib/PreferencesContext";
-import { deactivateDeviceToken, memoriserJetonAppareil, upsertDeviceToken } from "@/lib/deviceTokenSync";
+import { deactivateDeviceToken, memoriserJetonAppareil, memoriserJetonVoip, upsertDeviceToken } from "@/lib/deviceTokenSync";
+import { callkitActif, ecouterCallKit, jetonVoip } from "@/lib/callkit";
 import { ouvrirNotification } from "@/lib/ouvrirNotification";
 import { foregroundPushToast } from "@/lib/pushForeground";
 import { traiterReponseRapide } from "@/lib/reponseRapide";
@@ -169,6 +170,16 @@ export function usePushNotifications(navigate) {
             }
           })
         );
+        // iPhone : jeton PushKit pour les appels (CallKit sonne même app fermée), plateforme "ios-voip".
+        if (callkitActif() && user?.id) {
+          const enregistrerVoip = (jeton) => {
+            if (!jeton) return;
+            memoriserJetonVoip(jeton);
+            upsertToken(jeton, "ios-voip", user.id).catch(() => {});
+          };
+          jetonVoip().then(enregistrerVoip);
+          handles.push({ remove: ecouterCallKit("jetonVoip", (d) => enregistrerVoip(d?.jeton)) });
+        }
         handles.push(
           await PushNotifications.addListener("registrationError", (err) => {
             settled = true;

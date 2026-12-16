@@ -7,8 +7,28 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     var window: UIWindow?
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        // Override point for customization after application launch.
+        // 1.4.22 : appels entrants par push VoIP (CallKit), même app fermée (ChayCallKit.swift).
+        ChayCallKit.shared.demarrerPushKit()
         return true
+    }
+
+    // Notifications push (Capacitor PushNotifications) : jeton APNs de l'iPhone, envoyé directement par Apple.
+    func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+        NotificationCenter.default.post(name: .capacitorDidRegisterForRemoteNotifications, object: deviceToken)
+    }
+
+    func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
+        NotificationCenter.default.post(name: .capacitorDidFailToRegisterForRemoteNotifications, object: error)
+    }
+
+    // Push silencieux « appel_fin » : l'appel ne sonne plus (raccroché, refusé, pris sur un autre appareil).
+    func application(_ application: UIApplication, didReceiveRemoteNotification userInfo: [AnyHashable: Any], fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void) {
+        if (userInfo["canal"] as? String) == "appel_fin", let id = userInfo["appel_id"] as? String {
+            ChayCallKit.shared.finDistante(id)
+            completionHandler(.newData)
+            return
+        }
+        completionHandler(.noData)
     }
 
     func applicationWillResignActive(_ application: UIApplication) {

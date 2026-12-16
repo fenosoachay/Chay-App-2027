@@ -21,6 +21,7 @@ import { ToastAction } from "@/components/ui/toast";
 import {
   actionAppelEnAttente, appEnArrierePlan, audioNatif, fermerNotificationAppel, ouvrirReglagePleinEcran, pleinEcranAutorise,
 } from "@/lib/appelAudio";
+import { actionCallKitEnAttente, callkitActif, callkitFin, callkitSonne, ecouterCallKit } from "@/lib/callkit";
 
 // LiveKit (≈ 500 Ko) chargé seulement au moment d'un appel, pas au démarrage de l'app.
 const AppelEcran = lazy(() => import("@/components/appels/AppelEcran"));
@@ -65,11 +66,13 @@ export default function AppelsGestionnaire({ user }) {
   const [entrant, setEntrant] = useState(null);
   const [attente, setAttente] = useState(null);
   const refuses = useRef(new Set());
+  const parCallKit = useRef(new Set()); // iPhone : appels qui sonnent dans l'écran d'appel d'Apple
+  const proposerRef = useRef(null);
   const etat = useRef({ session: null, entrant: null, attente: null });
   etat.current = { session, entrant, attente };
   const uid = user?.id;
 
-  const proposer = useCallback((a) => {
+  const proposer = useCallback((a, sansCallKit = false) => {
     const { session: s, entrant: en, attente: at } = etat.current;
     if (refuses.current.has(a.id) || en?.id === a.id || at?.id === a.id || s?.appel.id === a.id) return;
     if (s || en) {
@@ -77,6 +80,14 @@ export default function AppelsGestionnaire({ user }) {
       if (s && !at) { setAttente(a); bipsAttente(); return; }
       refuses.current.add(a.id);
       refuserAppel(a.id, "occupe");
+      return;
+    }
+    // iPhone : si l'écran d'appel d'Apple sonne déjà (push VoIP), pas de 2e sonnerie dans l'app ; la réponse
+    // arrive par l'événement « action ». Sinon (push VoIP pas reçu), l'écran de Chay sonne comme d'habitude.
+    if (!sansCallKit && callkitActif()) {
+      if (parCallKit.current.has(a.id)) return;
+      parCallKit.current.add(a.id);
+      callkitSonne(a.id).then((oui) => { if (!oui) proposerRef.current?.(a, true); });
       return;
     }
     setEntrant(a);
@@ -87,6 +98,7 @@ export default function AppelsGestionnaire({ user }) {
       if (etat.current.entrant?.id === a.id) { arreterSonnerie(); setEntrant(null); }
     }, 50000);
   }, []);
+  proposerRef.current = proposer;
 
   // Temps réel : appels qui sonnent / changent / se terminent.
   useEffect(() => {
@@ -97,6 +109,8 @@ export default function AppelsGestionnaire({ user }) {
       // Groupe : ça continue de sonner chez les autres quand quelqu'un a répondu (jusqu'à 50 s).
       const plusPourMoi = !estActif(a) || (a.presents || []).includes(uid) || (!a.groupe && a.statut !== "sonne");
       if (en && a.id === en.id && plusPourMoi) { arreterSonnerie(); setEntrant(null); }
+      // iPhone : appel fini, ou pris sur un autre appareil : l'écran d'Apple arrête de sonner.
+      if (callkitActif() && (!estActif(a) || (plusPourMoi && !(s && s.appel.id === a.id)))) callkitFin(a.id);
       if (at && a.id === at.id && plusPourMoi) { arreterAttente(); setAttente(null); }
       if (s && a.id === s.appel.id) setSession((x) => (x && x.appel.id === a.id ? { ...x, appel: { ...x.appel, ...a } } : x));
       if (estEntrant(a, uid)) proposer(a);
@@ -113,9 +127,9 @@ export default function AppelsGestionnaire({ user }) {
 
   // Appel reçu app fermée : action choisie dans la notification plein écran (Accepter / Refuser / ouvrir).
   useEffect(() => {
-    if (!uid || !audioNatif()) return undefined;
+    if (!uid || (!audioNatif() && !callkitActif())) return undefined;
     const lire = async () => {
-      const { appel_id: id, action } = (await actionAppelEnAttente()) || {};
+      const { appel_id: id, action } = (audioNatif() ? await actionAppelEnAttente() : await actionCallKitEnAttente()) || {};
       if (!id || action === "ouvrir") return; // « ouvrir » : l'appel qui sonne s'affiche tout seul
       let a = null;
       try { a = (await base44.entities.Appel.filter({ id }, undefined, 1))?.[0] || null; } catch { a = null; }
@@ -130,11 +144,17 @@ export default function AppelsGestionnaire({ user }) {
         if (etat.current.entrant?.id === id) { arreterSonnerie(); setEntrant(null); }
         refuses.current.add(id); // ne plus le proposer
         entrer(a);
+      } else if (action === "repondre") {
+        callkitFin(id); // appel déjà fini : l'écran d'Apple se ferme
+        toast({ title: "Appel terminé", description: "L'appel n'est plus disponible." });
       }
     };
     lire();
     let poignee = null;
     CapacitorApp.addListener("resume", lire).then((h) => { poignee = h; }).catch(() => {});
+    // iPhone : réponse choisie dans l'écran d'appel d'Apple pendant que Chay est ouverte.
+    const arreterCallKit = ecouterCallKit("action", () => { lire(); });
+    if (!audioNatif()) return () => { poignee?.remove?.(); arreterCallKit(); };
     // Une fois : Android 14+ peut bloquer les appels en plein écran ; on propose d'ouvrir le réglage.
     const CLE = "chay_plein_ecran_demande";
     pleinEcranAutorise().then((ok) => {
@@ -179,12 +199,13 @@ export default function AppelsGestionnaire({ user }) {
       if (!r?.token) throw new Error("Appel impossible");
       setSession({ ...r, conversationId: a.conversation_id, sortant: false });
     } catch (e) {
+      callkitFin(a.id);
       toast({ title: "Appel terminé", description: e?.message || "L'appel n'est plus disponible." });
     }
   };
   const repondre = () => { const a = etat.current.entrant; if (!a) return; arreterSonnerie(); setEntrant(null); entrer(a); };
-  const refuser = () => { const a = etat.current.entrant; if (!a) return; refuses.current.add(a.id); arreterSonnerie(); sonFin(); setEntrant(null); fermerNotificationAppel(a.id); refuserAppel(a.id); };
-  const refuserAttente = () => { const a = attente; refuses.current.add(a.id); arreterAttente(); setAttente(null); refuserAppel(a.id, "occupe"); };
+  const refuser = () => { const a = etat.current.entrant; if (!a) return; refuses.current.add(a.id); arreterSonnerie(); sonFin(); setEntrant(null); fermerNotificationAppel(a.id); callkitFin(a.id); refuserAppel(a.id); };
+  const refuserAttente = () => { const a = attente; refuses.current.add(a.id); arreterAttente(); setAttente(null); callkitFin(a.id); refuserAppel(a.id, "occupe"); };
   const repondreAttente = async () => {
     const a = attente;
     const s = session;

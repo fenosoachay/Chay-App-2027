@@ -28,5 +28,7 @@ test("serveur : plus de UserNotification pour un message ; push et e-mail conser
   assert.match(corps, /if \(memoMessage\('push', m\.id\)\) return/);
   assert.match(corps, /marquerMessage\('push', m\.id\)/);
   assert.match(corps, /memoMessage\('courriel', cle, EMAIL_DEDUP_MS\)/);
-  assert.match(corps, /push\.sendToUsers\(pushTargets/);
+  // 1.4.22 : push habituel pour tous, sauf réponses et mentions envoyées une à une avec leur propre titre.
+  assert.match(corps, /push\.sendToUsers\(normaux/);
+  assert.match(corps, /push\.sendToUsers\(\[uid\]/);
 });

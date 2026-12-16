@@ -82,6 +82,7 @@ routerAdd('POST', '/api/fn/appelDemarrer', (e) => {
           body: `${genre} · touchez pour répondre`,
           target_type: 'message', target_id: convId, canal: 'appel', appel_id: appel.id,
           route: `/messages?c=${encodeURIComponent(convId)}&appel=${appel.id}`,
+          nom: c.type === 'group' ? `${nom} · ${String(c.name || 'Groupe')}` : nom, video: type === 'video',
         }, 'appelDemarrer');
       } catch (_) {
         $app.logger().warn('[appels] notification d\'appel impossible');
@@ -157,6 +158,29 @@ routerAdd('POST', '/api/fn/appelRefuser', (e) => {
 });
 
 // 1.4.22 (lot 2) — Inviter des membres du groupe pendant un appel : leur téléphone sonne (dans l'app et app fermée).
+// 1.4.22 — iPhone : « Refuser » dans l'écran d'appel d'Apple, app fermée (pas de session) : le push VoIP porte un
+// jeton signé par le serveur, valable pour CET appel et CE membre seulement (lib/pushPlateformes.js, push.js).
+routerAdd('POST', '/api/fn/appelRefuserIos', (e) => {
+  const fn = require(`${__hooks}/lib/fn.js`);
+  const ap = require(`${__hooks}/lib/appels.js`);
+  return fn.run(e, 'appelRefuserIos', 'Erreur interne', () => {
+    const body = fn.readBody(e);
+    const id = fn.requireString(body, 'appel_id', 'appel_id requis', 32);
+    const uid = fn.requireString(body, 'uid', 'uid requis', 32);
+    const jeton = fn.requireString(body, 'jeton', 'jeton requis', 128);
+    const secret = String($os.getenv('PUSH_SIDECAR_SECRET') || '');
+    if (!secret) throw new fn.HttpError(503, 'Indisponible');
+    const attendu = $security.hs256(require(`${__hooks}/lib/pushPlateformes.js`).texteRefus(id, uid), secret);
+    if (!$security.equal(attendu, jeton)) throw new fn.HttpError(403, 'Forbidden');
+    const appel = fn.findById('Appel', id);
+    if (!appel) return { ok: true };
+    const p = fn.plain(appel);
+    if ((p.participant_ids || []).indexOf(uid) === -1) throw new fn.HttpError(403, 'Forbidden');
+    if (!p.groupe && p.statut === 'sonne' && uid !== p.initiateur_id) ap.clore(appel, 'refuse', false);
+    return { ok: true };
+  });
+});
+
 routerAdd('POST', '/api/fn/appelInviter', (e) => {
   const fn = require(`${__hooks}/lib/fn.js`);
   const ap = require(`${__hooks}/lib/appels.js`);
@@ -182,6 +206,7 @@ routerAdd('POST', '/api/fn/appelInviter', (e) => {
         body: `${p.type === 'video' ? 'Appel vidéo' : 'Appel vocal'} de groupe · touchez pour rejoindre`,
         target_type: 'message', target_id: p.conversation_id, canal: 'appel', appel_id: appel.id,
         route: `/messages?c=${encodeURIComponent(p.conversation_id)}&appel=${appel.id}`,
+        nom: `${nom} · appel de groupe`, video: p.type === 'video',
       }, 'appelInviter');
     } catch (_) {
       $app.logger().warn('[appels] invitation impossible');

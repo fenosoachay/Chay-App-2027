@@ -13,6 +13,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Room, RoomEvent, Track } from "livekit-client";
+import { Capacitor } from "@capacitor/core";
 import { ChevronDown, Check, UserPlus, Mic, MicOff, PhoneOff, RefreshCw, SwitchCamera, Video, VideoOff, Volume2, VolumeX, Phone, MessageCircle, X } from "lucide-react";
 import Avatar from "@/components/messages/Avatar";
 import useMemberDirectory from "@/hooks/useMemberDirectory";
@@ -25,6 +26,7 @@ import {
 } from "@/lib/appelAudio";
 import { Rond } from "@/components/appels/BoutonAppel";
 import BulleAppel from "@/components/appels/BulleAppel";
+import { callkitConnecte, callkitDebut, callkitFin, ecouterCallKit } from "@/lib/callkit";
 
 const EVENEMENTS = [
   RoomEvent.ParticipantConnected, RoomEvent.ParticipantDisconnected, RoomEvent.TrackSubscribed,
@@ -33,7 +35,7 @@ const EVENEMENTS = [
 ];
 const FINS_SANS_REPONSE = { manque: "Pas de réponse", refuse: "n'est pas disponible", occupe: "est déjà en appel" };
 
-function Tuile({ p, local, grand, miroir, nom, photo }) {
+function Tuile({ p, local, grand, miroir, nom, photo, pause = false }) {
   const ref = useRef(null);
   const cam = p.getTrackPublication(Track.Source.Camera);
   const video = cam && !cam.isMuted ? cam.track : null;
@@ -50,10 +52,13 @@ function Tuile({ p, local, grand, miroir, nom, photo }) {
       {video ? (
         <video ref={ref} autoPlay playsInline muted className={`h-full w-full object-cover ${miroir ? "-scale-x-100" : ""}`} />
       ) : (
-        <div className="grid h-full w-full place-items-center"><Avatar name={nom} src={photo} size={grand ? 96 : 60} /></div>
+        <div className="flex h-full w-full flex-col items-center justify-center gap-1.5">
+          <Avatar name={nom} src={photo} size={grand ? 96 : 60} />
+          {pause && <span className="inline-flex items-center gap-1 rounded-full bg-black/45 px-2 py-0.5 text-[0.6875rem] font-semibold text-white"><VideoOff className="h-3 w-3" /> Caméra en pause</span>}
+        </div>
       )}
       {!grand && (
-        <div className="absolute bottom-1.5 left-1.5 right-1.5 flex items-center gap-1 text-[11px] font-semibold text-white">
+        <div className="absolute bottom-1.5 left-1.5 right-1.5 flex items-center gap-1 text-[0.6875rem] font-semibold text-white">
           <span className="truncate rounded-full bg-black/45 px-2 py-0.5">{local ? "Moi" : nom}</span>
           {muet && <MicOff className="h-3.5 w-3.5 shrink-0" aria-label="Micro coupé" />}
         </div>
@@ -103,6 +108,8 @@ export default function AppelEcran({ session, user, attente, onRepondreAttente, 
   const [fin, setFin] = useState(null); // null | "termine" | "manque" | "refuse" | "occupe"
   const [bloque, setBloque] = useState(null); // autorisations refusées : { micro, camera }
   const [pip, setPip] = useState(false); // Android : fenêtre « image dans l'image »
+  const [pauses, setPauses] = useState({}); // identité -> caméra en pause (son app est passée en arrière-plan)
+  const camPausee = useRef(false);
   const [ajout, setAjout] = useState(false); // 1.4.22 (lot 2) : inviter des membres (appel de groupe)
   const [choix, setChoix] = useState([]);
   const [envoiInvit, setEnvoiInvit] = useState("");
@@ -120,6 +127,7 @@ export default function AppelEcran({ session, user, attente, onRepondreAttente, 
     fini.current = true;
     arreterSonnerie();
     room.disconnect();
+    callkitFin(appel.id);
     // Le son de fin est joué une fois le téléphone sorti du mode « appel » (sinon il part dans l'écouteur).
     Promise.resolve(finAudioAppel()).finally(() => { if (statut === "termine") sonFin(); else sonOccupe(); });
     setFin(statut);
@@ -153,6 +161,16 @@ export default function AppelEcran({ session, user, attente, onRepondreAttente, 
       if (!appel.groupe && room.remoteParticipants.size === 0) raccrocher();
     });
     room.on(RoomEvent.AudioPlaybackStatusChanged, () => setSonBloque(!room.canPlaybackAudio));
+    // Caméra mise en pause par l'app de l'autre (arrière-plan) : « Caméra en pause » au lieu d'une image figée.
+    room.on(RoomEvent.DataReceived, (payload, participant, _kind, topic) => {
+      if (topic !== "chay-camera" || !participant) return;
+      let pause = false;
+      try { pause = Boolean(JSON.parse(new TextDecoder().decode(payload)).pause); } catch { pause = false; }
+      setPauses((x) => ({ ...x, [participant.identity]: pause }));
+    });
+    room.on(RoomEvent.TrackUnmuted, (pub, participant) => {
+      if (pub?.source === Track.Source.Camera && participant) setPauses((x) => (x[participant.identity] ? { ...x, [participant.identity]: false } : x));
+    });
     room.on(RoomEvent.Reconnecting, () => setReconnexion(true));
     room.on(RoomEvent.Reconnected, () => setReconnexion(false));
     let connecte = false;
@@ -201,6 +219,7 @@ export default function AppelEcran({ session, user, attente, onRepondreAttente, 
       room.disconnect();
       finAudioAppel();
       serviceAppelFin();
+      callkitFin(appel.id);
       pipAppel(false);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -213,12 +232,60 @@ export default function AppelEcran({ session, user, attente, onRepondreAttente, 
     serviceAppelDebut(nomAutre, appel.type === "video", debut || 0);
   }, [connecteAuServeur, debut, fin, nomAutre, appel.type]);
 
+  // iPhone (CallKit) : l'appel apparaît dans le système (écran verrouillé, pastille verte) et garde l'app active.
+  useEffect(() => {
+    if (fin || !connecteAuServeur) return;
+    callkitDebut(appel.id, nomAutre, appel.type === "video", Boolean(session.sortant));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [connecteAuServeur, fin]);
+  useEffect(() => { if (debut && !fin) callkitConnecte(appel.id); }, [debut, fin, appel.id]);
+
+  // App en arrière-plan sans fenêtre vidéo (téléphone) : la caméra est mise en pause, l'autre voit « Caméra en
+  // pause » ; elle reprend toute seule au retour. Rien sur ordinateur (on change d'onglet en plein appel).
+  const etatCam = useRef({});
+  etatCam.current = { camera, pip, face };
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return undefined;
+    const signaler = (pause) => {
+      try {
+        Promise.resolve(room.localParticipant.publishData(new TextEncoder().encode(JSON.stringify({ pause })), { reliable: true, topic: "chay-camera" })).catch(() => {});
+      } catch { /* pas encore connecté */ }
+    };
+    let minuteur = null;
+    const surVisibilite = () => {
+      clearTimeout(minuteur);
+      if (document.hidden) {
+        // Laisse le temps à la fenêtre « image dans l'image » de s'ouvrir (elle garde la vidéo).
+        minuteur = setTimeout(() => {
+          const { camera: c, pip: p } = etatCam.current;
+          if (!document.hidden || !c || p || fini.current || camPausee.current || room.state !== "connected") return;
+          camPausee.current = true;
+          signaler(true);
+          room.localParticipant.setCameraEnabled(false).catch(() => {});
+        }, 700);
+      } else if (camPausee.current) {
+        camPausee.current = false;
+        const { camera: c, face: f } = etatCam.current;
+        if (c && !fini.current) room.localParticipant.setCameraEnabled(true, { facingMode: f }).catch(() => {});
+        signaler(false);
+      }
+    };
+    document.addEventListener("visibilitychange", surVisibilite);
+    return () => { clearTimeout(minuteur); document.removeEventListener("visibilitychange", surVisibilite); };
+  }, [room]);
+
   // Boutons de la notification et fenêtre « image dans l'image ».
   useEffect(() => {
     const stops = [
       ecouterAppelNatif("raccrocher", () => raccrocherRef.current()),
       ecouterAppelNatif("revenir", () => setReduit(false)),
       ecouterAppelNatif("pip", (d) => setPip(Boolean(d?.actif))),
+      // iPhone : raccrocher ou couper le micro depuis l'écran d'appel d'Apple.
+      ecouterCallKit("raccrocher", (d) => { if (!d?.appel_id || d.appel_id === appel.id) raccrocherRef.current(); }),
+      ecouterCallKit("micro", (d) => {
+        const v = !d?.muet;
+        room.localParticipant.setMicrophoneEnabled(v).then(() => setMicro(v)).catch(() => {});
+      }),
     ];
     retourAppelEnAttente().then((r) => { if (r) setReduit(false); });
     return () => stops.forEach((f) => f());
@@ -318,9 +385,10 @@ export default function AppelEcran({ session, user, attente, onRepondreAttente, 
     centre = (
       <div className="flex flex-1 flex-col items-center justify-center text-center">
         <Ondes actives={sonne}><Avatar name={nomAutre} src={photoAutre} size={120} /></Ondes>
-        <div className="mt-6 text-[26px] font-bold leading-tight">{nomAutre}</div>
-        <div className="mt-1.5 text-[15px] tabular-nums text-white/75">{fin === "termine" ? "Appel terminé" : statut}</div>
+        <div className="mt-6 text-[1.625rem] font-bold leading-tight">{nomAutre}</div>
+        <div className="mt-1.5 text-[0.9375rem] tabular-nums text-white/75">{fin === "termine" ? "Appel terminé" : statut}</div>
         {autreMuet && !fin && <div className="mt-2 inline-flex items-center gap-1 text-xs text-white/70"><MicOff className="h-3.5 w-3.5" /> Micro coupé</div>}
+        {!fin && autres.length === 1 && pauses[autres[0].identity] && <div className="mt-2 inline-flex items-center gap-1 text-xs text-white/70"><VideoOff className="h-3.5 w-3.5" /> Caméra en pause</div>}
         {camera && !fin && <div className="absolute right-3 top-[calc(var(--sa-top)+4.5rem)] w-28 overflow-hidden rounded-2xl shadow-xl"><Tuile p={moi} local miroir={face === "user"} nom="Moi" /></div>}
       </div>
     );
@@ -328,7 +396,7 @@ export default function AppelEcran({ session, user, attente, onRepondreAttente, 
     centre = (
       <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3 pt-2">
         <div className="grid grid-cols-2 gap-2">
-          {autres.map((p) => <Tuile key={p.identity} p={p} nom={nomDe(p)} photo={photoDe(p)} />)}
+          {autres.map((p) => <Tuile key={p.identity} p={p} nom={nomDe(p)} photo={photoDe(p)} pause={Boolean(pauses[p.identity])} />)}
           <Tuile p={moi} local miroir={face === "user"} nom="Moi" />
         </div>
       </div>

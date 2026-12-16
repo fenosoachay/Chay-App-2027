@@ -10,6 +10,7 @@ const sortie = () => require(`${__hooks}/lib/sortie.js`);
 // Chargé à la demande (comme sortie) : push.js reste chargeable hors de PocketBase pour les tests.
 const bilan = () => require(`${__hooks}/lib/bilan-push.js`);
 const cibles = () => require(`${__hooks}/lib/cibles.js`);
+const plateformes = () => require(`${__hooks}/lib/pushPlateformes.js`);
 
 const QUEUE = 'PushEnvoi';
 const BATCH = 500;
@@ -43,6 +44,11 @@ function normalize(n) {
   // 1.4.19 : appel entrant -> canal Android « chay-appels » (sonnerie) côté sidecar.
   if (n.canal === 'appel' || n.canal === 'appel_fin') out.canal = n.canal;
   if (out.canal && /^[A-Za-z0-9]{1,32}$/.test(String(n.appel_id || ''))) out.appel_id = String(n.appel_id);
+  // 1.4.22 : iPhone (CallKit) : nom affiché dans l'écran d'appel d'Apple, appel vidéo ou non.
+  if (out.canal === 'appel') {
+    out.nom = String(n.nom || '').slice(0, 80);
+    out.video = n.video === true;
+  }
   // Message privé en style conversation (bulles Android) : nom et photo (https seulement) de l'expéditeur.
   if (out.target_type === 'message' && n.style === 'conversation') {
     out.style = 'conversation';
@@ -78,7 +84,7 @@ function collectTargets(userIds) {
   for (let i = 0; i < ids.length; i += 50) {
     const f = userFilter(ids.slice(i, i + 50));
     for (const r of $app.findRecordsByFilter('DeviceToken', `${f.expr} && is_active = true && created_by_id = user_id && token != ''`, '', 0, 0, f.params)) {
-      fcm.push({ ref: r.id, token: r.getString('token'), user: r.getString('user_id') });
+      fcm.push({ ref: r.id, token: r.getString('token'), user: r.getString('user_id'), platform: r.getString('platform') });
     }
     for (const r of $app.findRecordsByFilter('WebPushSubscription', `${f.expr} && is_active = true && created_by_id = user_id && endpoint != ''`, '', 0, 0, f.params)) {
       web.push({ ref: r.id, endpoint: r.getString('endpoint'), p256dh: r.getString('p256dh'), auth: r.getString('auth'), user: r.getString('user_id') });
@@ -103,7 +109,15 @@ function callSidecar(cfg, notification, fcm, web) {
       body: JSON.stringify({
         notification,
         ttl: 21600,
-        fcm: fcm.map((t) => ({ ref: t.ref, token: t.token })),
+        // 1.4.22 : plateforme (iPhone -> APNs) ; appel VoIP : jeton signé pour refuser depuis l'écran d'Apple.
+        fcm: fcm.map((t) => {
+          const c = { ref: t.ref, token: t.token, platform: t.platform || '' };
+          if (t.platform === 'ios-voip' && notification.canal === 'appel' && notification.appel_id) {
+            c.uid = t.user;
+            c.refus = $security.hs256(plateformes().texteRefus(notification.appel_id, t.user), cfg.secret);
+          }
+          return c;
+        }),
         web: web.map((t) => ({ ref: t.ref, endpoint: t.endpoint, p256dh: t.p256dh, auth: t.auth })),
       }),
       timeout: 20,
@@ -158,8 +172,10 @@ function deliverTargets(targetsIn, notification, attempts) {
     blockedTargets = all.length - targets.fcm.length - targets.web.length;
     sortie().blocked('push', blockedTargets);
   }
-  // 1.4.18 : fin de sonnerie d'un appel : seulement pour l'app Android (rien à afficher dans un navigateur).
+  // 1.4.18 : fin de sonnerie d'un appel : seulement pour l'app (rien à afficher dans un navigateur).
   if (notification.canal === 'appel_fin') targets = { fcm: targets.fcm, web: [] };
+  // 1.4.22 : iPhone : VoIP pour un appel qui sonne seulement (lib/pushPlateformes.js).
+  targets = { fcm: plateformes().filtrer(targets.fcm, notification), web: targets.web };
   const out = {
     // invalid : échecs dus au destinataire (jeton / abonnement périmé…), comptés AUSSI dans failed.
     fcm: { found: targets.fcm.length, sent: 0, failed: 0, removed: 0, queued: 0, invalid: 0, raisons: {} },
@@ -339,7 +355,8 @@ function processQueue(limit) {
     const key = `${attempts}|${JSON.stringify(notification)}`;
     if (!groups[key]) groups[key] = { attempts, notification, targets: { fcm: [], web: [] } };
     const user = target.getString('user_id');
-    if (canal === 'fcm') groups[key].targets.fcm.push({ ref: target.id, token: target.getString('token'), user });
+    if (canal === 'fcm' && target.getString('platform') === 'ios-voip') { stats.abandonnes++; continue; } // appel : jamais rejoué
+    if (canal === 'fcm') groups[key].targets.fcm.push({ ref: target.id, token: target.getString('token'), user, platform: target.getString('platform') });
     else groups[key].targets.web.push({ ref: target.id, endpoint: target.getString('endpoint'), p256dh: target.getString('p256dh'), auth: target.getString('auth'), user });
   }
   for (const key of Object.keys(groups)) {
