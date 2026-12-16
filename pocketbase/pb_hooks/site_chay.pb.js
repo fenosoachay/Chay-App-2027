@@ -33,6 +33,16 @@ routerAdd('POST', '/api/chay/site/contact', (e) => {
     });
     $app.save(rec);
 
+    // 1.4.22 : aussi dans la conversation e-mail partagée (chay@chay.fr) : réponse possible depuis l'app.
+    try {
+      require(`${__hooks}/lib/courrielChay.js`).recevoir($app, {
+        de: d.valeurs.email, nom: d.valeurs.nom, sujet: d.valeurs.sujet, texte: d.valeurs.message,
+        message_id: `site-${rec.id}@chay.fr`, source: 'site',
+      });
+    } catch (_) {
+      $app.logger().warn('[siteContact] message non copié dans la messagerie');
+    }
+
     // Prévenir les admins. Un échec n'annule pas le message.
     try {
       const n = site.notificationMessage(rec.id, d.valeurs.nom, d.valeurs.sujet);

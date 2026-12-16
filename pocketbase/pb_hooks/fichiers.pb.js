@@ -288,13 +288,23 @@ routerAdd('POST', '/api/fn/completeMultipartUpload', (e) => {
     if (body.uploadId !== session.getString('upload_id') || body.key !== session.getString('s3_key')) {
       throw new fn.HttpError(400, 'uploadId/key ne correspondent pas à la session');
     }
-    fn.tx((txApp) => {
+    // 1.4.22 : une 2e demande pendant l'assemblage (réessai automatique du téléphone après une coupure ou un délai
+    // dépassé, fréquent pour une vidéo de plusieurs Go) répond « en cours » au lieu d'une erreur 409 ; l'app
+    // redemande jusqu'à la fin. Un assemblage interrompu depuis plus de 15 minutes est repris.
+    const etat = fn.tx((txApp) => {
       const s = txApp.findRecordById(lib.SESSIONS, session.id);
-      if (s.getString('status') !== 'open') return fn.fail(409, `session non finalisable (status=${s.getString('status')})`);
+      const st = s.getString('status');
+      if (st === 'finalizing') {
+        const depuis = Date.now() - new Date(String(s.getString('updated')).replace(' ', 'T')).getTime();
+        if (!(depuis >= 15 * 60 * 1000)) return fn.ok('en_cours');
+      } else if (st !== 'open') {
+        return fn.fail(409, `session non finalisable (status=${st})`);
+      }
       s.set('status', 'finalizing');
       txApp.save(s);
-      return fn.ok(true);
+      return fn.ok('go');
     });
+    if (etat === 'en_cours') return { success: false, en_cours: true };
     const reopen = (status, message) => {
       const s = $app.findRecordById(lib.SESSIONS, session.id);
       s.set('status', 'open');
@@ -304,40 +314,57 @@ routerAdd('POST', '/api/fn/completeMultipartUpload', (e) => {
     const key = session.getString('s3_key');
     const total = session.getInt('total_chunks');
     const size = session.getInt('size');
-    // Les parts viennent de R2 (ListParts), pas du client : tailles et ETags vérifiés côté serveur.
-    const parts = lib.listParts(cfg, key, session.getString('upload_id'));
-    if (parts === null) throw reopen(410, 'téléversement expiré — relancer initMultipartUpload');
-    const byNumber = {};
-    for (const p of parts) byNumber[p.partNumber] = p;
-    const finalParts = [];
-    for (let n = 1; n <= total; n++) {
-      const p = byNumber[n];
-      if (!p || p.size !== lib.expectedSize(total, size, session.getInt('part_size'), n, 1)) {
-        throw reopen(400, `parts manquantes ou de taille incorrecte (${finalParts.length}/${total} valides)`);
-      }
-      finalParts.push(p);
-    }
-    lib.completeMultipart(cfg, key, session.getString('upload_id'), finalParts);
-    // Type réel : premiers octets de l'objet assemblé.
-    const mime = session.getString('mime_type');
-    const conforme = pourMessage ? lib.contenuMessageConforme : lib.contenuConforme;
-    if (!conforme(mime, lib.headBytes(cfg, key))) {
-      lib.deleteObject(cfg, key);
+    const terminer = (finalParts) => {
+      const url = lib.objectUrl(cfg, key);
       const s = $app.findRecordById(lib.SESSIONS, session.id);
-      s.set('status', 'error');
+      s.set('status', 'done');
+      s.set('final_file_url', url);
+      s.set('parts_json', JSON.stringify(finalParts.map((p) => ({ partNumber: p.partNumber, etag: p.etag }))));
       $app.save(s);
-      throw new fn.HttpError(415, `Le contenu envoyé n’est pas ${mime === 'application/pdf' ? 'un PDF' : lib.nomFamille(mime)} : fichier supprimé`);
-    }
-    const url = lib.objectUrl(cfg, key);
-    const s = $app.findRecordById(lib.SESSIONS, session.id);
-    s.set('status', 'done');
-    s.set('final_file_url', url);
-    s.set('parts_json', JSON.stringify(finalParts.map((p) => ({ partNumber: p.partNumber, etag: p.etag }))));
-    $app.save(s);
-    return {
-      success: true, file_url: url, key, size, name: session.getString('file_name'),
-      mime_type: session.getString('mime_type'), storage: 's3-multipart',
+      return {
+        success: true, file_url: url, key, size, name: session.getString('file_name'),
+        mime_type: session.getString('mime_type'), storage: 's3-multipart',
+      };
     };
+    try {
+      // Les parts viennent de R2 (ListParts), pas du client : tailles et ETags vérifiés côté serveur.
+      const parts = lib.listParts(cfg, key, session.getString('upload_id'));
+      const finalParts = [];
+      if (parts === null) {
+        // Plus d'envoi en cours chez R2 : déjà assemblé par une demande précédente coupée avant la fin ?
+        if (lib.objectSize(cfg, key) !== size) throw reopen(410, 'téléversement expiré — relancer initMultipartUpload');
+      } else {
+        const byNumber = {};
+        for (const p of parts) byNumber[p.partNumber] = p;
+        for (let n = 1; n <= total; n++) {
+          const p = byNumber[n];
+          if (!p || p.size !== lib.expectedSize(total, size, session.getInt('part_size'), n, 1)) {
+            throw reopen(400, `parts manquantes ou de taille incorrecte (${finalParts.length}/${total} valides)`);
+          }
+          finalParts.push(p);
+        }
+        lib.completeMultipart(cfg, key, session.getString('upload_id'), finalParts);
+      }
+      // Type réel : premiers octets de l'objet assemblé.
+      const mime = session.getString('mime_type');
+      const conforme = pourMessage ? lib.contenuMessageConforme : lib.contenuConforme;
+      if (!conforme(mime, lib.headBytes(cfg, key))) {
+        lib.deleteObject(cfg, key);
+        const s = $app.findRecordById(lib.SESSIONS, session.id);
+        s.set('status', 'error');
+        $app.save(s);
+        throw new fn.HttpError(415, `Le contenu envoyé n’est pas ${mime === 'application/pdf' ? 'un PDF' : lib.nomFamille(mime)} : fichier supprimé`);
+      }
+      return terminer(finalParts);
+    } catch (err) {
+      // Tout échec imprévu (R2 lent ou injoignable…) : la session est rouverte ; avant, elle restait
+      // « finalizing » et chaque nouvel essai recevait 409.
+      try {
+        const s = $app.findRecordById(lib.SESSIONS, session.id);
+        if (s.getString('status') === 'finalizing') { s.set('status', 'open'); $app.save(s); }
+      } catch (_) { /* session supprimée */ }
+      throw err;
+    }
   });
 });
 

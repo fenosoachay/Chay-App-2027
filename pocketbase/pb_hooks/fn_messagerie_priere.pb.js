@@ -68,6 +68,11 @@ routerAdd('POST', '/api/fn/createMessage', (e) => {
     const myName = [caller.getString('first_name'), caller.getString('last_name')].filter(Boolean).join(' ')
       || caller.getString('name')
       || 'Membre';
+    // 1.4.22 : conversation e-mail (chay@chay.fr) : la réponse part par e-mail ; texte seulement pour l'instant.
+    const estCourriel = Boolean(require(`${__hooks}/lib/courrielChay.js`).lireJson(conversation, 'courriel', null));
+    if (estCourriel && (imageUrl || pieceJointe || !text)) {
+      throw new fn.HttpError(400, 'Dans une conversation e-mail, seul le texte est envoyé pour l’instant (pas de photo ni de fichier).');
+    }
     const message = fn.newRecord($app, 'Message', {
       conversation_id: conversationId,
       participant_ids: list,
@@ -103,12 +108,23 @@ routerAdd('POST', '/api/fn/createMessage', (e) => {
       $app.logger().error('[createMessage] message enregistré, notifications impossibles');
     }
 
+    let courriel = null;
+    if (estCourriel) {
+      try {
+        courriel = require(`${__hooks}/lib/courrielChay.js`).envoyerReponse($app, $app.findRecordById('Conversation', conversationId), message, caller);
+      } catch (_) {
+        $app.logger().error('[createMessage] réponse e-mail non envoyée');
+        courriel = { statut: 'echec', erreur: 'Envoi de l’e-mail impossible.' };
+      }
+    }
+
     return {
       id: message.id,
       created_date: fn.createdDate(fn.plain(message)),
       piece_jointe: pieceJointe,
       notification_error: notificationError,
       notification_info: notificationInfo,
+      courriel,
     };
   });
 });
@@ -152,6 +168,7 @@ routerAdd('POST', '/api/fn/transfererMessages', (e) => {
       const liste = membres(c);
       if (liste.indexOf(caller.id) === -1 || pc.supprime) continue;
       if (systeme.indexOf(caller.id) === -1 && liste.some((id) => systeme.indexOf(id) !== -1)) continue;
+      if (pc.courriel) continue; // conversation e-mail : on y répond en écrivant, pas en transférant
       if (pc.type !== 'group' && liste.length === 2) {
         const sec = require(`${__hooks}/lib/messagerieSecurite.js`);
         const autreId = liste.find((id) => id !== caller.id);

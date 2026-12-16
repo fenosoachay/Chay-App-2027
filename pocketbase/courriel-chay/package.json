@@ -1,0 +1,13 @@
+{
+  "name": "chay-courriel",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Service courriel de Chay : chay@chay.fr reliée à l'app (docs/COURRIEL.md)",
+  "type": "module",
+  "main": "serveur.mjs",
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "imapflow": "^1.0.190",
+    "mailparser": "^3.7.4"
+  }
+}

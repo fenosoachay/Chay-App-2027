@@ -36,6 +36,8 @@ export const NOUVEAUTES = [
       n("messages", "Conversations plus claires", "Séparateurs par jour, repère « Nouveaux messages », coche « distribué » avant la photo « vu »."),
       n("messages", "Mentions et réponses", "Écrivez @Prénom dans un groupe : la personne reçoit « X vous a mentionné ». Quand on répond à votre message, vous êtes prévenu même si les notifications de messages sont coupées."),
       n("messages", "Caméra en pause", "En appel vidéo, si vous quittez Chay sans petite fenêtre, votre caméra se met en pause (l'autre voit « Caméra en pause ») et reprend toute seule à votre retour."),
+      n("messages", "E-mails de l'église dans l'app", "Les e-mails reçus sur chay@chay.fr et les messages du formulaire du site arrivent dans une conversation partagée ; la réponse part par e-mail depuis votre adresse @chay.fr."),
+      n("multimedia", "Grosses vidéos", "L'envoi de vidéos de plusieurs Go ne s'arrête plus sur une erreur à la fin : l'app attend que l'assemblage soit terminé."),
       n("messages", "Appels sur iPhone", "Sur iPhone, les appels Chay sonnent dans l'écran d'appel d'Apple, même téléphone verrouillé ou app fermée."),
       n("messages", "Bloquer et signaler", "Dans Infos d'une conversation privée : bloquer (plus de messages, d'appels ni de notifications entre vous) ou signaler la personne aux responsables."),
       n("messages", "Ma position", "Bouton + : envoyez votre position actuelle (avec votre accord)."),

@@ -18,6 +18,8 @@ onRecordUpdateRequest((e) => {
     const touche = ['name', 'photo_url', 'description', 'participant_ids', 'admin_id'].some((k) => k in body);
     if (touche) throw new BadRequestError('Ce groupe a été supprimé.');
   }
+  // Conversation e-mail (lib/courrielChay.js) : le correspondant n'est modifiable que par le serveur.
+  if (avant && !superuser) e.record.set('courriel', avant.courriel === undefined ? null : avant.courriel);
   e.next();
   try {
     if (!avant || String(avant.type) !== 'group') return;
@@ -35,6 +37,7 @@ onRecordCreateRequest((e) => {
   const superuser = (() => { try { return e.hasSuperuserAuth(); } catch (_) { return false; } })();
   if (!superuser) {
     e.record.set('evenement', null);
+    e.record.set('courriel', null); // envoi / réception d'e-mails : seulement par le serveur
     const cid = e.record.getString('conversation_id');
     if (cid) {
       let c = null;
@@ -53,6 +56,8 @@ onRecordUpdateRequest((e) => {
     let ev = null;
     ev = require(`${__hooks}/lib/messagerieSecurite.js`).lireJson(e.record.original(), 'evenement', null);
     if (ev) throw new ForbiddenError('Les événements du groupe ne peuvent pas être modifiés.');
+    const courriel = require(`${__hooks}/lib/messagerieSecurite.js`).lireJson(e.record.original(), 'courriel', null);
+    if (courriel) throw new ForbiddenError('Ce message est un e-mail (reçu ou déjà envoyé) : il ne peut pas être modifié.');
   }
   e.next();
 }, 'Message');

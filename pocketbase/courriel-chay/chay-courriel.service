@@ -1,0 +1,29 @@
+# Chay — service courriel (chay@chay.fr reliée à l'app). Voir docs/COURRIEL.md.
+# Installation : /etc/systemd/system/chay-courriel.service ; secrets dans /etc/chay/courriel.env (jamais dans git).
+[Unit]
+Description=Chay - courriel (chay@chay.fr <-> app)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=chay-courriel
+Group=chay-courriel
+WorkingDirectory=/opt/chay/courriel-chay
+EnvironmentFile=/etc/chay/courriel.env
+ExecStart=/usr/bin/node /opt/chay/courriel-chay/serveur.mjs
+Restart=on-failure
+RestartSec=10
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6
+ReadOnlyPaths=/etc/chay
+
+[Install]
+WantedBy=multi-user.target

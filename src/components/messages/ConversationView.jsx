@@ -520,6 +520,8 @@ image_url: uploadedUrl,
   // 1.4.22 (lot 3) : « supprimer pour moi » cache les messages d'avant ; groupe supprimé pour tous.
   const masqueLe = conversation.masques && conversation.masques[user.id] ? new Date(conversation.masques[user.id]).getTime() : 0;
   const groupeSupprime = Boolean(conversation.supprime);
+  // 1.4.22 : conversation e-mail (chay@chay.fr) : réponses envoyées par e-mail, texte seulement.
+  const courriel = conversation.courriel && conversation.courriel.email ? conversation.courriel : null;
   const visibles = messages.filter(isRenderableMessage).filter((m) => !masqueLe || new Date(m.created_date).getTime() > masqueLe);
   // Premier message non lu à l'ouverture (avant qu'il soit marqué lu) : repère « Nouveaux messages ».
   if (nonLu.current.conv !== conversation.id && visibles.length) {
@@ -577,7 +579,7 @@ image_url: uploadedUrl,
           </div>
         </div>
         {/* 1.4.19 : appels vocal / vidéo (pas avec soi-même ni avec le compte automatique Chay). */}
-        {!soi && !automatique && !groupeSupprime && (
+        {!soi && !automatique && !groupeSupprime && !courriel && (
           <>
             <button
               onClick={() => lancerAppel(conversation.id, "audio")}
@@ -757,7 +759,9 @@ image_url: uploadedUrl,
                   {isGroup && !mine && !grouped && (
                     <div className="text-[0.75rem] font-semibold leading-tight text-primary mb-0.5">
                       {/* 1.3.35 : en groupe, le prénom seul, en plus petit */}
-                      <MemberName userId={m.sender_id} fallback={m.sender_name} prenom />
+                      {m.courriel?.sens === "entrant"
+                        ? <>{m.sender_name || m.courriel.de} <span className="font-normal text-foreground/50">· e-mail</span></>
+                        : <MemberName userId={m.sender_id} fallback={m.sender_name} prenom />}
                     </div>
                   )}
                   {m.image_url && (
@@ -821,6 +825,11 @@ image_url: uploadedUrl,
                     </div>
                   );
                 })()}
+                {mine && m.courriel?.sens === "sortant" && (
+                  <div className={`mt-0.5 text-right text-[0.7rem] ${m.courriel.statut === "envoye" ? "text-foreground/50" : "text-red-600"}`}>
+                    {m.courriel.statut === "envoye" ? `✉️ Envoyé par e-mail à ${m.courriel.a}` : `⚠️ E-mail non envoyé${m.courriel.erreur ? ` : ${m.courriel.erreur}` : ""}`}
+                  </div>
+                )}
                 <VuPar
                   lecteurs={(vus[m.id] || []).map(profilDe)}
                   envoye={mine && m === dernier && !(vus[m.id] || []).length}
@@ -934,11 +943,16 @@ image_url: uploadedUrl,
           )}
         </AnimatePresence>
         <MenuPlus ouvert={menuPlus} onFermer={() => setMenuPlus(false)} onFichiers={surFichiers} onPosition={envoyerPosition} />
+        {courriel && (
+          <p className="mx-auto mb-1.5 w-full max-w-3xl px-1 text-[0.72rem] leading-snug text-foreground/55">
+            ✉️ Conversation e-mail avec <span className="font-semibold">{courriel.email}</span> : votre réponse part par e-mail depuis votre adresse @chay.fr (texte seulement).
+          </p>
+        )}
 
         {/* 1.3.35 : + (fichiers) · appareil photo · galerie · micro (vocal) | champ | emoji · 👍 / Envoyer.
             Dès qu'on écrit, l'appareil photo, la galerie et le micro se replient pour laisser la place au texte. */}
         <div className="flex items-end gap-1.5 w-full max-w-3xl mx-auto">
-          {!enr.actif && (
+          {!enr.actif && !courriel && (
             <motion.button
               type="button"
               onClick={() => { setShowEmoji(false); setMenuPlus((o) => !o); }}
@@ -955,7 +969,7 @@ image_url: uploadedUrl,
           )}
 
           <AnimatePresence initial={false}>
-            {!draft.trim() && !enr.actif && (
+            {!draft.trim() && !enr.actif && !courriel && (
               <motion.div
                 key="outils"
                 className="flex shrink-0 items-end gap-1.5 overflow-hidden"
@@ -985,7 +999,7 @@ image_url: uploadedUrl,
           <input ref={cameraRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) setPhotoAEditer(f); e.target.value = ""; }} />
 
           {/* Micro : reste à sa place pendant l'enregistrement (le doigt reste dessus) */}
-          {!draft.trim() && enr.etat !== "mainsLibres" && <BoutonMicro enr={enr} onGlisse={setGlisse} />}
+          {!draft.trim() && enr.etat !== "mainsLibres" && !courriel && <BoutonMicro enr={enr} onGlisse={setGlisse} />}
 
           {enr.actif ? (
             <BarreEnregistrement enr={enr} glisse={glisse} />

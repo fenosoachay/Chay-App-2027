@@ -142,7 +142,7 @@ function s3(cfg, method, key, query, body, headers, timeoutSec) {
     timeout: timeoutSec || 60,
   });
   const bytes = res.body || [];
-  return { status: res.statusCode, text: toString(bytes), bytes };
+  return { status: res.statusCode, text: toString(bytes), bytes, headers: res.headers || {} };
 }
 
 const xmlValue = (xml, tag) => {
@@ -202,6 +202,16 @@ function abortMultipart(cfg, key, uploadId) {
 }
 
 /** Premiers octets de l'objet (Range) pour vérifier le type réel. */
+/** 1.4.22 : taille de l'objet dans R2 (octets), ou -1 s'il n'existe pas. */
+function objectSize(cfg, key) {
+  const res = s3(cfg, 'HEAD', key);
+  if (res.status === 404) return -1;
+  if (res.status !== 200) throw s3Fail('HeadObject', res);
+  const h = res.headers['Content-Length'] || res.headers['content-length'] || [];
+  const n = Number(Array.isArray(h) ? h[0] : h);
+  return Number.isFinite(n) ? n : -1;
+}
+
 function headBytes(cfg, key) {
   const res = s3(cfg, 'GET', key, {}, '', { range: 'bytes=0-63' });
   if (res.status !== 206 && res.status !== 200) throw s3Fail('lecture de contrôle', res);
@@ -697,6 +707,7 @@ module.exports = {
   findSession,
   requireSessionId,
   isExpired,
+  objectSize,
   expectedSize,
   chunkDir,
   storedChunks,

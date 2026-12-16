@@ -329,13 +329,22 @@ export async function uploadMultipartS3(file, cb = {}) {
   console.log("[S3] Parts à assembler:", parts);
   
   onProgress?.(95);
-  const fin = await callFn("completeMultipartUpload", {
-    session_id: sessionId, 
-    uploadId, 
+  // 1.4.22 : l'assemblage d'une grosse vidéo (plusieurs Go) peut être long ; tant que le serveur répond
+  // « en cours », on redemande toutes les 5 s (30 minutes au plus).
+  const corpsFin = {
+    session_id: sessionId,
+    uploadId,
     key,
     parts: [...parts].sort((a, b) => a.partNumber - b.partNumber),
     ...extra,
-  }, { signal, timeoutMs: 180_000 });
+  };
+  let fin = await callFn("completeMultipartUpload", corpsFin, { signal, timeoutMs: 180_000 });
+  for (let essai = 0; fin?.en_cours && essai < 360; essai++) {
+    if (signal?.aborted) { const e = new Error("Upload annulé"); e.cancelled = true; throw e; }
+    await new Promise((ok) => setTimeout(ok, 5000));
+    fin = await callFn("completeMultipartUpload", corpsFin, { signal, timeoutMs: 180_000 });
+  }
+  if (fin?.en_cours) throw new Error("L'assemblage de la vidéo prend trop de temps. Réessayez dans quelques minutes.");
   
   const url = pickUrl(fin);
   if (!url) throw new Error("CompleteMultipartUpload terminé sans URL (" + JSON.stringify(fin)?.slice(0, 120) + ")");
