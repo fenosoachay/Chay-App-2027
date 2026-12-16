@@ -121,4 +121,4 @@ export default function CategoryGrid({ onOpen, radioPlaying, onToggleRadio: _onT
     </div>
     </div>
   );
-}
+}
