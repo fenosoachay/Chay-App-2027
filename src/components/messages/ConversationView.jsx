@@ -416,6 +416,30 @@ image_url: uploadedUrl,
     });
   };
 
+  // 1.4.23 : capture d'écran (ou image copiée) collée avec Ctrl+V dans la zone de saisie : envoyée comme une
+  // photo choisie (aperçu / retouche pour une seule image). Du texte collé reste un collage normal (Word copie
+  // aussi une image du texte : le texte passe en premier).
+  const surColler = (e) => {
+    const cd = e.clipboardData;
+    if (!cd || cd.getData("text/plain")) return;
+    let fichiers = Array.from(cd.files || []);
+    if (!fichiers.length) fichiers = Array.from(cd.items || []).filter((i) => i.kind === "file").map((i) => i.getAsFile()).filter(Boolean);
+    if (!fichiers.length) return;
+    e.preventDefault();
+    if (courriel) {
+      toast({ title: "Image non envoyée", description: "Dans une conversation e-mail, seul le texte est envoyé pour l'instant.", variant: "destructive" });
+      return;
+    }
+    if (groupeSupprime) return;
+    const horodatage = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
+    const nommes = fichiers.slice(0, 10).map((f, i) => {
+      if (f.name && !/^image\.(png|jpe?g|gif|webp|bmp)$/i.test(f.name)) return f;
+      const ext = ((f.type || "image/png").split("/")[1] || "png").replace("jpeg", "jpg");
+      return new File([f], `capture-${horodatage}${i ? `-${i + 1}` : ""}.${ext}`, { type: f.type || "image/png" });
+    });
+    surFichiers(nommes);
+  };
+
   // 1.4.20 : partage reçu d'une autre app -> le texte va dans la zone de saisie, les fichiers partent ici.
   useEffect(() => {
     if (!conversation?.id) return;
@@ -1020,6 +1044,7 @@ image_url: uploadedUrl,
                 el.style.height = `${Math.min(el.scrollHeight, 144)}px`;
               }}
               onFocus={() => setMenuPlus(false)}
+              onPaste={surColler}
               rows={1}
               enterKeyHint="enter"
               placeholder="Message…"

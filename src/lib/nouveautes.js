@@ -25,6 +25,7 @@ export const NOUVEAUTES = [
     date: "déc. 2026",
     items: [
       n("multimedia", "Multimédia plus lisible", "Les sections de Multimédia sont plus grandes, avec des titres et des descriptions plus faciles à lire."),
+      n("messages", "Coller une capture", "Sur ordinateur, une capture d'écran ou une image copiée se colle directement dans la discussion avec Ctrl+V."),
       n("messages", "Signature des e-mails", "Dans une conversation e-mail, « Ma signature » : votre partie personnelle (nom, rôle, téléphone…) puis la signature de l'église, ajoutées à chaque réponse."),
     ],
   },
