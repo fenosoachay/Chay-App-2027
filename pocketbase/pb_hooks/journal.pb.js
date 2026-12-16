@@ -17,6 +17,14 @@ routerAdd('POST', '/api/fn/journalListe', (e) => {
     const body = fn.readBody(e);
     const auteurId = fn.requireString(body, 'user_id', 'user_id requis', 64);
     const moi = auteurId === caller.id;
+    // Blocage dans Messages (dans un sens ou dans l'autre) : le journal n'est pas visible non plus.
+    if (!moi) {
+      const sec = require(`${__hooks}/lib/messagerieSecurite.js`);
+      const auteur = fn.findById('users', auteurId);
+      if (auteur && sec.raisonBlocage(sec.lireJson(caller, 'bloques', []), sec.lireJson(auteur, 'bloques', []), caller.id, auteurId)) {
+        return { publications: [], suite: false, choix: [] };
+      }
+    }
     let filtre = 'auteur_id = {:a}';
     if (!moi) filtre += ` && ${j.filtreVisibilites(j.visiblesPour(caller))}`;
     const params = { a: auteurId };
@@ -68,8 +76,12 @@ routerAdd('POST', '/api/fn/journalPublier', (e) => {
         const n = j.notification(pub.id, caller.id, nom, texte || (medias[0] && medias[0].genre === 'video' ? '🎬 Vidéo' : '📷 Photo'));
         const rows = [];
         const pushIds = [];
+        const sec = require(`${__hooks}/lib/messagerieSecurite.js`);
+        const mesBloques = sec.lireJson(caller, 'bloques', []);
         for (const u of $app.findRecordsByFilter('users', 'disabled != true', '', 0, 0)) {
           if (u.id === caller.id || !j.peutLire({ auteur_id: caller.id, visibilite }, u.id, u)) continue;
+          // Personne bloquée (dans un sens ou dans l'autre) : pas prévenue.
+          if (sec.raisonBlocage(mesBloques, sec.lireJson(u, 'bloques', []), caller.id, u.id)) continue;
           const s = notif.settingsOf(u);
           if (s.notifications_enabled === false) continue;
           rows.push({ user_id: u.id, notification_id: n.notification_id, type: 'journal', content_type: 'journal', content_id: pub.id,
