@@ -23,7 +23,7 @@ import MessageApresAppel from "@/components/appels/MessageApresAppel";
 import { sonnerieSortante, arreterSonnerie, sonConnecte, sonFin, sonOccupe } from "@/lib/sonnerie";
 import {
   audioNatif, debutAudioAppel, demanderAutorisations, ecouterAppelNatif, etatAutorisations, finAudioAppel, hautParleurAppel,
-  ouvrirReglagesApp, pipAppel, retourAppelEnAttente, serviceAppelDebut, serviceAppelFin,
+  ouvrirReglagesApp, pipAppel, retourAppelEnAttente, serviceAppelDebut, serviceAppelFin, etatErreurMedia,
 } from "@/lib/appelAudio";
 import { Rond } from "@/components/appels/BoutonAppel";
 import BulleAppel from "@/components/appels/BulleAppel";
@@ -239,7 +239,10 @@ export default function AppelEcran({ session, user, attente, onRepondreAttente, 
       if (a.micro === "a_demander" || a.camera === "a_demander") a = await demanderAutorisations(video);
       if (a.micro !== "accorde") { setBloque(a); return; }
       setBloque(null);
-      if (video && a.camera !== "accorde") { setCamera(false); setErreur("Caméra refusée : appel sans vidéo. Vous pouvez l'autoriser dans les réglages."); }
+      if (video && a.camera !== "accorde") {
+        setCamera(false);
+        setErreur(a.camera === "refuse" ? "Caméra refusée : appel sans vidéo. Vous pouvez l'autoriser dans les réglages." : "Caméra indisponible (absente ou utilisée par une autre application) : appel sans vidéo.");
+      }
       try {
         await room.connect(session.url, session.token);
         connecte = true;
@@ -251,15 +254,20 @@ export default function AppelEcran({ session, user, attente, onRepondreAttente, 
       }
       connecteAppel(appel.id); // décroché seulement maintenant (durée exacte)
       await debutAudioAppel(appel.type === "video");
+      // 1.4.26 : si le micro refuse les réglages avancés (isolation de la voix…), on réessaie avec les réglages simples.
+      let erreurMicro = null;
       try {
         await room.localParticipant.setMicrophoneEnabled(true);
       } catch {
+        try { await room.localParticipant.setMicrophoneEnabled(true, { echoCancellation: true, noiseSuppression: true, autoGainControl: true, voiceIsolation: false }); } catch (e2) { erreurMicro = e2 || new Error("micro"); }
+      }
+      if (erreurMicro) {
         // 1.4.25 (lot A) : on sort de la salle (l'autre ne voit plus quelqu'un de présent mais muet) ; « Réessayer »
         // reconnecte, « Raccrocher » quitte l'appel.
         connecte = false;
         room.disconnect();
         setMicro(false);
-        setBloque({ micro: "refuse", camera: a.camera });
+        setBloque({ micro: etatErreurMedia(erreurMicro), camera: a.camera, detail: erreurMicro?.name || "" });
         return;
       }
       if (video && a.camera === "accorde") {
@@ -415,13 +423,34 @@ export default function AppelEcran({ session, user, attente, onRepondreAttente, 
     return createPortal(
       <div className="chay-appel-entree fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#121019] px-6 text-center text-white" style={{ paddingTop: "var(--sa-top)", paddingBottom: "var(--sa-bottom)" }}>
         <div className="grid h-20 w-20 place-items-center rounded-full bg-white/10"><MicOff className="h-9 w-9" /></div>
-        <h2 className="mt-5 text-xl font-bold">{sansMicro ? "Micro nécessaire pour appeler" : "Caméra nécessaire pour la vidéo"}</h2>
-        <p className="mt-3 max-w-sm text-sm leading-relaxed text-white/80">
-          {sansMicro
-            ? "Pour que votre correspondant vous entende, Chay a besoin du micro. Il n'est utilisé que pendant les appels et les messages vocaux."
-            : "Pour que votre correspondant vous voie, Chay a besoin de la caméra pendant les appels vidéo."}
-          {" "}{audioNatif() ? "Autorisez-le dans les réglages du téléphone (Autorisations), puis revenez ici." : "Autorisez-le dans les réglages du navigateur (icône à gauche de l'adresse), puis réessayez."}
-        </p>
+        {/* 1.4.26 : la vraie raison (micro refusé, absent, déjà utilisé par une autre application). */}
+        {sansMicro && bloque.micro === "absent" ? (
+          <>
+            <h2 className="mt-5 text-xl font-bold">Aucun micro trouvé</h2>
+            <p className="mt-3 max-w-sm text-sm leading-relaxed text-white/80">Branchez un micro ou un casque, ou vérifiez qu'il est activé dans les réglages de l'appareil, puis réessayez.</p>
+          </>
+        ) : sansMicro && bloque.micro === "occupe" ? (
+          <>
+            <h2 className="mt-5 text-xl font-bold">Micro déjà utilisé</h2>
+            <p className="mt-3 max-w-sm text-sm leading-relaxed text-white/80">Une autre application ou un autre onglet utilise le micro (Teams, Zoom, Messenger, enregistreur…). Fermez-la, puis réessayez.</p>
+          </>
+        ) : sansMicro && bloque.micro === "erreur" ? (
+          <>
+            <h2 className="mt-5 text-xl font-bold">Le micro n'a pas pu démarrer</h2>
+            <p className="mt-3 max-w-sm text-sm leading-relaxed text-white/80">Réessayez. Si cela continue, fermez et rouvrez {audioNatif() ? "l'application" : "le navigateur"}.</p>
+          </>
+        ) : (
+          <>
+            <h2 className="mt-5 text-xl font-bold">{sansMicro ? "Micro nécessaire pour appeler" : "Caméra nécessaire pour la vidéo"}</h2>
+            <p className="mt-3 max-w-sm text-sm leading-relaxed text-white/80">
+              {sansMicro
+                ? "Pour que votre correspondant vous entende, Chay a besoin du micro. Il n'est utilisé que pendant les appels et les messages vocaux."
+                : "Pour que votre correspondant vous voie, Chay a besoin de la caméra pendant les appels vidéo."}
+              {" "}{audioNatif() ? "Autorisez-le dans les réglages du téléphone (Autorisations), puis revenez ici." : "Autorisez-le dans les réglages du navigateur (icône à gauche de l'adresse), puis réessayez."}
+            </p>
+          </>
+        )}
+        {bloque.detail && <p className="mt-2 text-xs text-white/45">Code : {bloque.detail}</p>}
         <div className="mt-6 flex w-full max-w-xs flex-col gap-2">
           {audioNatif() && <button type="button" onClick={ouvrirReglagesApp} className="rounded-full bg-white py-3 text-sm font-bold text-neutral-900">Ouvrir les réglages</button>}
           <button type="button" onClick={() => demarrer.current?.()} className="rounded-full bg-[#2BB673] py-3 text-sm font-bold">Réessayer</button>

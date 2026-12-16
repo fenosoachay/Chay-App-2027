@@ -28,6 +28,7 @@ export const NOUVEAUTES = [
     items: [
       n("application", "Journal", "Écrivez dans votre journal depuis votre profil : texte, photos ou une vidéo. Vous choisissez qui peut le voir ; ils sont prévenus de chaque publication."),
       n("application", "Voir mon profil", "Réglages › Profil : bouton « Voir mon profil » pour voir votre profil tel que les autres membres le voient."),
+      n("messages", "Micro d'appel sur ordinateur", "Si le micro ne démarre pas, l'écran dit pourquoi (refusé, introuvable, déjà utilisé) ; une caméra absente ne bloque plus l'appel."),
       n("messages", "Notifications complètes", "Les notifications de messages montrent maintenant le texte en entier (avant : coupé après quelques mots)."),
       nAdmin("application", "Fiche d'un membre lisible", "La dernière connexion ne se coupe plus lettre par lettre sur téléphone."),
     ],

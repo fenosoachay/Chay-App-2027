@@ -55,12 +55,29 @@ export async function demanderAutorisations(video) {
       return { micro: etatNatif(r?.micro), camera: video ? etatNatif(r?.camera) : "accorde" };
     } catch { return etatAutorisations(video); }
   }
-  try {
-    const flux = await navigator.mediaDevices.getUserMedia({ audio: true, video: Boolean(video) });
-    flux.getTracks().forEach((t) => t.stop());
-    return { micro: "accorde", camera: "accorde" };
-  } catch {
-    return etatAutorisations(video);
-  }
+  // 1.4.26 : micro et caméra demandés SÉPARÉMENT (avant : ensemble ; une caméra absente ou occupée faisait croire
+  // que le micro était refusé). La raison exacte est gardée : refusé, absent, occupé par une autre application.
+  if (!navigator.mediaDevices?.getUserMedia) return { micro: "absent", camera: video ? "absent" : "accorde", detail: "getUserMedia" };
+  const essayer = async (contraintes) => {
+    try {
+      const flux = await navigator.mediaDevices.getUserMedia(contraintes);
+      flux.getTracks().forEach((t) => t.stop());
+      return { etat: "accorde", detail: "" };
+    } catch (e) {
+      return { etat: etatErreurMedia(e), detail: e?.name || "" };
+    }
+  };
+  const m = await essayer({ audio: true });
+  const c = video ? await essayer({ video: true }) : { etat: "accorde" };
+  return { micro: m.etat, camera: c.etat, detail: m.detail };
+}
+
+/** Erreur du navigateur (getUserMedia) -> "refuse" | "absent" | "occupe" | "erreur". */
+export function etatErreurMedia(e) {
+  const n = e?.name || "";
+  if (n === "NotAllowedError" || n === "SecurityError" || n === "PermissionDeniedError") return "refuse";
+  if (n === "NotFoundError" || n === "DevicesNotFoundError" || n === "OverconstrainedError" || n === "ConstraintNotSatisfiedError") return "absent";
+  if (n === "NotReadableError" || n === "TrackStartError" || n === "AbortError") return "occupe";
+  return "erreur";
 }
 export const ouvrirReglagesApp = () => (audioNatif() ? ChayAppelAudio.ouvrirReglagesApp().catch(() => null) : Promise.resolve(null));
