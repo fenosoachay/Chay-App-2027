@@ -53,6 +53,7 @@ export function routeCible(type, id) {
     case "donation_request": return "/admin/donations";
     case "inscription": return "/admin/inscriptions"; // 1.4.20 : inscription à valider
     case "nouveau_membre": return id ? `/admin/membres?membre=${q(id)}` : "/admin/membres";
+    case "journal": return id ? `/profile/${q(id)}` : "/"; // 1.4.26 : id = l'auteur du journal
     case "content": return null;
     default: return "/";
   }
@@ -70,6 +71,8 @@ export function cibleCloche(n) {
   if (ct === "prayer" || t.indexOf("prayer") === 0) return { target_type: "prayer", target_id: n.content_id || "" };
   if (t === "theme_request" || t === "theme_answer") return { target_type: t, target_id: n.content_id || "" };
   if (t === "like" || t === "comment" || t === "community_post") return { target_type: "community", target_id: n.post_id || "" };
+  // 1.4.26 : « X a publié dans son journal » -> son profil, sur la publication.
+  if (t === "journal") return { target_type: "journal", target_id: n.actor_id || "", route: n.actor_id ? `/profile/${encodeURIComponent(n.actor_id)}?publication=${encodeURIComponent(n.content_id || "")}` : undefined };
   return { target_type: t, target_id: n.content_id || "" };
 }
 

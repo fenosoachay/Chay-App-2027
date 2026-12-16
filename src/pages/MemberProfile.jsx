@@ -7,6 +7,7 @@ import { useBackHandler } from "@/hooks/useBackHandler";
 import useKeyboardShortcuts from "@/hooks/useKeyboardShortcuts";
 import { Loader2, Pencil, UserX, X, MessageCircle } from "lucide-react";
 import PostCard from "@/components/community/PostCard";
+import JournalProfil from "@/components/journal/JournalProfil";
 
 // Recherche tolérante : un membre éjecté/supprimé n'existe plus, la page doit
 // afficher un message clair plutôt qu'une erreur ou un écran vide.
@@ -225,10 +226,15 @@ export default function MemberProfile() {
         )}
         </div>
 
+        {/* 1.4.26 : journal du membre (confidentialité appliquée par le serveur) */}
+        {currentUser && (
+          <JournalProfil auteurId={member.id} nom={displayName} photo={member.profile_photo_url} estMoi={isOwnProfile} utilisateur={currentUser} />
+        )}
+
         {/* Publications de ce membre dans Actualités */}
         <div className="mt-8 space-y-5">
           <h2 className="text-sm font-bold uppercase tracking-wide text-foreground/50">
-            Publications
+            Publications dans Actualités
           </h2>
           {postsLoading ? (
             <div className="flex justify-center py-8">
@@ -289,4 +295,4 @@ export default function MemberProfile() {
       )}
     </div>
   );
-}
+}

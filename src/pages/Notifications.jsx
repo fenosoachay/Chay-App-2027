@@ -25,6 +25,7 @@ import {
   MessageCircle,
   Sparkles,
   Trash2,
+  PenLine,
 } from "lucide-react";
 
 const ICONS = {
@@ -39,6 +40,7 @@ const ICONS = {
   like: Heart,
   comment: MessageCircle,
   message: MessageCircle,
+  journal: PenLine, // 1.4.26
 };
 
 export default function Notifications() {
@@ -212,13 +214,13 @@ export default function Notifications() {
                 </span>
                 <span className="flex-1 min-w-0">
                   <span className="flex items-center gap-2">
-                    <span className="font-bold text-sm">{n.title}</span>
+                    <span className="font-bold text-sm break-words">{n.title}</span>
                     {!n.is_read && (
                       <span className="h-2 w-2 rounded-full bg-primary shrink-0" />
                     )}
                   </span>
                   {n.message && (
-                    <span className="block text-xs text-foreground/60 mt-0.5 line-clamp-2">
+                    <span className="block text-xs text-foreground/60 mt-0.5 whitespace-pre-line break-words">
                       {n.message}
                     </span>
                   )}
@@ -244,4 +246,4 @@ export default function Notifications() {
       )}
     </div>
   );
-}
+}

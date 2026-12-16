@@ -99,12 +99,16 @@ function DerniereConnexion({ fiche, onSupprime }) {
   };
   return (
     <div className="rounded-2xl border border-border bg-card/60 p-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <Clock className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+      {/* 1.4.26 : date sur toute la largeur, bouton en dessous (avant : côte à côte, la date était coupée lettre par
+          lettre sur un téléphone avec une grande police). */}
+      <div className="flex items-start gap-3">
+        <Clock className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
         <div className="min-w-0 flex-1">
           <p className="text-xs font-semibold text-foreground/60">Dernière connexion</p>
           <p className="text-base font-extrabold">{quand || "Jamais (ou avant le suivi)"}</p>
         </div>
+      </div>
+      <div className="mt-3">
         <button
           type="button"
           onClick={supprimer}

@@ -112,7 +112,7 @@ export default function NotificationBanner() {
         <span className="flex-1 min-w-0">
           <span className="block text-sm font-bold truncate">{banner.title}</span>
           {banner.message && (
-            <span className="block text-xs text-foreground/60 truncate">{banner.message}</span>
+            <span className="block text-xs text-foreground/60 line-clamp-4 break-words">{banner.message}</span>
           )}
         </span>
         <span
@@ -127,4 +127,4 @@ export default function NotificationBanner() {
       </button>
     </div>
   );
-}
+}

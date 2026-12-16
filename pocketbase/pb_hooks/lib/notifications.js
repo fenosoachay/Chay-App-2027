@@ -188,9 +188,11 @@ function messagePush(messageRecord) {
   const isImageOnly = !m.text && Boolean(m.image_url);
   // 1.3.35 : pièce jointe (message vocal, vidéo, document…) : aperçu « 🎤 Message vocal », « 📄 devis.pdf »…
   const apercuPj = !m.text && !m.image_url ? require(`${__hooks}/lib/messagesPieces.js`).apercuPiece(m.piece_jointe) : '';
-  const preview = isImageOnly ? '📷 Photo' : apercuPj || (m.text ? String(m.text).slice(0, 60) : '');
+  // 1.4.26 : texte du message en entier (avant : coupé à 60 caractères), jusqu'à la limite des notifications (300).
+  const texteEntier = (t) => { const s = String(t || '').trim(); return s.length > 300 ? `${s.slice(0, 299)}…` : s; };
+  const preview = isImageOnly ? '📷 Photo' : apercuPj || (m.text ? texteEntier(m.text) : '');
   const title = isImageOnly ? 'Vous avez reçu une photo' : `${senderName} vous a envoyé un message`;
-  const notifBody = isImageOnly ? `${senderName} vous a envoyé une photo` : apercuPj || (m.text ? String(m.text).slice(0, 100) : '');
+  const notifBody = isImageOnly ? `${senderName} vous a envoyé une photo` : apercuPj || (m.text ? texteEntier(m.text) : '');
 
   // Compteurs gardés pour le bilan (lib/bilan-push.js) : plus aucune notification de cloche pour un message.
   const notifCreated = 0;
