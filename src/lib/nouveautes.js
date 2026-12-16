@@ -17,16 +17,28 @@ export const CATEGORIES = {
 };
 
 const n = (cat, titre, texte = "") => ({ cat, titre, texte });
+// 1.4.24 : nouveauté qui ne concerne que les admins / l'équipe : jamais montrée aux membres (admins seulement).
+const nAdmin = (cat, titre, texte = "") => ({ cat, titre, texte, admin: true });
 
 /** Historique, la version la plus récente en premier. */
 export const NOUVEAUTES = [
+  {
+    version: "1.4.24",
+    date: "déc. 2026",
+    items: [
+      n("multimedia", "Lecteur plus discret", "Quand la chanson suivante démarre toute seule, le lecteur ne s'ouvre plus par-dessus ce que vous faites (bouton « En lecture » pour le rouvrir)."),
+      n("messages", "Miniature d'appel", "Pendant un appel, votre miniature se déplace au doigt ; l'appel réduit montre les deux personnes."),
+      nAdmin("application", "Fiche d'un membre", "Dernière connexion et suppression en haut, carte de localisation du membre."),
+      nAdmin("application", "Inscriptions non terminées", "À part dans Gérer les membres ; alerte des admins après 24 h ; e-mail « Terminez votre inscription »."),
+    ],
+  },
   {
     version: "1.4.23",
     date: "déc. 2026",
     items: [
       n("multimedia", "Multimédia plus lisible", "Les sections de Multimédia sont plus grandes, avec des titres et des descriptions plus faciles à lire."),
       n("messages", "Coller une capture", "Sur ordinateur, une capture d'écran ou une image copiée se colle directement dans la discussion avec Ctrl+V."),
-      n("messages", "Signature des e-mails", "Dans une conversation e-mail, « Ma signature » : votre partie personnelle (nom, rôle, téléphone…) puis la signature de l'église, ajoutées à chaque réponse."),
+      nAdmin("messages", "Signature des e-mails", "Dans une conversation e-mail, « Ma signature » : votre partie personnelle (nom, rôle, téléphone…) puis la signature de l'église, ajoutées à chaque réponse."),
     ],
   },
   {
@@ -45,8 +57,8 @@ export const NOUVEAUTES = [
       n("messages", "Conversations plus claires", "Séparateurs par jour, repère « Nouveaux messages », coche « distribué » avant la photo « vu »."),
       n("messages", "Mentions et réponses", "Écrivez @Prénom dans un groupe : la personne reçoit « X vous a mentionné ». Quand on répond à votre message, vous êtes prévenu même si les notifications de messages sont coupées."),
       n("messages", "Caméra en pause", "En appel vidéo, si vous quittez Chay sans petite fenêtre, votre caméra se met en pause (l'autre voit « Caméra en pause ») et reprend toute seule à votre retour."),
-      n("messages", "E-mails de l'église dans l'app", "Les e-mails reçus sur chay@chay.fr et les messages du formulaire du site arrivent dans une conversation partagée ; la réponse part par e-mail depuis votre adresse @chay.fr."),
-      n("multimedia", "Grosses vidéos", "L'envoi de vidéos de plusieurs Go ne s'arrête plus sur une erreur à la fin : l'app attend que l'assemblage soit terminé."),
+      nAdmin("messages", "E-mails de l'église dans l'app", "Les e-mails reçus sur chay@chay.fr et les messages du formulaire du site arrivent dans une conversation partagée ; la réponse part par e-mail depuis votre adresse @chay.fr."),
+      nAdmin("multimedia", "Grosses vidéos", "L'envoi de vidéos de plusieurs Go ne s'arrête plus sur une erreur à la fin : l'app attend que l'assemblage soit terminé."),
       n("messages", "Appels sur iPhone", "Sur iPhone, les appels Chay sonnent dans l'écran d'appel d'Apple, même téléphone verrouillé ou app fermée."),
       n("messages", "Bloquer et signaler", "Dans Infos d'une conversation privée : bloquer (plus de messages, d'appels ni de notifications entre vous) ou signaler la personne aux responsables."),
       n("messages", "Ma position", "Bouton + : envoyez votre position actuelle (avec votre accord)."),
@@ -392,18 +404,23 @@ export function comparerVersions(a, b) {
   return 0;
 }
 
-/** Versions qui ont des nouveautés pour les membres (l'historique de « Découvrez »). */
-export function historique(liste = NOUVEAUTES) {
-  return liste.filter((v) => v.items.length > 0);
+/** Nouveautés visibles : sans celles réservées aux admins, sauf pour un admin. */
+function pourQui(liste, estAdmin) {
+  return liste.map((v) => ({ ...v, items: estAdmin ? v.items : v.items.filter((i) => !i.admin) }));
+}
+
+/** Versions qui ont des nouveautés pour cette personne (l'historique de « Découvrez »). */
+export function historique(liste = NOUVEAUTES, estAdmin = false) {
+  return pourQui(liste, estAdmin).filter((v) => v.items.length > 0);
 }
 
 /**
  * « Quoi de neuf » : les versions plus récentes que `vue` (jusqu'à `actuelle` comprise), avec des nouveautés.
  * [] = rien à montrer (même version, rien de nouveau pour les membres, ou version inconnue).
  */
-export function nouveautesDepuis(vue, actuelle = VERSION_ACTUELLE, liste = NOUVEAUTES) {
+export function nouveautesDepuis(vue, actuelle = VERSION_ACTUELLE, liste = NOUVEAUTES, estAdmin = false) {
   if (!vue) return [];
-  return historique(liste).filter((v) => comparerVersions(v.version, vue) > 0 && comparerVersions(v.version, actuelle) <= 0);
+  return historique(liste, estAdmin).filter((v) => comparerVersions(v.version, vue) > 0 && comparerVersions(v.version, actuelle) <= 0);
 }
 
 /** Version qui précède `version` dans l'historique (toutes versions), ou null. */

@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { ChevronDown, Sparkles } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { VERSION_ACTUELLE, comparerVersions, historique } from "@/lib/nouveautes";
+import { useAuth } from "@/lib/AuthContext";
 import ElementNouveaute from "@/components/nouveautes/ElementNouveaute";
 
 // 1.4.12 : bouton « Découvrez » (Paramètres › À propos et Accès rapide › À propos) et l'historique des nouveautés :
@@ -50,7 +51,8 @@ function Version({ v, actuelle, ouverte, onBasculer }) {
 }
 
 export default function Decouvrez({ open, onOpenChange, versionInstallee = VERSION_ACTUELLE }) {
-  const liste = historique().filter((v) => comparerVersions(v.version, versionInstallee) <= 0);
+  const { user } = useAuth();
+  const liste = historique(undefined, user?.role === "admin").filter((v) => comparerVersions(v.version, versionInstallee) <= 0); // 1.4.24
   const [ouvertes, setOuvertes] = useState(() => new Set(liste.slice(0, 2).map((v) => v.version)));
   const basculer = (version) => setOuvertes((s) => {
     const n = new Set(s);

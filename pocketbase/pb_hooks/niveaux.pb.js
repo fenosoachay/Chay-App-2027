@@ -82,6 +82,18 @@ routerAdd('POST', '/api/fn/ficheMembre', (e) => {
       const l = $app.findRecordsByFilter('ScoreJeu', 'user_id = {:u} && created >= {:d}', '', 0, 0, { u: uid, d: debut });
       return { parties_semaine: l.length, points_semaine: l.reduce((t, r) => t + r.getInt('points'), 0) };
     });
+    // 1.4.24 : carte du membre. Position approximative (arrondie à ~5 km par l'app, PositionMembre), sinon la
+    // ville donnée à l'inscription. Jamais de position précise.
+    const position = sur(() => {
+      const pos = fn.findOne($app, 'PositionMembre', 'user = {:u}', '', { u: uid });
+      if (pos && Number.isFinite(pos.getFloat('lat')) && Number.isFinite(pos.getFloat('lon')) && (pos.getFloat('lat') || pos.getFloat('lon'))) {
+        return { lat: pos.getFloat('lat'), lon: pos.getFloat('lon'), source: 'app', maj: pos.getString('jour') };
+      }
+      const lat = u.getFloat('location_lat');
+      const lon = u.getFloat('location_lng');
+      if (lat || lon) return { lat: Math.round(lat * 20) / 20, lon: Math.round(lon * 20) / 20, source: 'inscription', maj: '' };
+      return null;
+    });
     let reglages = {};
     try { reglages = JSON.parse(s('settings') || '{}') || {}; } catch (_) { reglages = {}; }
     return {
@@ -100,7 +112,10 @@ routerAdd('POST', '/api/fn/ficheMembre', (e) => {
           role: s('role') || 'user', niveau: s('niveau') || 'tous', cree: s('created'), inscription_terminee: b('consents_accepted'),
           verset_du_jour: reglages.notif_verse === false ? 'désactivé' : (reglages.notif_verse_time || '07:00'),
           fuseau: reglages.tz || '',
+          // 1.4.24 : dernière ouverture de l'app (users.derniere_activite, mise à jour toutes les 6 h au plus).
+          derniere_activite: s('derniere_activite'),
         },
+        position,
         activite, appareils, enfants, jeux,
         // 1.4.20 : jours restants avant la suppression automatique pour inactivité.
         inactivite: sur(() => {

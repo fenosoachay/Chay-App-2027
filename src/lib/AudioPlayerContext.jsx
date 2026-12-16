@@ -76,6 +76,8 @@ export function AudioPlayerProvider({ children }) {
   const [currentTrack, setCurrentTrack] = useState(null);
   // 1.4.15 : chaque lancement (clic sur un titre, suivant, précédent, même titre relancé) = une ouverture : +1 vue.
   const [demarrage, setDemarrage] = useState(0);
+  // 1.4.24 : +1 quand l'utilisateur lance lui-même une musique ou une liste (pas au titre suivant automatique).
+  const [ouverture, setOuverture] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
@@ -361,6 +363,7 @@ export function AudioPlayerProvider({ children }) {
     setOrderIndex(start);
     setCurrentTrack(list[ord[start]]);
     setDemarrage((n) => n + 1);
+    setOuverture((n) => n + 1); // lancé par l'utilisateur : le lecteur plein écran s'ouvre
   }, []);
 
   const play = useCallback((track) => {
@@ -378,6 +381,7 @@ export function AudioPlayerProvider({ children }) {
     setOrder([0]);
     setOrderIndex(0);
     setCurrentTrack(track);
+    setOuverture((n) => n + 1); // lancé par l'utilisateur : le lecteur plein écran s'ouvre
   }, [currentTrack?.id, isNativeAndroidPlayer]);
 
   const toggle = () => {
@@ -616,6 +620,7 @@ export function AudioPlayerProvider({ children }) {
   return (
     <AudioPlayerContext.Provider
       value={{
+        ouverture,
         // Décembre 2026 : titre qui suivra, selon la file en cours (playlist, Votre Playlist, classement…),
         // l'ordre aléatoire et la boucle ; null en fin de liste. Affiché sous le titre dans le lecteur.
         titreSuivant: titreSuivantDe({ currentTrack, queue, order, orderIndex, loop, nonStop: fonduFavoris }),

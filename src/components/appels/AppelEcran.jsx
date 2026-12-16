@@ -26,6 +26,7 @@ import {
 } from "@/lib/appelAudio";
 import { Rond } from "@/components/appels/BoutonAppel";
 import BulleAppel from "@/components/appels/BulleAppel";
+import { useDeplacable } from "@/components/appels/deplacable";
 import { callkitConnecte, callkitDebut, callkitFin, ecouterCallKit } from "@/lib/callkit";
 
 const EVENEMENTS = [
@@ -35,7 +36,7 @@ const EVENEMENTS = [
 ];
 const FINS_SANS_REPONSE = { manque: "Pas de réponse", refuse: "n'est pas disponible", occupe: "est déjà en appel" };
 
-function Tuile({ p, local, grand, miroir, nom, photo, pause = false }) {
+function Tuile({ p, local, grand, miroir, nom, photo, pause = false, remplir = false }) {
   const ref = useRef(null);
   const cam = p.getTrackPublication(Track.Source.Camera);
   const video = cam && !cam.isMuted ? cam.track : null;
@@ -48,7 +49,7 @@ function Tuile({ p, local, grand, miroir, nom, photo, pause = false }) {
     return () => { video.detach(el); };
   }, [video]);
   return (
-    <div className={`relative overflow-hidden bg-neutral-800/80 ${grand ? "h-full w-full" : "aspect-[3/4] rounded-2xl"} ${p.isSpeaking && !grand ? "ring-2 ring-emerald-400" : ""}`}>
+    <div className={`relative overflow-hidden bg-neutral-800/80 ${grand || remplir ? "h-full w-full" : "aspect-[3/4] rounded-2xl"} ${p.isSpeaking && !grand && !remplir ? "ring-2 ring-emerald-400" : ""}`}>
       {video ? (
         <video ref={ref} autoPlay playsInline muted className={`h-full w-full object-cover ${miroir ? "-scale-x-100" : ""}`} />
       ) : (
@@ -57,12 +58,37 @@ function Tuile({ p, local, grand, miroir, nom, photo, pause = false }) {
           {pause && <span className="inline-flex items-center gap-1 rounded-full bg-black/45 px-2 py-0.5 text-[0.6875rem] font-semibold text-white"><VideoOff className="h-3 w-3" /> Caméra en pause</span>}
         </div>
       )}
-      {!grand && (
+      {!grand && !remplir && (
         <div className="absolute bottom-1.5 left-1.5 right-1.5 flex items-center gap-1 text-[0.6875rem] font-semibold text-white">
           <span className="truncate rounded-full bg-black/45 px-2 py-0.5">{local ? "Moi" : nom}</span>
           {muet && <MicOff className="h-3.5 w-3.5 shrink-0" aria-label="Micro coupé" />}
         </div>
       )}
+    </div>
+  );
+}
+
+// 1.4.24 : photo qui remplit un rectangle (bulle d'appel), sinon les initiales sur un dégradé.
+function PhotoPleine({ src, nom }) {
+  if (src) return <img src={src} alt="" className="h-full w-full object-cover" draggable={false} />;
+  return (
+    <div className="grid h-full w-full place-items-center bg-gradient-to-br from-[#6d5dfc] to-[#2BB673]">
+      <Avatar name={nom} size={44} />
+    </div>
+  );
+}
+
+// 1.4.24 : ma miniature dans l'écran d'appel : rectangle aux coins arrondis, déplaçable au doigt (coin le plus
+// proche), au-dessus des boutons, comme dans Messenger.
+const memoireMoi = { coin: "hd" };
+function MiniatureMoi({ children }) {
+  const { style, handlers } = useDeplacable({
+    largeur: 112, hauteur: 160, memoire: memoireMoi,
+    coins: { haut: "calc(var(--sa-top, 0px) + 4.5rem)", bas: "calc(var(--sa-bottom, 0px) + 9rem)" },
+  });
+  return (
+    <div {...handlers} style={style} className="fixed z-[105] h-40 w-28 touch-none select-none overflow-hidden rounded-2xl shadow-xl ring-1 ring-white/30" aria-label="Ma caméra (déplaçable)">
+      {children}
     </div>
   );
 }
@@ -357,8 +383,12 @@ export default function AppelEcran({ session, user, attente, onRepondreAttente, 
   // ── Bulle (appel réduit) ──
   if (reduit && !fin) {
     return (
-      <BulleAppel statut={statut} onRevenir={() => setReduit(false)}>
-        {videoAutre ? <Tuile p={videoAutre} grand nom={nomDe(videoAutre)} /> : <div className="grid h-full place-items-center"><Avatar name={nomAutre} src={photoAutre} size={52} /></div>}
+      <BulleAppel
+        statut={statut}
+        onRevenir={() => setReduit(false)}
+        moi={camera ? <Tuile p={moi} local remplir miroir={face === "user"} nom="Moi" /> : <PhotoPleine src={avatarOf(user.id)} nom={nameOf(user.id)} />}
+      >
+        {videoAutre ? <Tuile p={videoAutre} grand nom={nomDe(videoAutre)} /> : <PhotoPleine src={photoAutre} nom={nomAutre} />}
         {autres.map((p) => <Voix key={`voix-${p.identity}`} p={p} />)}
       </BulleAppel>
     );
@@ -378,7 +408,7 @@ export default function AppelEcran({ session, user, attente, onRepondreAttente, 
     centre = (
       <div className="absolute inset-0">
         <Tuile p={videoAutre} grand nom={nomDe(videoAutre)} photo={photoDe(videoAutre)} />
-        {camera && <div className="absolute right-3 top-[calc(var(--sa-top)+4.5rem)] w-28 overflow-hidden rounded-2xl shadow-xl"><Tuile p={moi} local miroir={face === "user"} nom="Moi" /></div>}
+        {camera && <MiniatureMoi><Tuile p={moi} local remplir miroir={face === "user"} nom="Moi" /></MiniatureMoi>}
       </div>
     );
   } else if (unAUn || fin) {
@@ -389,7 +419,7 @@ export default function AppelEcran({ session, user, attente, onRepondreAttente, 
         <div className="mt-1.5 text-[0.9375rem] tabular-nums text-white/75">{fin === "termine" ? "Appel terminé" : statut}</div>
         {autreMuet && !fin && <div className="mt-2 inline-flex items-center gap-1 text-xs text-white/70"><MicOff className="h-3.5 w-3.5" /> Micro coupé</div>}
         {!fin && autres.length === 1 && pauses[autres[0].identity] && <div className="mt-2 inline-flex items-center gap-1 text-xs text-white/70"><VideoOff className="h-3.5 w-3.5" /> Caméra en pause</div>}
-        {camera && !fin && <div className="absolute right-3 top-[calc(var(--sa-top)+4.5rem)] w-28 overflow-hidden rounded-2xl shadow-xl"><Tuile p={moi} local miroir={face === "user"} nom="Moi" /></div>}
+        {camera && !fin && <MiniatureMoi><Tuile p={moi} local remplir miroir={face === "user"} nom="Moi" /></MiniatureMoi>}
       </div>
     );
   } else {

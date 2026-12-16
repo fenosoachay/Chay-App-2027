@@ -7,16 +7,18 @@ import { chargerImages } from "@/components/player/ImagesDefilantes";
 
 const AUDIO_TYPES = new Set(["audio", "music", "sermon", "sermons", "predication", "bible"]);
 
-// Ouvre directement le lecteur plein écran quand une musique / prédication
-// démarre (plus de mini-lecteur). Réduire le lecteur ne coupe pas la lecture ;
-// il se rouvre au prochain morceau lancé.
+// Ouvre directement le lecteur plein écran quand l'utilisateur lance une musique / prédication
+// (plus de mini-lecteur). Réduire le lecteur ne coupe pas la lecture.
+// 1.4.24 : le titre SUIVANT qui démarre tout seul (fin de chanson, fondu, « suivant » de la notification) ne
+// rouvre plus le lecteur par-dessus ce qu'on fait : seul un lancement par l'utilisateur (compteur `ouverture`).
 // Décembre 2026 : le lecteur doit TOUJOURS pouvoir se rouvrir pendant l'écoute : un petit bouton rond
 // « En lecture » (barres qui dansent) reste en bas à droite tant qu'un titre est chargé et le lecteur fermé ;
 // toucher la notification de lecture d'Android le rouvre aussi (MainActivity, événement chay-open-audio-player).
 export default function AutoOpenAudioPlayer() {
   const [control, setControl] = useState(null);
   const [open, setOpen] = useState(false);
-  const { currentTrack, isPlaying } = useAudioPlayer();
+  const { currentTrack, isPlaying, ouverture = 0 } = useAudioPlayer();
+  const ouvertureVue = useRef(ouverture);
   const lastKeyRef = useRef(null);
 
   useEffect(() => subscribeMediaControl(setControl), []);
@@ -39,10 +41,13 @@ export default function AutoOpenAudioPlayer() {
     if (lastKeyRef.current !== trackKey) {
       lastKeyRef.current = trackKey;
       chargerImages().catch(() => {}); // photos prêtes avant l'ouverture du lecteur
+    }
+    if (ouvertureVue.current !== ouverture) {
+      ouvertureVue.current = ouverture;
       // Musique lancée depuis une parole (petit lecteur discret) : pas de plein écran, seulement la notification.
       if (!currentTrack.discret) setOpen(true);
     }
-  }, [isAudio, trackKey, currentTrack]);
+  }, [isAudio, trackKey, currentTrack, ouverture]);
 
   if (!isAudio || !currentTrack) return null;
   if (!open) {
@@ -69,4 +74,4 @@ function BoutonEnLecture({ enLecture, titre, onOuvrir }) {
       </span>
     </button>
   );
-}
+}

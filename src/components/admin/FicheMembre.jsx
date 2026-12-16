@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from "react";
-import { Activity, BookHeart, Baby, Gamepad2, Hourglass, Loader2, Mail, Smartphone, UserRound } from "lucide-react";
+import React, { Suspense, lazy, useEffect, useState } from "react";
+import { Activity, BookHeart, Baby, Clock, Gamepad2, Hourglass, Loader2, Mail, MapPin, Smartphone, Trash2, UserRound } from "lucide-react";
+import { confirmFr } from "@/lib/confirmFr";
 import { base44 } from "@/api/base44Client";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
@@ -68,7 +69,57 @@ function Inactivite({ i }) {
   );
 }
 
-export default function FicheMembre({ membreId, onFermer }) {
+// 1.4.24 : carte chargée seulement à l'ouverture d'une fiche qui a une position (Leaflet est lourd).
+const CarteUnMembre = lazy(() => import("@/components/admin/CarteUnMembre"));
+
+/** « 16/12/2026 à 14:32 » (heure locale) ; vide si inconnue. */
+function dateHeureFr(v) {
+  const t = new Date(String(v || "").replace(" ", "T"));
+  if (!v || Number.isNaN(t.getTime())) return "";
+  return `${t.toLocaleDateString("fr-FR")} à ${t.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}`;
+}
+
+/** 1.4.24 : en tête de fiche : dernière connexion et suppression du compte (confirmée). */
+function DerniereConnexion({ fiche, onSupprime }) {
+  const [enCours, setEnCours] = useState(false);
+  const [erreur, setErreur] = useState("");
+  const quand = dateHeureFr(fiche.compte.derniere_activite);
+  const supprimer = async () => {
+    const nom = [fiche.identite.prenom, fiche.identite.nom].filter(Boolean).join(" ") || fiche.contact.email || "ce membre";
+    const ok = await confirmFr(`Supprimer définitivement le compte de ${nom} ? Ses messages, son profil et ses données seront effacés. Cette action ne peut pas être annulée.`);
+    if (!ok) return;
+    setEnCours(true); setErreur("");
+    try {
+      await base44.functions.invoke("deleteUserAccount", { user_id: fiche.id });
+      onSupprime?.(fiche.id);
+    } catch (e) {
+      setErreur(e?.message || "Suppression impossible.");
+      setEnCours(false);
+    }
+  };
+  return (
+    <div className="rounded-2xl border border-border bg-card/60 p-4">
+      <div className="flex flex-wrap items-center gap-3">
+        <Clock className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+        <div className="min-w-0 flex-1">
+          <p className="text-xs font-semibold text-foreground/60">Dernière connexion</p>
+          <p className="text-base font-extrabold">{quand || "Jamais (ou avant le suivi)"}</p>
+        </div>
+        <button
+          type="button"
+          onClick={supprimer}
+          disabled={enCours}
+          className="inline-flex items-center gap-1.5 rounded-full border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm font-bold text-red-600 hover:bg-red-500/20 disabled:opacity-50"
+        >
+          {enCours ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />} Supprimer ce membre
+        </button>
+      </div>
+      {erreur && <p role="alert" className="mt-2 text-sm text-red-600">{erreur}</p>}
+    </div>
+  );
+}
+
+export default function FicheMembre({ membreId, onFermer, onSupprime }) {
   const [fiche, setFiche] = useState(null);
   const [erreur, setErreur] = useState("");
   useEffect(() => {
@@ -106,6 +157,7 @@ export default function FicheMembre({ membreId, onFermer }) {
         {!fiche && !erreur && <Loader2 className="mx-auto my-8 h-7 w-7 animate-spin text-primary" />}
         {fiche && (
           <div className="space-y-3">
+            <DerniereConnexion fiche={fiche} onSupprime={(id) => { onSupprime?.(id); onFermer(); }} />
             <Inactivite i={fiche.inactivite} />
             <Bloc icone={BookHeart} titre="Parcours spirituel">
               <Ligne libelle="Église" valeur={p.eglise} />
@@ -123,6 +175,17 @@ export default function FicheMembre({ membreId, onFermer }) {
               <Ligne libelle="Présentation" valeur={fiche.identite.bio} />
               <Ligne libelle="Inscription" valeur={fiche.compte.inscription_terminee ? "Terminée" : "Non terminée"} />
             </Bloc>
+            {fiche.position && (
+              <section className="rounded-2xl border border-border bg-card/60 p-4">
+                <h3 className="mb-2 flex items-center gap-2 text-base font-extrabold"><MapPin className="h-4 w-4 text-primary" aria-hidden="true" /> Localisation</h3>
+                <Suspense fallback={<div className="grid h-56 place-items-center"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>}>
+                  <CarteUnMembre lat={fiche.position.lat} lon={fiche.position.lon} />
+                </Suspense>
+                <p className="mt-2 text-xs text-foreground/55">
+                  {fiche.position.source === "app" ? `Position approximative (à ~5 km près), envoyée par l'app${fiche.position.maj ? ` le ${dateFr(fiche.position.maj)}` : ""}.` : "Ville indiquée à l'inscription (approximative)."}
+                </p>
+              </section>
+            )}
             {fiche.activite && (
               <Bloc icone={Activity} titre="Activité (30 derniers jours)">
                 <Ligne libelle="Jours actifs" valeur={String(fiche.activite.jours_actifs)} />

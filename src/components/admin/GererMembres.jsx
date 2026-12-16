@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Crown, Loader2, Search, ShieldCheck, Sparkles, UserRound, X } from "lucide-react";
+import { ChevronDown, Crown, Loader2, Mail, Search, ShieldCheck, Sparkles, Trash2, UserRound, X } from "lucide-react";
+import { confirmFr } from "@/lib/confirmFr";
 import { base44 } from "@/api/base44Client";
 import { useToast } from "@/components/ui/use-toast";
 import { NIVEAUX } from "@/lib/audience";
@@ -12,6 +13,9 @@ import FicheMembre from "@/components/admin/FicheMembre";
 const simplifier = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 const nomDe = (m) => [m.prenom, m.nom].filter(Boolean).join(" ") || m.email || "Membre";
 const sansNom = (m) => !String(m.prenom || "").trim() && !String(m.nom || "").trim();
+// 1.4.24 : inscription commencée mais pas terminée (ni prénom ni nom, conditions pas acceptées) : hors de la
+// liste des inscrits, dans « Inscriptions non terminées » (relance par e-mail, suppression).
+const incomplete = (m) => sansNom(m) && !m.inscription_terminee;
 const QUATORZE_JOURS = 14 * 24 * 3600 * 1000;
 const estNouveau = (m) => {
   const t = new Date(String(m.cree || "").replace(" ", "T")).getTime();
@@ -56,20 +60,48 @@ export default function GererMembres() {
     }
   };
 
+  const inscrits = useMemo(() => (membres || []).filter((m) => !incomplete(m)), [membres]);
+  const incompletes = useMemo(() => (membres || []).filter(incomplete).sort((a, b) => String(b.cree).localeCompare(String(a.cree))), [membres]);
+  const [incOuvert, setIncOuvert] = useState(false);
+  const [relance, setRelance] = useState({}); // id -> "envoi" | "envoye"
+
   const compte = useMemo(() => {
     const c = { tous: 0, membre: 0, vip: 0 };
-    (membres || []).forEach((m) => { c[m.niveau || "tous"] = (c[m.niveau || "tous"] || 0) + 1; });
+    inscrits.forEach((m) => { c[m.niveau || "tous"] = (c[m.niveau || "tous"] || 0) + 1; });
     return c;
-  }, [membres]);
+  }, [inscrits]);
+
+  const relancer = async (m) => {
+    setRelance((r) => ({ ...r, [m.id]: "envoi" }));
+    try {
+      await base44.functions.invoke("relancerInscription", { user_id: m.id });
+      setRelance((r) => ({ ...r, [m.id]: "envoye" }));
+      toast({ title: "E-mail envoyé", description: `« Terminez votre inscription » envoyé à ${m.email}.` });
+    } catch (e) {
+      setRelance((r) => ({ ...r, [m.id]: undefined }));
+      toast({ title: "E-mail non envoyé", description: e?.message, variant: "destructive" });
+    }
+  };
+  const supprimerIncomplete = async (m) => {
+    if (!(await confirmFr(`Supprimer le compte inachevé ${m.email} ? Cette action ne peut pas être annulée.`))) return;
+    try {
+      await base44.functions.invoke("deleteUserAccount", { user_id: m.id });
+      setMembres((l) => l.filter((x) => x.id !== m.id));
+    } catch (e) {
+      toast({ title: "Suppression impossible", description: e?.message, variant: "destructive" });
+    }
+  };
 
   const visibles = useMemo(() => {
     const mots = simplifier(recherche).split(/\s+/).filter(Boolean);
-    return (membres || [])
+    return inscrits
       .filter((m) => m.id === cibleId || filtre === "tous-les-comptes" || (m.niveau || "tous") === filtre)
       .filter((m) => m.id === cibleId || !mots.length || mots.every((w) => simplifier(`${nomDe(m)} ${m.email}`).includes(w)))
       .sort((a, b) => (a.id === cibleId ? -1 : b.id === cibleId ? 1 : nomDe(a).localeCompare(nomDe(b), "fr", { sensitivity: "base" })));
-  }, [membres, recherche, filtre, cibleId]);
-  const cible = (membres || []).find((m) => m.id === cibleId) || null;
+  }, [inscrits, recherche, filtre, cibleId]);
+  const cible = inscrits.find((m) => m.id === cibleId) || null;
+  const cibleIncomplete = incompletes.find((m) => m.id === cibleId) || null;
+  useEffect(() => { if (cibleIncomplete) setIncOuvert(true); }, [cibleIncomplete?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!cible) return undefined;
@@ -94,7 +126,7 @@ export default function GererMembres() {
       )}
 
       <div className="flex flex-wrap gap-2">
-        {[["tous-les-comptes", `Tous les comptes (${membres.length})`], ["tous", `Utilisateurs (${compte.tous})`], ["membre", `Membres (${compte.membre})`], ["vip", `VIP (${compte.vip})`]].map(([id, label]) => (
+        {[["tous-les-comptes", `Tous les comptes (${inscrits.length})`], ["tous", `Utilisateurs (${compte.tous})`], ["membre", `Membres (${compte.membre})`], ["vip", `VIP (${compte.vip})`]].map(([id, label]) => (
           <button
             key={id}
             type="button"
@@ -167,7 +199,35 @@ export default function GererMembres() {
         ))}
         {!visibles.length && <p className="p-6 text-center text-sm text-foreground/50">Aucun compte.</p>}
       </div>
-      <FicheMembre membreId={fiche} onFermer={() => setFiche(null)} />
+      {!!incompletes.length && (
+        <div className="overflow-hidden rounded-2xl border border-amber-500/40 bg-amber-500/5">
+          <button type="button" onClick={() => setIncOuvert((o) => !o)} aria-expanded={incOuvert} className="flex w-full items-center gap-2 p-3 text-left text-sm font-bold">
+            <span className="flex-1">Inscriptions non terminées ({incompletes.length})</span>
+            <ChevronDown className={`h-4 w-4 transition-transform ${incOuvert ? "rotate-180" : ""}`} />
+          </button>
+          {incOuvert && (
+            <div className="divide-y divide-border border-t border-amber-500/30">
+              <p className="p-3 text-xs text-foreground/60">Ces personnes ont commencé leur inscription sans la terminer. Elles ne sont pas comptées parmi les inscrits. Les admins sont prévenus après 24 h.</p>
+              {incompletes.map((m) => (
+                <div key={m.id} ref={m.id === cibleId ? noeudCible : undefined} className={`flex flex-wrap items-center gap-2 p-3 ${m.id === cibleId ? "bg-primary/10" : ""}`}>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold">{m.email}</p>
+                    <p className="text-xs text-foreground/55">Compte créé le {new Date(String(m.cree).replace(" ", "T")).toLocaleDateString("fr-FR")}</p>
+                  </div>
+                  <button type="button" disabled={Boolean(relance[m.id])} onClick={() => relancer(m)} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-bold disabled:opacity-60">
+                    {relance[m.id] === "envoi" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Mail className="h-3.5 w-3.5" />}
+                    {relance[m.id] === "envoye" ? "E-mail envoyé" : "Envoyer « Terminez votre inscription »"}
+                  </button>
+                  <button type="button" onClick={() => supprimerIncomplete(m)} aria-label={`Supprimer ${m.email}`} className="grid h-8 w-8 place-items-center rounded-full text-red-600 hover:bg-red-500/10">
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+      <FicheMembre membreId={fiche} onFermer={() => setFiche(null)} onSupprime={(id) => setMembres((l) => l.filter((x) => x.id !== id))} />
     </div>
   );
 }

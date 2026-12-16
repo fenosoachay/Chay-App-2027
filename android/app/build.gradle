@@ -18,8 +18,8 @@ android {
         applicationId "io.chay.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 75
-        versionName "1.4.23"
+        versionCode 76
+        versionName "1.4.24"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         // 1.4.1 : false = APK du site (mise à jour par téléchargement) ; true = version Google Play (type « play »).
         buildConfigField "boolean", "PLAY_STORE", "false"

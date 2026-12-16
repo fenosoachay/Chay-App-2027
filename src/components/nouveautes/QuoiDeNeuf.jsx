@@ -40,7 +40,7 @@ export default function QuoiDeNeuf({ pret = true }) {
     const locale = lire(CLE_VERSION_VUE);
     const gardee = [locale, compteVu].filter(Boolean).sort(comparerVersions).pop() || null;
     const vue = versionVue(gardee, dejaUtilise());
-    const liste = nouveautesDepuis(vue);
+    const liste = nouveautesDepuis(vue, undefined, undefined, user?.role === "admin"); // 1.4.24 : nouveautés admin pour les admins seulement
     ecrire(CLE_VERSION_VUE, VERSION_ACTUELLE); // montré une seule fois
     if (user && comparerVersions(compteVu || "0", VERSION_ACTUELLE) < 0) setPref("version_vue", VERSION_ACTUELLE, { silencieux: true });
     setVersions(liste);
