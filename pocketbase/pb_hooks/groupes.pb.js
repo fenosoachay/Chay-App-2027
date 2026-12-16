@@ -53,11 +53,16 @@ onRecordCreateRequest((e) => {
 onRecordUpdateRequest((e) => {
   const superuser = (() => { try { return e.hasSuperuserAuth(); } catch (_) { return false; } })();
   if (!superuser) {
-    let ev = null;
-    ev = require(`${__hooks}/lib/messagerieSecurite.js`).lireJson(e.record.original(), 'evenement', null);
-    if (ev) throw new ForbiddenError('Les événements du groupe ne peuvent pas être modifiés.');
-    const courriel = require(`${__hooks}/lib/messagerieSecurite.js`).lireJson(e.record.original(), 'courriel', null);
-    if (courriel) throw new ForbiddenError('Ce message est un e-mail (reçu ou déjà envoyé) : il ne peut pas être modifié.');
+    // Seule exception : « lu » (ajout dans read_by), sinon ces messages resteraient non lus pour toujours.
+    let body = {};
+    try { body = e.requestInfo().body || {}; } catch (_) { body = {}; }
+    const cles = Object.keys(body);
+    const lectureSeule = cles.length > 0 && cles.every((k) => k === 'read_by');
+    if (!lectureSeule) {
+      const sec = require(`${__hooks}/lib/messagerieSecurite.js`);
+      if (sec.lireJson(e.record.original(), 'evenement', null)) throw new ForbiddenError('Les événements du groupe ne peuvent pas être modifiés.');
+      if (sec.lireJson(e.record.original(), 'courriel', null)) throw new ForbiddenError('Ce message est un e-mail (reçu ou déjà envoyé) : il ne peut pas être modifié.');
+    }
   }
   e.next();
 }, 'Message');

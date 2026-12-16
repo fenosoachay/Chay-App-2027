@@ -52,6 +52,8 @@ export default function ConversationList({
       (last
         ? (last.sender_id === user?.id
             ? "Vous : "
+            : last.courriel?.sens === "entrant"
+            ? "" // 1.4.22 : e-mail reçu : le nom du correspondant est déjà le titre
             : isGroup
             ? `${prenomDe(profileOf(last.sender_id)?.display_name || last.sender_name || "")} : ` // 1.3.35 : prénom seul
             : "") + (last.text || (last.image_url ? "📷 Photo" : apercuPiece(last.piece_jointe)))
