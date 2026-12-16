@@ -4,8 +4,33 @@ import { base44 } from "@/api/base44Client";
 const fn = async (nom, data) => (await base44.functions.invoke(nom, data))?.data;
 
 export const demarrerAppel = (conversationId, type) => fn("appelDemarrer", { conversation_id: conversationId, type });
-export const rejoindreAppel = (appelId) => fn("appelRejoindre", { appel_id: appelId });
-export const quitterAppel = (appelId) => fn("appelQuitter", { appel_id: appelId }).catch(() => null);
+// 1.4.25 (lot A) : on ne « décroche » qu'une fois vraiment connecté à la salle (connecteAppel, ou le webhook LiveKit).
+export const rejoindreAppel = (appelId) => fn("appelRejoindre", { appel_id: appelId, connexion_differee: true });
+export const quitterAppel = (appelId, raison) => fn("appelQuitter", raison ? { appel_id: appelId, raison } : { appel_id: appelId }).catch(() => null);
+export async function connecteAppel(appelId) {
+  for (let essai = 0; essai < 3; essai++) {
+    try { return await fn("appelConnecte", { appel_id: appelId }); } catch (e) {
+      if ([403, 404, 410].includes(e?.status)) return null; // appel fini, refusé, ou serveur pas encore à jour
+      await new Promise((r) => setTimeout(r, 1500 * (essai + 1)));
+    }
+  }
+  return null;
+}
+/** Sonnerie sortante : au bout de 50 s sans réponse, l'appel est « manqué » (comme sur le serveur). */
+export const SONNERIE_MS = 50 * 1000;
+/** Délai laissé à l'autre pour revenir après une coupure (1 à 1), avant de raccrocher. */
+export const ATTENTE_RETOUR_MS = 20 * 1000;
+
+/**
+ * 1.4.25 (lot B) : vidéo HD (720p) en Wi-Fi ou connexion inconnue ; 360p en données mobiles, connexion lente ou
+ * « économie de données ». `connexion` = navigator.connection (absent sur certains navigateurs).
+ */
+export function videoHd(connexion) {
+  if (!connexion) return true;
+  if (connexion.saveData) return false;
+  if (connexion.type) return connexion.type !== "cellular";
+  return !["slow-2g", "2g", "3g"].includes(connexion.effectiveType);
+}
 export const refuserAppel = (appelId, motif) => fn("appelRefuser", { appel_id: appelId, motif }).catch(() => null);
 // 1.4.22 (lot 2) : inviter des membres pendant un appel de groupe ; supprimer des appels de MON historique.
 export const inviterAppel = (appelId, userIds) => fn("appelInviter", { appel_id: appelId, user_ids: userIds });

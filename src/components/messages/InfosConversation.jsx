@@ -6,6 +6,7 @@ import GroupeMembres, { EnteteGroupe } from "@/components/messages/GroupeMembres
 import { useBackHandler } from "@/hooks/useBackHandler";
 import { confirmFr } from "@/lib/confirmFr";
 import { openExternal } from "@/lib/openExternal";
+import { COULEURS, cleCouleur } from "@/lib/couleursConversation";
 
 // Bouton « i » d'une conversation (façon Messenger) : profil de la personne, recherche dans la conversation,
 // photos échangées, liens échangés. Plein écran, au-dessus de la conversation ; retour = conversation.
@@ -139,7 +140,47 @@ function ActionsConversation({ actions, groupe, autreId, onFermer }) {
   );
 }
 
-export default function InfosConversation({ titre, avatar, autreId, messages, nomDe, onFermer, onAllerAuMessage, onVoirPhoto, groupe = null, actions = null }) {
+/** 1.4.25 (lot D) : couleur des bulles de la conversation, la même pour tous les membres. */
+function ChoixCouleur({ conversationId, actuelle }) {
+  const [choisie, setChoisie] = useState(cleCouleur(actuelle));
+  const [erreur, setErreur] = useState("");
+  useEffect(() => { setChoisie(cleCouleur(actuelle)); }, [actuelle]);
+  const choisir = async (cle) => {
+    if (cle === choisie) return;
+    const avant = choisie;
+    setChoisie(cle);
+    setErreur("");
+    try {
+      await base44.functions.invoke("couleurConversation", { conversation_id: conversationId, couleur: cle });
+    } catch (e) {
+      setChoisie(avant);
+      setErreur(e?.message || "Couleur non changée.");
+    }
+  };
+  return (
+    <div className="px-4 pb-3">
+      <div className="text-xs font-semibold text-foreground/55">Couleur de la conversation</div>
+      <div className="mt-2 flex flex-wrap gap-2.5" role="radiogroup" aria-label="Couleur de la conversation">
+        {COULEURS.map((c) => (
+          <button
+            key={c.cle}
+            type="button"
+            role="radio"
+            aria-checked={choisie === c.cle}
+            aria-label={c.nom}
+            onClick={() => choisir(c.cle)}
+            className={`h-9 w-9 rounded-full ${c.fond ? "" : "brand-gradient"} ${choisie === c.cle ? "ring-2 ring-foreground ring-offset-2 ring-offset-background" : ""}`}
+            style={c.fond ? { backgroundImage: c.fond } : undefined}
+          />
+        ))}
+      </div>
+      <p className="mt-1.5 text-[0.72rem] text-foreground/45">Visible par tous les membres de la conversation.</p>
+      {erreur && <p className="mt-1 text-xs text-red-600">{erreur}</p>}
+    </div>
+  );
+}
+
+export default function InfosConversation({ titre, avatar, autreId, messages, nomDe, onFermer, onAllerAuMessage, onVoirPhoto, groupe = null, actions = null, couleur = null }) {
   const navigate = useNavigate();
   const [onglet, setOnglet] = useState(groupe ? "membres" : "photos");
   const [recherche, setRecherche] = useState("");
@@ -207,6 +248,8 @@ export default function InfosConversation({ titre, avatar, autreId, messages, no
           )}
         </div>
         )}
+
+        {couleur && <ChoixCouleur conversationId={couleur.conversationId} actuelle={couleur.actuelle} />}
 
         {/* Recherche dans la conversation */}
         <div className="px-4">

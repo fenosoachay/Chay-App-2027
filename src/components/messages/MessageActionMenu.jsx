@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from "react";
-import { Reply, Copy, Trash2, Pencil, Forward, CheckSquare } from "lucide-react";
+import { Reply, Copy, Trash2, Pencil, Forward, CheckSquare, Pin, PinOff } from "lucide-react";
 import { motion } from "framer-motion";
 import { useBackHandler } from "@/hooks/useBackHandler";
 import { NOMS_REACTIONS, REACTIONS } from "@/lib/reactionsMessages";
@@ -14,6 +14,8 @@ export default function MessageActionMenu({
   onDelete,
   onForward,
   onSelect,
+  onPin,
+  epingle = false,
   onClose,
   onReact,
   maReaction,
@@ -138,6 +140,19 @@ export default function MessageActionMenu({
             role="menuitem"
           >
             <CheckSquare className="h-4 w-4" /> Sélectionner
+          </button>
+        )}
+        {/* 1.4.25 (lot C) : épingler en haut de la conversation (un message à la fois) */}
+        {onPin && (
+          <button
+            onClick={() => {
+              onPin();
+              onClose();
+            }}
+            className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-semibold hover:bg-muted text-left"
+            role="menuitem"
+          >
+            {epingle ? <PinOff className="h-4 w-4" /> : <Pin className="h-4 w-4" />} {epingle ? "Désépingler" : "Épingler"}
           </button>
         )}
         {canEdit && (

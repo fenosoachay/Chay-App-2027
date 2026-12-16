@@ -97,7 +97,8 @@ routerAdd('POST', '/api/fn/appelRejoindre', (e) => {
   const ap = require(`${__hooks}/lib/appels.js`);
   return fn.run(e, 'appelRejoindre', 'Erreur interne', () => {
     const caller = fn.requireUser(e, 'Unauthorized');
-    const id = fn.requireString(fn.readBody(e), 'appel_id', 'appel_id requis', 64);
+    const body = fn.readBody(e);
+    const id = fn.requireString(body, 'appel_id', 'appel_id requis', 64);
     const appel = fn.findById('Appel', id);
     if (!appel) throw new fn.HttpError(404, 'Appel introuvable');
     const p = fn.plain(appel);
@@ -105,7 +106,10 @@ routerAdd('POST', '/api/fn/appelRejoindre', (e) => {
     if (ap.ACTIFS.indexOf(p.statut) === -1) throw new fn.HttpError(410, 'Cet appel est terminé.');
     const presents = p.presents || [];
     if (presents.indexOf(caller.id) === -1) appel.set('presents', presents.concat([caller.id]));
-    if (p.statut === 'sonne' && caller.id !== p.initiateur_id) {
+    // 1.4.25 (lot A) : l'app 1.4.25+ ne décroche qu'une fois VRAIMENT connectée (appelConnecte ou webhook LiveKit) ;
+    // les versions plus anciennes décrochent ici, comme avant.
+    const differe = body.connexion_differee === true;
+    if (!differe && p.statut === 'sonne' && caller.id !== p.initiateur_id) {
       appel.set('statut', 'en_cours');
       appel.set('debut', new Date().toISOString());
     }
@@ -118,23 +122,64 @@ routerAdd('POST', '/api/fn/appelRejoindre', (e) => {
   });
 });
 
+// 1.4.25 (lot A) : l'app est réellement connectée à la salle LiveKit -> l'appel est décroché (durée exacte).
+routerAdd('POST', '/api/fn/appelConnecte', (e) => {
+  const fn = require(`${__hooks}/lib/fn.js`);
+  const ap = require(`${__hooks}/lib/appels.js`);
+  return fn.run(e, 'appelConnecte', 'Erreur interne', () => {
+    const caller = fn.requireUser(e, 'Unauthorized');
+    const id = fn.requireString(fn.readBody(e), 'appel_id', 'appel_id requis', 64);
+    const appel = fn.findById('Appel', id);
+    if (!appel) throw new fn.HttpError(404, 'Appel introuvable');
+    const p = fn.plain(appel);
+    if ((p.participant_ids || []).indexOf(caller.id) === -1) throw new fn.HttpError(403, 'Forbidden');
+    if (ap.ACTIFS.indexOf(p.statut) === -1) throw new fn.HttpError(410, 'Cet appel est terminé.');
+    ap.connecte(appel, caller.id);
+    return { appel: fn.plain(appel) };
+  });
+});
+
+// 1.4.25 (lot A) : webhook de LiveKit (participant entré / parti, salle fermée). Signé avec le secret de l'API ;
+// réglé dans /etc/chay/livekit.yaml (scripts/configurer-webhook-livekit.sh). Aucune donnée renvoyée.
+routerAdd('POST', '/api/chay/livekit', (e) => {
+  const lkw = require(`${__hooks}/lib/livekitWebhook.js`);
+  const ap = require(`${__hooks}/lib/appels.js`);
+  const cle = String($os.getenv('LIVEKIT_API_KEY') || '');
+  const secret = String($os.getenv('LIVEKIT_API_SECRET') || '');
+  if (!cle || !secret) return e.json(503, { ok: false });
+  let brut = '';
+  try {
+    // corps brut, octet pour octet (l'empreinte signée par LiveKit porte dessus)
+    brut = typeof readerToString === 'function' ? readerToString(e.request.body, 200000) : toString(e.request.body, 200000);
+  } catch (_) { brut = ''; }
+  if (!brut || typeof brut !== 'string' || brut.indexOf('[object') === 0 || brut.length > 100000) return e.json(400, { ok: false });
+  let claims = null;
+  try { claims = $security.parseJWT(lkw.jeton(e.request.header.get('Authorization')), secret); } catch (_) { claims = null; }
+  if (!lkw.signatureValide(claims, cle, lkw.hexVersBase64($security.sha256(brut)))) return e.json(401, { ok: false });
+  let evt = null;
+  try { evt = JSON.parse(brut); } catch (_) { return e.json(400, { ok: false }); }
+  const d = lkw.decision(evt);
+  if (d) {
+    try { ap.evenementLivekit(d, Date.now()); } catch (_) { $app.logger().warn('[appels] événement LiveKit non appliqué'); }
+  }
+  return e.json(200, { ok: true });
+});
+
 routerAdd('POST', '/api/fn/appelQuitter', (e) => {
   const fn = require(`${__hooks}/lib/fn.js`);
   const ap = require(`${__hooks}/lib/appels.js`);
   return fn.run(e, 'appelQuitter', 'Erreur interne', () => {
     const caller = fn.requireUser(e, 'Unauthorized');
-    const id = fn.requireString(fn.readBody(e), 'appel_id', 'appel_id requis', 64);
+    const body = fn.readBody(e);
+    const id = fn.requireString(body, 'appel_id', 'appel_id requis', 64);
     const appel = fn.findById('Appel', id);
     if (!appel) return { ok: true };
     const p = fn.plain(appel);
     if ((p.participant_ids || []).indexOf(caller.id) === -1) throw new fn.HttpError(403, 'Forbidden');
     if (ap.ACTIFS.indexOf(p.statut) === -1) return { ok: true };
-    const restants = (p.presents || []).filter((x) => x !== caller.id);
     // 1 à 1 : dès que l'un raccroche, l'appel se termine. Groupe : quand il reste moins de 2 personnes
-    // (ou personne, si ça sonnait encore et que l'appelant raccroche).
-    const fini = !p.groupe || restants.length === 0 || (p.statut === 'en_cours' && restants.length < 2);
-    if (fini) ap.clore(appel, 'termine', caller.id === p.initiateur_id);
-    else { appel.set('presents', restants); $app.save(appel); }
+    // (ou personne, si ça sonnait encore et que l'appelant raccroche). 1.4.25 : fin de sonnerie -> « manqué ».
+    ap.quitter(appel, caller.id, body.raison === 'sans_reponse' ? 'sans_reponse' : '');
     return { ok: true };
   });
 });
@@ -253,11 +298,14 @@ cronAdd('appels_delais', '* * * * *', () => {
       const cree = new Date(String(p.created).replace(' ', 'T')).getTime();
       if (p.statut === 'sonne' && ap.sonneTropLongtemps(cree, maintenant)) {
         // Groupe déjà rejoint par quelqu'un d'autre que l'appelant : il continue.
-        if (p.groupe && (p.presents || []).length > 1) { a.set('statut', 'en_cours'); a.set('debut', new Date().toISOString()); $app.save(a); }
+        // 1.4.25 : 1 à 1 où l'autre a déjà rejoint (sa confirmation de connexion s'est perdue) : idem.
+        if ((p.presents || []).some((id) => id !== p.initiateur_id)) { a.set('statut', 'en_cours'); a.set('debut', new Date().toISOString()); $app.save(a); }
         else ap.clore(a, 'manque', false);
       } else if (maintenant - cree > ap.DUREE_MAX_MS) {
         ap.clore(a, 'termine', false);
       }
+      // 1.4.25 (lot A) : membres partis de la salle LiveKit depuis 20 s (app fermée, plus de réseau).
+      ap.appliquerDeparts(a, maintenant);
     } catch (_) {
       $app.logger().warn('[appels] délai non appliqué');
     }

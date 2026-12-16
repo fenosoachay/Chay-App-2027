@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { FileText, Images, MapPin, Music, Paperclip } from "lucide-react";
+import { BarChart3, FileText, Images, MapPin, Music, Paperclip, Video } from "lucide-react";
 
 // Bouton « + » de la barre d'envoi (1.3.35) : photos et vidéos, documents (PDF, Word, Excel…), audio,
 // n'importe quel fichier (500 Mo au plus). Les options apparaissent en éventail, l'une après l'autre.
@@ -13,8 +13,33 @@ export const OPTIONS_PLUS = [
   { id: "fichiers", label: "Tous les fichiers", sousTitre: "jusqu'à 500 Mo", icone: Paperclip, accept: "", teinte: "from-emerald-500 to-teal-600" },
 ];
 
-export default function MenuPlus({ ouvert, onFermer, onFichiers, onPosition }) {
+/** Entrée supplémentaire du menu (position, vidéo filmée, sondage). */
+function Entree({ i, teinte, Icone, label, sousTitre, onClick }) {
+  return (
+    <motion.button
+      type="button"
+      role="menuitem"
+      onClick={onClick}
+      className="flex w-full items-center gap-3 rounded-2xl px-2.5 py-2 text-left hover:bg-muted"
+      initial={{ opacity: 0, x: -14 }}
+      animate={{ opacity: 1, x: 0 }}
+      transition={{ delay: 0.03 + i * 0.045, type: "spring", stiffness: 500, damping: 32 }}
+    >
+      <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br ${teinte} text-white shadow-md`}>
+        <Icone className="h-5 w-5" />
+      </span>
+      <span className="min-w-0">
+        <span className="block text-sm font-semibold">{label}</span>
+        {sousTitre && <span className="block text-xs text-foreground/50">{sousTitre}</span>}
+      </span>
+    </motion.button>
+  );
+}
+
+// 1.4.25 (lot D) : « Filmer une vidéo » (caméra du téléphone, envoyée comme une vidéo) et « Sondage » (groupes).
+export default function MenuPlus({ ouvert, onFermer, onFichiers, onPosition, onSondage }) {
   const entrees = useRef({});
+  const filmer = useRef(null);
   const boite = useRef(null);
   useEffect(() => {
     if (!ouvert) return undefined;
@@ -43,6 +68,18 @@ export default function MenuPlus({ ouvert, onFermer, onFichiers, onPosition }) {
           }}
         />
       ))}
+      <input
+        ref={filmer}
+        type="file"
+        accept="video/*"
+        capture="user"
+        className="hidden"
+        onChange={(e) => {
+          const liste = Array.from(e.target.files || []);
+          e.target.value = "";
+          if (liste.length) onFichiers(liste, "medias");
+        }}
+      />
       <AnimatePresence>
         {ouvert && (
           <motion.div
@@ -79,25 +116,13 @@ export default function MenuPlus({ ouvert, onFermer, onFichiers, onPosition }) {
                 </motion.button>
               );
             })}
+            <Entree i={OPTIONS_PLUS.length} teinte="from-red-500 to-rose-600" Icone={Video} label="Filmer une vidéo" sousTitre="Avec la caméra" onClick={() => { onFermer(); filmer.current?.click(); }} />
             {/* 1.4.22 (lot 4) : partager sa position (seulement si l'utilisateur l'autorise) */}
             {onPosition && (
-              <motion.button
-                type="button"
-                role="menuitem"
-                onClick={() => { onFermer(); onPosition(); }}
-                className="flex w-full items-center gap-3 rounded-2xl px-2.5 py-2 text-left hover:bg-muted"
-                initial={{ opacity: 0, x: -14 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: 0.03 + OPTIONS_PLUS.length * 0.045, type: "spring", stiffness: 500, damping: 32 }}
-              >
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-rose-500 to-pink-600 text-white shadow-md">
-                  <MapPin className="h-5 w-5" />
-                </span>
-                <span className="min-w-0">
-                  <span className="block text-sm font-semibold">Ma position</span>
-                  <span className="block text-xs text-foreground/50">Envoyer où je suis maintenant</span>
-                </span>
-              </motion.button>
+              <Entree i={OPTIONS_PLUS.length + 1} teinte="from-rose-500 to-pink-600" Icone={MapPin} label="Ma position" sousTitre="Envoyer où je suis maintenant" onClick={() => { onFermer(); onPosition(); }} />
+            )}
+            {onSondage && (
+              <Entree i={OPTIONS_PLUS.length + 2} teinte="from-indigo-500 to-blue-600" Icone={BarChart3} label="Sondage" sousTitre="Poser une question au groupe" onClick={() => { onFermer(); onSondage(); }} />
             )}
           </motion.div>
         )}

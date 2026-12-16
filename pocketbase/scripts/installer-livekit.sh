@@ -76,6 +76,10 @@ room:
   departure_timeout: 20
 keys:
   $CLE: $SECRET
+webhook:
+  api_key: $CLE
+  urls:
+    - http://127.0.0.1:8090/api/chay/livekit
 logging:
   level: info
 EOF

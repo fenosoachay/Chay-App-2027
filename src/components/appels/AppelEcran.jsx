@@ -12,13 +12,14 @@
 //   l'app ; image dans l'image en appel vidéo ; volume de l'appel réglé par les boutons du téléphone.
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Room, RoomEvent, Track } from "livekit-client";
+import { DisconnectReason, Room, RoomEvent, Track, VideoPresets } from "livekit-client";
 import { Capacitor } from "@capacitor/core";
 import { ChevronDown, Check, UserPlus, Mic, MicOff, PhoneOff, RefreshCw, SwitchCamera, Video, VideoOff, Volume2, VolumeX, Phone, MessageCircle, X } from "lucide-react";
 import Avatar from "@/components/messages/Avatar";
 import useMemberDirectory from "@/hooks/useMemberDirectory";
 import { useBackHandler } from "@/hooks/useBackHandler";
-import { quitterAppel, chrono, inviterAppel } from "@/lib/appels";
+import { quitterAppel, chrono, inviterAppel, connecteAppel, videoHd, SONNERIE_MS, ATTENTE_RETOUR_MS } from "@/lib/appels";
+import MessageApresAppel from "@/components/appels/MessageApresAppel";
 import { sonnerieSortante, arreterSonnerie, sonConnecte, sonFin, sonOccupe } from "@/lib/sonnerie";
 import {
   audioNatif, debutAudioAppel, demanderAutorisations, ecouterAppelNatif, etatAutorisations, finAudioAppel, hautParleurAppel,
@@ -34,7 +35,9 @@ const EVENEMENTS = [
   RoomEvent.TrackUnsubscribed, RoomEvent.TrackMuted, RoomEvent.TrackUnmuted, RoomEvent.LocalTrackPublished,
   RoomEvent.LocalTrackUnpublished, RoomEvent.ActiveSpeakersChanged,
 ];
-const FINS_SANS_REPONSE = { manque: "Pas de réponse", refuse: "n'est pas disponible", occupe: "est déjà en appel" };
+const FINS_SANS_REPONSE = { manque: "Pas de réponse", refuse: "n'est pas disponible", occupe: "est déjà en appel", echec: "Connexion à l'appel impossible. Vérifiez Internet et réessayez." };
+// 1.4.25 (lot B) : après ces fins, l'appelant peut laisser un message vocal.
+const FINS_MESSAGE = ["manque", "refuse", "occupe"];
 
 function Tuile({ p, local, grand, miroir, nom, photo, pause = false, remplir = false }) {
   const ref = useRef(null);
@@ -120,7 +123,14 @@ function Ondes({ actives, children, taille = 120 }) {
 export default function AppelEcran({ session, user, attente, onRepondreAttente, onRefuserAttente, onFin, onRappeler }) {
   const { appel } = session;
   const { nameOf, avatarOf } = useMemberDirectory();
-  const [room] = useState(() => new Room({ adaptiveStream: true, dynacast: true }));
+  // 1.4.25 (lot B) : réduction du bruit, isolation de la voix (si le téléphone la propose), vidéo HD en Wi-Fi.
+  const [room] = useState(() => new Room({
+    adaptiveStream: true,
+    dynacast: true,
+    audioCaptureDefaults: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, voiceIsolation: true },
+    videoCaptureDefaults: { resolution: (videoHd(typeof navigator !== "undefined" ? navigator.connection : null) ? VideoPresets.h720 : VideoPresets.h360).resolution },
+    publishDefaults: { simulcast: true },
+  }));
   const [, setVersion] = useState(0);
   const [erreur, setErreur] = useState("");
   const [micro, setMicro] = useState(true);
@@ -129,6 +139,10 @@ export default function AppelEcran({ session, user, attente, onRepondreAttente, 
   const [hp, setHp] = useState(appel.type === "video");
   const [debut, setDebut] = useState(null);
   const [reconnexion, setReconnexion] = useState(false);
+  const [attenteAutre, setAttenteAutre] = useState(false); // 1.4.25 : l'autre a coupé, on l'attend 20 s
+  const [laisserMessage, setLaisserMessage] = useState(false); // 1.4.25 (lot B) : message vocal après « pas de réponse »
+  const minuteurRetour = useRef(0);
+  const minuteurSonnerie = useRef(0);
   const [sonBloque, setSonBloque] = useState(false);
   const [reduit, setReduit] = useState(false);
   const [fin, setFin] = useState(null); // null | "termine" | "manque" | "refuse" | "occupe"
@@ -181,10 +195,20 @@ export default function AppelEcran({ session, user, attente, onRepondreAttente, 
       if (!aEuQuelquUn.current) sonConnecte();
       aEuQuelquUn.current = true;
       arreterSonnerie();
+      clearTimeout(minuteurSonnerie.current);
+      clearTimeout(minuteurRetour.current);
+      setAttenteAutre(false);
       setDebut((d) => d || Date.now());
     });
+    // 1.4.25 (lot A) : 1 à 1, l'autre a quitté la salle. S'il a raccroché, le serveur clôt l'appel aussitôt (voir
+    // plus haut) ; sinon (coupure réseau, app fermée) : « Reconnexion de X… » pendant 20 s avant de raccrocher.
     room.on(RoomEvent.ParticipantDisconnected, () => {
-      if (!appel.groupe && room.remoteParticipants.size === 0) raccrocher();
+      if (appel.groupe || room.remoteParticipants.size > 0 || fini.current) return;
+      setAttenteAutre(true);
+      clearTimeout(minuteurRetour.current);
+      minuteurRetour.current = setTimeout(() => {
+        if (!fini.current && room.remoteParticipants.size === 0) raccrocherRef.current();
+      }, ATTENTE_RETOUR_MS);
     });
     room.on(RoomEvent.AudioPlaybackStatusChanged, () => setSonBloque(!room.canPlaybackAudio));
     // Caméra mise en pause par l'app de l'autre (arrière-plan) : « Caméra en pause » au lieu d'une image figée.
@@ -200,7 +224,13 @@ export default function AppelEcran({ session, user, attente, onRepondreAttente, 
     room.on(RoomEvent.Reconnecting, () => setReconnexion(true));
     room.on(RoomEvent.Reconnected, () => setReconnexion(false));
     let connecte = false;
-    room.on(RoomEvent.Disconnected, () => { if (connecte) fermer.current("termine"); });
+    // 1.4.25 (lot A) : connexion perdue pour de bon -> le serveur est prévenu (avant : l'appel restait « en cours »).
+    // Même compte connecté ailleurs (DUPLICATE_IDENTITY) : l'appel continue là-bas, on ne le termine pas.
+    room.on(RoomEvent.Disconnected, (raison) => {
+      if (!connecte) return;
+      if (!fini.current && raison !== DisconnectReason.DUPLICATE_IDENTITY) quitterAppel(appel.id);
+      fermer.current("termine");
+    });
     let verrou = null;
     demarrer.current = async () => {
       // Autorisations d'abord : demandées une seule fois (le téléphone retient la réponse).
@@ -214,13 +244,20 @@ export default function AppelEcran({ session, user, attente, onRepondreAttente, 
         await room.connect(session.url, session.token);
         connecte = true;
       } catch {
-        setErreur("Connexion à l'appel impossible. Vérifiez Internet et réessayez.");
+        // 1.4.25 (lot A) : l'appel est annulé sur le serveur (avant : l'autre téléphone sonnait pour rien).
+        if (!fini.current) quitterAppel(appel.id);
+        fermer.current("echec");
         return;
       }
+      connecteAppel(appel.id); // décroché seulement maintenant (durée exacte)
       await debutAudioAppel(appel.type === "video");
       try {
         await room.localParticipant.setMicrophoneEnabled(true);
       } catch {
+        // 1.4.25 (lot A) : on sort de la salle (l'autre ne voit plus quelqu'un de présent mais muet) ; « Réessayer »
+        // reconnecte, « Raccrocher » quitte l'appel.
+        connecte = false;
+        room.disconnect();
         setMicro(false);
         setBloque({ micro: "refuse", camera: a.camera });
         return;
@@ -231,7 +268,20 @@ export default function AppelEcran({ session, user, attente, onRepondreAttente, 
       await room.startAudio().catch(() => {});
       setSonBloque(!room.canPlaybackAudio);
       if (room.remoteParticipants.size > 0) { aEuQuelquUn.current = true; setDebut(Date.now()); sonConnecte(); }
-      else if (session.sortant) sonnerieSortante();
+      else if (session.sortant) {
+        sonnerieSortante();
+        // 1.4.25 (lot A) : 50 s de sonnerie exactement (1 à 1), puis « Pas de réponse ».
+        if (!appel.groupe) {
+          const cree = new Date(String(appel.created || appel.created_date || "").replace(" ", "T")).getTime();
+          const reste = Number.isFinite(cree) ? SONNERIE_MS - (Date.now() - cree) : SONNERIE_MS;
+          clearTimeout(minuteurSonnerie.current);
+          minuteurSonnerie.current = setTimeout(() => {
+            if (aEuQuelquUn.current || fini.current) return;
+            quitterAppel(appel.id, "sans_reponse");
+            fermer.current("manque");
+          }, Math.max(5000, Math.min(SONNERIE_MS, reste)));
+        }
+      }
       try { verrou = await navigator.wakeLock?.request("screen"); } catch { /* l'écran peut s'éteindre */ }
       maj();
     };
@@ -239,6 +289,8 @@ export default function AppelEcran({ session, user, attente, onRepondreAttente, 
     const t = setInterval(() => setTic((x) => x + 1), 1000);
     return () => {
       clearInterval(t);
+      clearTimeout(minuteurRetour.current);
+      clearTimeout(minuteurSonnerie.current);
       arreterSonnerie();
       verrou?.release?.().catch(() => {});
       room.removeAllListeners();
@@ -339,7 +391,7 @@ export default function AppelEcran({ session, user, attente, onRepondreAttente, 
   const videoAutre = autres.find((p) => { const c = p.getTrackPublication(Track.Source.Camera); return c && !c.isMuted; });
   const autreMuet = autres.length === 1 && (() => { const m = autres[0].getTrackPublication(Track.Source.Microphone); return m && m.isMuted; })();
   const sonne = !debut && !fin && session.sortant;
-  const statut = fin ? "" : reconnexion ? "Reconnexion…" : debut ? chrono((Date.now() - debut) / 1000)
+  const statut = fin ? "" : attenteAutre ? `Reconnexion de ${nomAutre}…` : reconnexion ? "Reconnexion…" : debut ? chrono((Date.now() - debut) / 1000)
     : session.occupe ? "En ligne sur un autre appel…" : session.sortant ? "Sonnerie…" : "Connexion…";
   const unAUn = !appel.groupe && autres.length <= 1;
   const enVideo = Boolean(camera || videoAutre);
@@ -396,12 +448,16 @@ export default function AppelEcran({ session, user, attente, onRepondreAttente, 
 
   let centre;
   if (fin && fin !== "termine") {
-    const texte = fin === "manque" ? FINS_SANS_REPONSE.manque : `${nomAutre} ${FINS_SANS_REPONSE[fin]}`;
+    const texte = fin === "manque" || fin === "echec" ? FINS_SANS_REPONSE[fin] : `${nomAutre} ${FINS_SANS_REPONSE[fin]}`;
     centre = (
       <div className="flex flex-1 flex-col items-center justify-center px-6 text-center">
         <Avatar name={nomAutre} src={photoAutre} size={110} />
         <div className="mt-5 text-2xl font-bold">{nomAutre}</div>
-        <div className="mt-2 text-base text-white/75">{texte}</div>
+        {laisserMessage ? (
+          <div className="mt-6 w-full flex justify-center">
+            <MessageApresAppel conversationId={appel.conversation_id} nom={nomAutre} onEnvoye={() => onFin()} onAnnuler={() => setLaisserMessage(false)} />
+          </div>
+        ) : <div className="mt-2 text-base text-white/75">{texte}</div>}
       </div>
     );
   } else if (unAUn && videoAutre && !fin) {
@@ -488,10 +544,13 @@ export default function AppelEcran({ session, user, attente, onRepondreAttente, 
       <div className="relative z-[1] flex min-h-0 flex-1 flex-col">{!enVideoPleine && centre}</div>
 
       <div className="relative z-[2] px-4 pt-3" style={{ paddingBottom: "calc(var(--sa-bottom, 0px) + 1.25rem)", background: enVideoPleine ? "linear-gradient(0deg, rgba(0,0,0,.6), transparent)" : undefined }}>
-        {fin && fin !== "termine" ? (
+        {fin && fin !== "termine" && laisserMessage ? null : fin && fin !== "termine" ? (
           <div className="flex items-start justify-center gap-6">
             <Rond onClick={onFin} label="Fermer"><X className="h-6 w-6" /></Rond>
             <Rond onClick={() => onFin("message")} label="Message"><MessageCircle className="h-6 w-6" /></Rond>
+            {session.sortant && !appel.groupe && FINS_MESSAGE.includes(fin) && (
+              <Rond onClick={() => setLaisserMessage(true)} label="Message vocal"><Mic className="h-6 w-6" /></Rond>
+            )}
             <Rond vert onClick={() => onRappeler(appel.type)} label="Rappeler">{appel.type === "video" ? <Video className="h-6 w-6" /> : <Phone className="h-6 w-6" />}</Rond>
           </div>
         ) : !fin ? (

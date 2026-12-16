@@ -103,6 +103,7 @@ function clore(appel, demande, parInitiateur) {
   appel.set('fin', fin.toISOString());
   appel.set('presents', []);
   $app.save(appel);
+  oublierEtats(p);
   finSonnerie((p.participant_ids || []).filter((id) => id !== p.initiateur_id), p.id);
   try {
     const initiateur = $app.findRecordById('users', p.initiateur_id);
@@ -156,4 +157,86 @@ function masquer(p, uid) {
   return l;
 }
 
-module.exports = { inviter, masquer, INVITATION_MS, acces, clore, occupe, finSonnerie, TYPES, ACTIFS, STATUTS, SONNERIE_MS, DUREE_MAX_MS, JETON_S, duree, resume, statutFin, contenuJeton, nomDe, sonneTropLongtemps };
+// ── 1.4.25 (lot A) : connexion réelle, départ, webhook LiveKit ────────────────────────────────────
+
+/**
+ * Le membre `uid` est réellement connecté à la salle (confirmé par son app ou par LiveKit) : il est présent, et un
+ * appel qui sonnait passe « en cours » (la durée part de là). Idempotent.
+ */
+function connecte(appel, uid) {
+  const p = JSON.parse(JSON.stringify(appel));
+  if (ACTIFS.indexOf(p.statut) === -1 || (p.participant_ids || []).indexOf(uid) === -1) return;
+  const presents = p.presents || [];
+  let change = false;
+  if (presents.indexOf(uid) === -1) { appel.set('presents', presents.concat([uid])); change = true; }
+  const decroche = p.statut === 'sonne' && uid !== p.initiateur_id;
+  if (decroche) { appel.set('statut', 'en_cours'); appel.set('debut', new Date().toISOString()); change = true; }
+  if (change) $app.save(appel);
+  // 1 à 1 : décroché -> la sonnerie s'arrête sur les autres téléphones de la personne.
+  if (decroche && !p.groupe) finSonnerie([uid], p.id);
+}
+
+/**
+ * Le membre `uid` quitte l'appel. 1 à 1 : l'appel se termine. Groupe : il se termine quand il reste moins de
+ * 2 personnes (ou personne, si ça sonnait encore). `raison` 'sans_reponse' : l'appelant arrête au bout de la sonnerie
+ * (appel 1 à 1 qui sonne encore) -> « manqué » tout de suite, sans attendre la tâche minute.
+ */
+function quitter(appel, uid, raison) {
+  const p = JSON.parse(JSON.stringify(appel));
+  if (ACTIFS.indexOf(p.statut) === -1) return;
+  if (raison === 'sans_reponse' && !p.groupe && p.statut === 'sonne' && uid === p.initiateur_id) {
+    clore(appel, 'manque', true);
+    return;
+  }
+  const restants = (p.presents || []).filter((x) => x !== uid);
+  const fini = !p.groupe || restants.length === 0 || (p.statut === 'en_cours' && restants.length < 2);
+  if (fini) clore(appel, 'termine', uid === p.initiateur_id);
+  else if (restants.length !== (p.presents || []).length) { appel.set('presents', restants); $app.save(appel); }
+}
+
+const lk = () => require(`${__hooks}/lib/livekitWebhook.js`);
+function lireEtat(appelId, uid) {
+  try { const v = $app.store().get(lk().cleEtat(appelId, uid)); return v ? JSON.parse(v) : null; } catch (_) { return null; }
+}
+function ecrireEtat(appelId, uid, v) {
+  try {
+    if (v) $app.store().set(lk().cleEtat(appelId, uid), JSON.stringify(v));
+    else $app.store().remove(lk().cleEtat(appelId, uid));
+  } catch (_) { /* état en mémoire seulement */ }
+}
+/** Appel terminé : on oublie l'état LiveKit de ses membres. */
+function oublierEtats(p) {
+  for (const uid of p.participant_ids || []) ecrireEtat(p.id, uid, null);
+}
+
+/** Applique un événement du webhook LiveKit ({ type, salle, uid, sid } : voir livekitWebhook.decision). */
+function evenementLivekit(d, maintenant) {
+  let appel = null;
+  try { appel = $app.findRecordById('Appel', d.salle); } catch (_) { appel = null; }
+  if (!appel) return;
+  const p = JSON.parse(JSON.stringify(appel));
+  if (ACTIFS.indexOf(p.statut) === -1) return;
+  // Salle vide fermée par LiveKit (plus personne depuis 20 s) : l'appel est fini.
+  if (d.type === 'fin') { clore(appel, 'termine', false); return; }
+  if ((p.participant_ids || []).indexOf(d.uid) === -1) return;
+  if (d.type === 'rejoint') {
+    ecrireEtat(p.id, d.uid, lk().apresRejoint(d.sid));
+    connecte(appel, d.uid);
+  } else if (d.type === 'parti') {
+    const suivant = lk().apresParti(lireEtat(p.id, d.uid), d.sid, maintenant);
+    if (suivant) ecrireEtat(p.id, d.uid, suivant);
+  }
+}
+
+/** Tâche minute : départs confirmés (pas revenu depuis 20 s) -> le membre quitte l'appel. */
+function appliquerDeparts(appel, maintenant) {
+  const p = JSON.parse(JSON.stringify(appel));
+  for (const uid of p.participant_ids || []) {
+    if (ACTIFS.indexOf(JSON.parse(JSON.stringify(appel)).statut) === -1) return;
+    if (!lk().departConfirme(lireEtat(p.id, uid), maintenant)) continue;
+    ecrireEtat(p.id, uid, null);
+    quitter(appel, uid, '');
+  }
+}
+
+module.exports = { connecte, quitter, evenementLivekit, appliquerDeparts, inviter, masquer, INVITATION_MS, acces, clore, occupe, finSonnerie, TYPES, ACTIFS, STATUTS, SONNERIE_MS, DUREE_MAX_MS, JETON_S, duree, resume, statutFin, contenuJeton, nomDe, sonneTropLongtemps };

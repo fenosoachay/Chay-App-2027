@@ -23,6 +23,20 @@ const nAdmin = (cat, titre, texte = "") => ({ cat, titre, texte, admin: true });
 /** Historique, la version la plus récente en premier. */
 export const NOUVEAUTES = [
   {
+    version: "1.4.25",
+    date: "déc. 2026",
+    items: [
+      n("messages", "Appels plus fiables", "Un appel coupé (application fermée, plus de réseau) se termine vraiment : plus de « occupé » par erreur. Si l'autre perd le réseau, « Reconnexion… » l'attend 20 secondes."),
+      n("messages", "Message après un appel", "Personne ne répond ? Laissez un message vocal sans quitter l'écran d'appel."),
+      n("messages", "Son et image d'appel", "Moins de bruit de fond, et une vidéo plus nette en Wi-Fi."),
+      n("messages", "Glisser pour répondre", "Glissez un message vers la droite pour y répondre."),
+      n("messages", "Message épinglé", "Épinglez un message important en haut de la conversation (appui long › Épingler)."),
+      n("messages", "Sondages", "Dans un groupe : bouton + › Sondage, une ou plusieurs réponses possibles."),
+      n("messages", "Filmer une vidéo", "Bouton + › Filmer une vidéo, envoyée directement dans la discussion."),
+      n("messages", "Couleur de la conversation", "Choisissez la couleur des bulles dans les infos (i) de la conversation, la même pour tous."),
+    ],
+  },
+  {
     version: "1.4.24",
     date: "déc. 2026",
     items: [

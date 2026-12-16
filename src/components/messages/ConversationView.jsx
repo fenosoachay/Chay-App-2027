@@ -26,7 +26,12 @@ import {
   RotateCw,
   Phone,
   Video,
+  Pin,
 } from "lucide-react";
+import SondageBulle from "@/components/messages/SondageBulle";
+import CreerSondage from "@/components/messages/CreerSondage";
+import { useGlisserRepondre } from "@/components/messages/glisserRepondre";
+import { styleBulle } from "@/lib/couleursConversation";
 import { lancerAppel } from "@/lib/appels";
 import TransfertSheet from "@/components/messages/TransfertSheet";
 import { estDistribue, libelleJour, memeJour } from "@/lib/joursMessages";
@@ -107,6 +112,7 @@ export default function ConversationView({
   const pressPoint = useRef({ x: 0, y: 0 });
   // 1.3.35 : « + » (fichiers), message vocal, envois en cours (barre de progression dans la bulle).
   const [menuPlus, setMenuPlus] = useState(false);
+  const [creerSondage, setCreerSondage] = useState(false); // 1.4.25 (lot D)
   const [envois, setEnvois] = useState([]);
   const [glisse, setGlisse] = useState(0);
   const controleurs = useRef({});
@@ -467,6 +473,23 @@ image_url: uploadedUrl,
     }, 150);
   };
 
+  // 1.4.25 (lot C) : glisser un message vers la droite pour y répondre.
+  const repondreGlisse = useGlisserRepondre((m) => { setReplyTo(m); setTimeout(() => champRef.current?.focus?.(), 50); });
+
+  // 1.4.25 (lot C) : épingler / désépingler (un message à la fois, visible par tous en haut de la conversation).
+  const epingler = async (m) => {
+    const deja = conversation?.message_epingle?.id === m?.id;
+    try {
+      await base44.functions.invoke("epinglerMessage", { conversation_id: conversation.id, message_id: m && !deja ? m.id : null });
+    } catch (e) {
+      toast({ title: "Épingler", description: e.message, variant: "destructive" });
+    }
+  };
+  const allerAuMessageEpingle = (id) => {
+    if (document.getElementById(`msg-${id}`)) allerAuMessage(id);
+    else toast({ title: "Message épinglé", description: "Ce message est plus ancien : remontez la conversation pour le voir." });
+  };
+
   const openPhoto = (m) => {
     const imgs = messages.filter((x) => x.image_url).map((x) => x.image_url);
     const idx = imgs.indexOf(m.image_url);
@@ -635,6 +658,23 @@ image_url: uploadedUrl,
 
       {/* 1.4.18 : groupe : appel en cours sans moi -> « Rejoindre » (comme Messenger). */}
       {isGroup && <BandeauAppelEnCours conversationId={conversation.id} userId={user.id} />}
+      {/* 1.4.25 (lot C) : message épinglé */}
+      {conversation.message_epingle?.id && (
+        <div className="relative z-[3] flex items-center gap-2 border-b border-border bg-card/95 px-3 py-1.5 backdrop-blur">
+          <button type="button" onClick={() => allerAuMessageEpingle(conversation.message_epingle.id)} className="flex min-w-0 flex-1 items-center gap-2 text-left" aria-label="Aller au message épinglé">
+            <Pin className="h-4 w-4 shrink-0 text-primary" />
+            <span className="min-w-0">
+              <span className="block text-[0.7rem] font-semibold text-foreground/55">Message épinglé · {conversation.message_epingle.auteur}</span>
+              <span className="block truncate text-sm">{conversation.message_epingle.apercu}</span>
+            </span>
+          </button>
+          {!groupeSupprime && (
+            <button type="button" onClick={() => epingler(null)} className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-foreground/50 hover:bg-muted" aria-label="Désépingler">
+              <X className="h-4 w-4" />
+            </button>
+          )}
+        </div>
+      )}
       {/* 1.4.22 (lot 4) : barre de sélection */}
       {selection && (
         <div className="relative z-[3] flex items-center gap-2 border-b border-border bg-card/95 px-3 py-2 backdrop-blur">
@@ -648,7 +688,7 @@ image_url: uploadedUrl,
       {/* Messages */}
       <div
         ref={scrollRef}
-        className="relative z-[1] flex-1 overflow-y-auto px-3 md:px-6 py-4 space-y-1 selectable mx-auto w-full max-w-3xl"
+        className="relative z-[1] flex-1 overflow-y-auto overflow-x-hidden px-3 md:px-6 py-4 space-y-1 selectable mx-auto w-full max-w-3xl"
       >
         {messages.length === 0 ? (
           <div className="py-16 text-center text-foreground/40 text-sm">
@@ -711,14 +751,23 @@ image_url: uploadedUrl,
               new Date(m.created_date).getTime() <=
               60000;
           const isLastOfGroup = !nextSame;
+          const peutGlisser = !selection && editing?.id !== m.id && !groupeSupprime && !automatique;
+          const dx = repondreGlisse.x(m);
           return (
             <div
               key={m.id}
               id={`msg-${m.id}`}
-              className={`flex items-end gap-2 ${mine ? "justify-end" : "justify-start"} ${nouveau ? (mine ? "chay-msg-moi" : "chay-msg-autre") : ""} ${
+              {...repondreGlisse.props(m, peutGlisser)}
+              style={{ transform: dx ? `translateX(${dx}px)` : undefined, transition: repondreGlisse.enCours(m) ? "none" : "transform 180ms ease-out", touchAction: "pan-y" }}
+              className={`relative flex items-end gap-2 ${mine ? "justify-end" : "justify-start"} ${nouveau ? (mine ? "chay-msg-moi" : "chay-msg-autre") : ""} ${
                 grouped ? "mt-0.5" : "mt-2.5"
               } ${surligne === m.id ? "rounded-[12px] bg-primary/15 transition-colors" : ""}`}
             >
+              {dx > 0 && (
+                <span className="absolute -left-8 bottom-2 grid h-7 w-7 place-items-center rounded-full bg-muted text-foreground/70" style={{ opacity: Math.min(1, dx / 56) }} aria-hidden="true">
+                  <Reply className="h-4 w-4" />
+                </span>
+              )}
               {!mine && (
                 <MessageAvatar
                   profile={profiles.find((p) => p.created_by_id === m.sender_id)}
@@ -776,10 +825,11 @@ image_url: uploadedUrl,
                   onContextMenu={(e) => { if (selection) { e.preventDefault(); return; } onContextMenuMenu(e, m); }}
                   onClickCapture={selection ? (e) => { e.preventDefault(); e.stopPropagation(); basculerSelection(m); } : undefined}
                   className={`w-fit max-w-full rounded-[12px] cursor-pointer select-none transition active:scale-[0.99] ${selection?.includes(m.id) ? "ring-2 ring-primary ring-offset-2 ring-offset-background" : ""} ${editing?.id === m.id ? "hidden" : ""} ${
-                    imageOnly || like || infoAppel
+                    imageOnly || like || infoAppel || m.sondage
                       ? "p-0 bg-transparent border-0 shadow-none"
                       : `px-3.5 py-2 ${mine ? "brand-gradient text-white rounded-br-[4px]" : "bg-card border border-border rounded-bl-[4px]"}`
                   }`}
+                  style={mine && !(imageOnly || like || infoAppel || m.sondage) ? styleBulle(conversation.couleur) : undefined}
                 >
                   {m.transfere && <div className={`mb-0.5 text-[0.7rem] italic ${mine ? "text-white/75" : "text-foreground/50"}`}>↪ Transféré</div>}
                   {isGroup && !mine && !grouped && (
@@ -813,7 +863,9 @@ image_url: uploadedUrl,
                       <PieceJointeBulle pj={pj} mine={mine} graine={m.id} date={m.created_date || m.created} onVoirPhoto={(url) => setViewer({ images: [url], index: 0 })} />
                     </div>
                   )}
-                  {infoAppel ? (
+                  {m.sondage ? (
+                    <SondageBulle message={m} userId={user.id} onErreur={(d) => toast({ title: "Sondage", description: d, variant: "destructive" })} />
+                  ) : infoAppel ? (
                     <CarteAppel appel={infoAppel} moi={mine} heure={fmtTime(m.created_date)} onRappeler={() => lancerAppel(conversation.id, infoAppel.type === "video" ? "video" : "audio")} />
                   ) : like ? (
                     <div className={`text-5xl leading-none ${nouveau ? "chay-msg-pouce" : ""}`} role="img" aria-label="J'aime">{LIKE}</div>
@@ -968,7 +1020,9 @@ image_url: uploadedUrl,
             </motion.div>
           )}
         </AnimatePresence>
-        <MenuPlus ouvert={menuPlus} onFermer={() => setMenuPlus(false)} onFichiers={surFichiers} onPosition={envoyerPosition} />
+        <MenuPlus ouvert={menuPlus} onFermer={() => setMenuPlus(false)} onFichiers={surFichiers} onPosition={envoyerPosition}
+          onSondage={isGroup && !groupeSupprime && !courriel ? () => setCreerSondage(true) : undefined} />
+        {creerSondage && <CreerSondage conversationId={conversation.id} onFermer={() => setCreerSondage(false)} onCree={onRefresh} />}
         {courriel && signatureOuverte && <SignatureCourriel onFermer={() => setSignatureOuverte(false)} />}
         {courriel && (
           <p className="mx-auto mb-1.5 w-full max-w-3xl px-1 text-[0.72rem] leading-snug text-foreground/55">
@@ -1111,7 +1165,7 @@ image_url: uploadedUrl,
         <MessageActionMenu
           position={{ x: menu.x, y: menu.y }}
           mine={menu.msg.sender_id === user.id}
-          canEdit={menu.msg.sender_id === user.id && !!menu.msg.text}
+          canEdit={menu.msg.sender_id === user.id && !!menu.msg.text && !menu.msg.sondage && !menu.msg.courriel}
           onReply={() => setReplyTo(menu.msg)}
           onEdit={() => {
             setEditing(menu.msg);
@@ -1126,6 +1180,8 @@ image_url: uploadedUrl,
           onDelete={() => deleteMessage(menu.msg)}
           onForward={groupeSupprime ? undefined : () => setTransfert([menu.msg.id])}
           onSelect={() => setSelection([menu.msg.id])}
+          onPin={groupeSupprime || automatique ? undefined : () => epingler(menu.msg)}
+          epingle={conversation.message_epingle?.id === menu.msg.id}
           onReact={(emoji) => reagir(menu.msg, emoji)}
           maReaction={reactionsDe(menu.msg)[user.id]}
           onClose={() => setMenu(null)}
@@ -1169,6 +1225,7 @@ image_url: uploadedUrl,
             onUpdated: onRefresh,
           } : null}
           actions={automatique ? null : { conversation, user, onQuitte: () => { onRefresh?.(); onBack?.(); } }}
+          couleur={automatique || groupeSupprime || courriel ? null : { conversationId: conversation.id, actuelle: conversation.couleur }}
         />
       )}
 

@@ -20,6 +20,11 @@ onRecordUpdateRequest((e) => {
   }
   // Conversation e-mail (lib/courrielChay.js) : le correspondant n'est modifiable que par le serveur.
   if (avant && !superuser) e.record.set('courriel', avant.courriel === undefined ? null : avant.courriel);
+  // 1.4.25 : message épinglé et couleur : seulement par leurs routes (messagerie_plus.pb.js).
+  if (avant && !superuser) {
+    e.record.set('message_epingle', avant.message_epingle === undefined ? null : avant.message_epingle);
+    e.record.set('couleur', avant.couleur || '');
+  }
   e.next();
   try {
     if (!avant || String(avant.type) !== 'group') return;
@@ -38,6 +43,7 @@ onRecordCreateRequest((e) => {
   if (!superuser) {
     e.record.set('evenement', null);
     e.record.set('courriel', null); // envoi / réception d'e-mails : seulement par le serveur
+    e.record.set('sondage', null); // 1.4.25 : sondages créés seulement par creerSondage
     const cid = e.record.getString('conversation_id');
     if (cid) {
       let c = null;
@@ -62,6 +68,8 @@ onRecordUpdateRequest((e) => {
       const sec = require(`${__hooks}/lib/messagerieSecurite.js`);
       if (sec.lireJson(e.record.original(), 'evenement', null)) throw new ForbiddenError('Les événements du groupe ne peuvent pas être modifiés.');
       if (sec.lireJson(e.record.original(), 'courriel', null)) throw new ForbiddenError('Ce message est un e-mail (reçu ou déjà envoyé) : il ne peut pas être modifié.');
+      // 1.4.25 : un sondage (question, réponses, votes) ne change que par voterSondage / cloreSondage.
+      if (sec.lireJson(e.record.original(), 'sondage', null) || 'sondage' in body) throw new ForbiddenError('Un sondage ne peut pas être modifié.');
     }
   }
   e.next();
