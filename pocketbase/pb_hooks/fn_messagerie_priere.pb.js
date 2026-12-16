@@ -48,6 +48,14 @@ routerAdd('POST', '/api/fn/createMessage', (e) => {
     if (systeme.indexOf(caller.id) === -1 && list.some((id) => systeme.indexOf(id) !== -1)) {
       throw new fn.HttpError(403, 'On ne peut pas répondre aux messages automatiques de Chay.');
     }
+    // 1.4.22 (lot 5) : conversation directe bloquée (dans un sens ou dans l'autre).
+    if (fn.plain(conversation).type !== 'group' && list.length === 2) {
+      const sec = require(`${__hooks}/lib/messagerieSecurite.js`);
+      const autreId = list.find((id) => id !== caller.id);
+      const autre = autreId ? fn.findById('users', autreId) : null;
+      const raison = autre ? sec.raisonBlocage(sec.lireJson(caller, 'bloques', []), sec.lireJson(autre, 'bloques', []), caller.id, autreId) : '';
+      if (raison) throw new fn.HttpError(403, raison);
+    }
 
     // 1.3.35 : envoi déjà reçu (même clé, réponse perdue puis renvoi depuis la file d'attente) : pas de doublon.
     const cle = typeof body.cle_envoi === 'string' && /^[A-Za-z0-9]{8,64}$/.test(body.cle_envoi) ? `${caller.id}:${body.cle_envoi}` : '';
@@ -144,6 +152,12 @@ routerAdd('POST', '/api/fn/transfererMessages', (e) => {
       const liste = membres(c);
       if (liste.indexOf(caller.id) === -1 || pc.supprime) continue;
       if (systeme.indexOf(caller.id) === -1 && liste.some((id) => systeme.indexOf(id) !== -1)) continue;
+      if (pc.type !== 'group' && liste.length === 2) {
+        const sec = require(`${__hooks}/lib/messagerieSecurite.js`);
+        const autreId = liste.find((id) => id !== caller.id);
+        const autre = autreId ? fn.findById('users', autreId) : null;
+        if (autre && sec.raisonBlocage(sec.lireJson(caller, 'bloques', []), sec.lireJson(autre, 'bloques', []), caller.id, autreId)) continue;
+      }
       let dernier = null;
       for (const p of originaux) {
         const msg = fn.newRecord($app, 'Message', {

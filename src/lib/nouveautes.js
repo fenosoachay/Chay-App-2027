@@ -34,6 +34,8 @@ export const NOUVEAUTES = [
       n("messages", "Quitter ou supprimer", "Dans Infos : quitter le groupe, supprimer pour moi, ou (administrateur) supprimer le groupe pour tous."),
       n("messages", "Transférer et sélectionner", "Appui long sur un message : Transférer vers d'autres conversations, ou Sélectionner plusieurs messages (copier, transférer, supprimer)."),
       n("messages", "Conversations plus claires", "Séparateurs par jour, repère « Nouveaux messages », coche « distribué » avant la photo « vu »."),
+      n("messages", "Mentions et réponses", "Écrivez @Prénom dans un groupe : la personne reçoit « X vous a mentionné ». Quand on répond à votre message, vous êtes prévenu même si les notifications de messages sont coupées."),
+      n("messages", "Bloquer et signaler", "Dans Infos d'une conversation privée : bloquer (plus de messages, d'appels ni de notifications entre vous) ou signaler la personne aux responsables."),
       n("messages", "Ma position", "Bouton + : envoyez votre position actuelle (avec votre accord)."),
     ],
   },

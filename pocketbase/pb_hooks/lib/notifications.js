@@ -200,9 +200,31 @@ function messagePush(messageRecord) {
   let openSkipped = 0;
   const pushTargets = [];
 
+  // 1.4.22 (lot 5) : « X a répondu à votre message », « X vous a mentionné dans … » ; personne qui a bloqué
+  // l'expéditeur : ni push ni e-mail.
+  const sec = require(`${__hooks}/lib/messagerieSecurite.js`);
+  let auteurRepondu = '';
+  let mentions = [];
+  let nomGroupe = '';
+  try {
+    if (m.reply_to_id) { const rep = fn.findById('Message', m.reply_to_id); auteurRepondu = rep ? rep.getString('sender_id') : ''; }
+    if (m.text && String(m.text).indexOf('@') !== -1) {
+      const conv = fn.findById('Conversation', m.conversation_id);
+      if (conv && conv.getString('type') === 'group') {
+        nomGroupe = conv.getString('name');
+        const membres = targets.map((id) => { const u = fn.findById('users', id); return u ? { id, prenom: u.getString('first_name'), nom: u.getString('last_name') } : null; });
+        mentions = sec.mentionnes(m.text, membres, senderId);
+      }
+    }
+  } catch (_) { /* notification simple */ }
+  const titresSpeciaux = {};
+
   for (const uid of pending) {
     const recipient = fn.findById('users', uid);
     if (recipient && recipient.getBool('disabled')) continue;
+    if (recipient && sec.liste(sec.lireJson(recipient, 'bloques', [])).indexOf(senderId) !== -1) continue;
+    const genre = sec.typeNotification(uid, auteurRepondu, mentions);
+    if (genre !== 'message') titresSpeciaux[uid] = sec.titre(genre, senderName, nomGroupe);
     const prefs = settingsOf(recipient);
     const notificationsOn = prefs.notifications_enabled !== false && prefs.notif_messages !== false;
     const pushOn = notificationsOn && prefs.notif_push !== false;
@@ -215,7 +237,9 @@ function messagePush(messageRecord) {
     if (prof && isOnline && prof.getString('active_conversation_id') === m.conversation_id) { openSkipped++; continue; }
 
     // Message privé : AUCUNE notification de cloche (UserNotification) ; seul le push reste (et l'e-mail).
-    if (pushOn) pushTargets.push(uid);
+    // Réponse ou mention : notifiée même si les notifications de messages sont coupées (pas si tout est coupé).
+    const pushSpecial = titresSpeciaux[uid] && prefs.notifications_enabled !== false && prefs.notif_push !== false;
+    if (pushOn || pushSpecial) pushTargets.push(uid);
 
     const email = recipient ? recipient.email() : '';
     if (emailOn && email) {
@@ -255,10 +279,25 @@ Pas encore l'application ? ${APK_URL}`)) {
   let pushMode = 'on';
   let pushInvalid = 0;
   let pushQueued = 0;
-  if (pushTargets.length) {
+  // Réponses et mentions : envoyées à part, avec leur propre titre.
+  const speciaux = pushTargets.filter((uid) => titresSpeciaux[uid]);
+  if (speciaux.length) {
+    const senderProfileS = fn.findOne($app, 'MemberProfile', 'created_by_id = {:u}', '-base44_created_date,-created', { u: senderId });
+    for (const uid of speciaux) {
+      try {
+        const rs = push.sendToUsers([uid], {
+          title: titresSpeciaux[uid], body: preview || notifBody, target_type: 'message', target_id: m.conversation_id,
+          style: 'conversation', expediteur: senderName, avatar: senderProfileS ? senderProfileS.getString('avatar_url') : '',
+        }, 'sendMessagePush');
+        pushSent += (rs.sent || 0) + ((rs.webPush && rs.webPush.sent) || 0);
+      } catch (_) { /* compté comme non envoyé */ }
+    }
+  }
+  const normaux = pushTargets.filter((uid) => !titresSpeciaux[uid]);
+  if (normaux.length) {
     // Style conversation (bulles Android 11+, sinon notification de conversation) : nom et photo de l'expéditeur.
     const senderProfile = fn.findOne($app, 'MemberProfile', 'created_by_id = {:u}', '-base44_created_date,-created', { u: senderId });
-    const r = push.sendToUsers(pushTargets, {
+    const r = push.sendToUsers(normaux, {
       title, body: preview || notifBody, target_type: 'message', target_id: m.conversation_id,
       style: 'conversation', expediteur: senderName, avatar: senderProfile ? senderProfile.getString('avatar_url') : '',
     }, 'sendMessagePush');
@@ -269,7 +308,7 @@ Pas encore l'application ? ${APK_URL}`)) {
     fcmError = r.fcmError;
     android = { attempted: r.tokensFound, succeeded: r.sent, failed: r.failed };
     web = { attempted: r.webPush.subscriptions, succeeded: r.webPush.sent, failed: r.webPush.failed };
-    pushSent = r.sent + r.webPush.sent;
+    pushSent += r.sent + r.webPush.sent;
     pushFailed = r.failed + r.webPush.failed;
     // Échecs dus au destinataire (jeton / abonnement périmé, nettoyé par push.js) et envois remis en file :
     // jamais une erreur pour l'expéditeur (lib/bilan-push.js).

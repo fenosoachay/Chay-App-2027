@@ -6,6 +6,7 @@
 //   Message.transfere   message transféré depuis une autre conversation (lot 4)
 //   Conversation.masques   { uid: date } : « supprimer pour moi » (lot 3)
 //   Conversation.supprime  { par, at } : groupe supprimé pour tous (lot 3)
+//   users.bloques       (caché) personnes bloquées dans la messagerie (lot 5)
 // Usage (tunnel SSH ouvert, SUPERUSER, MFA désactivée le temps de la migration) :
 //   node pocketbase/scripts/migrer-1-4-22.mjs              -> simulation
 //   node pocketbase/scripts/migrer-1-4-22.mjs --appliquer  -> applique
@@ -18,6 +19,7 @@ export const AJOUTS = {
   Appel: [json('invites'), json('masque_pour')],
   Message: [json('evenement'), { name: 'transfere', type: 'bool', required: false, hidden: false, system: false }],
   Conversation: [json('masques'), json('supprime')],
+  users: [{ name: 'bloques', type: 'json', required: false, hidden: true, system: false, maxSize: 0 }],
 };
 
 /** Champs complétés, ou null si rien ne manque. */

@@ -40,7 +40,7 @@ onRecordCreateRequest((e) => {
       let c = null;
       try { c = $app.findRecordById('Conversation', cid); } catch (_) { c = null; }
       let supprime = null;
-      try { supprime = c ? JSON.parse(JSON.stringify(c.get('supprime'))) : null; } catch (_) { supprime = null; }
+      supprime = c ? require(`${__hooks}/lib/messagerieSecurite.js`).lireJson(c, 'supprime', null) : null;
       if (supprime) throw new BadRequestError('Ce groupe a été supprimé : on ne peut plus y écrire.');
     }
   }
@@ -51,7 +51,7 @@ onRecordUpdateRequest((e) => {
   const superuser = (() => { try { return e.hasSuperuserAuth(); } catch (_) { return false; } })();
   if (!superuser) {
     let ev = null;
-    try { ev = JSON.parse(JSON.stringify(e.record.original().get('evenement'))); } catch (_) { ev = null; }
+    ev = require(`${__hooks}/lib/messagerieSecurite.js`).lireJson(e.record.original(), 'evenement', null);
     if (ev) throw new ForbiddenError('Les événements du groupe ne peuvent pas être modifiés.');
   }
   e.next();
@@ -61,7 +61,7 @@ onRecordDeleteRequest((e) => {
   const superuser = (() => { try { return e.hasSuperuserAuth(); } catch (_) { return false; } })();
   if (!superuser) {
     let ev = null;
-    try { ev = JSON.parse(JSON.stringify(e.record.get('evenement'))); } catch (_) { ev = null; }
+    ev = require(`${__hooks}/lib/messagerieSecurite.js`).lireJson(e.record, 'evenement', null);
     if (ev) throw new ForbiddenError('Les événements du groupe ne peuvent pas être supprimés.');
   }
   e.next();

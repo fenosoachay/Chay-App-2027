@@ -25,6 +25,15 @@ routerAdd('POST', '/api/fn/appelDemarrer', (e) => {
     if (ids.length < 2) throw new fn.HttpError(400, 'Pas d\'appel avec soi-même');
     const systeme = require(`${__hooks}/lib/signalements.js`).idsSysteme($app);
     if (ids.some((id) => systeme.indexOf(id) !== -1)) throw new fn.HttpError(403, 'On ne peut pas appeler Chay.');
+    // 1.4.22 (lot 3 et 5) : pas d'appel dans un groupe supprimé ni avec une personne bloquée.
+    if (c.supprime) throw new fn.HttpError(403, 'Ce groupe a été supprimé.');
+    if (c.type !== 'group' && ids.length === 2) {
+      const sec = require(`${__hooks}/lib/messagerieSecurite.js`);
+      const autreId = ids.find((id) => id !== caller.id);
+      const autre = autreId ? fn.findById('users', autreId) : null;
+      const raison = autre ? sec.raisonBlocage(sec.lireJson(caller, 'bloques', []), sec.lireJson(autre, 'bloques', []), caller.id, autreId) : '';
+      if (raison) throw new fn.HttpError(403, raison);
+    }
 
     const actifs = () => $app.findRecordsByFilter('Appel', "conversation_id = {:c} && (statut = 'sonne' || statut = 'en_cours')", 'created', 5, 0, { c: convId });
     const rejoindre = (a) => {

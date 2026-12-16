@@ -1,6 +1,6 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ChevronLeft, ExternalLink, Image as ImageIcon, Link2, LogOut, Search, Trash2, UserRound, Users, X } from "lucide-react";
+import { Ban, ChevronLeft, ExternalLink, Flag, Image as ImageIcon, Link2, LogOut, Search, Trash2, UserRound, Users, X } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import GroupeMembres, { EnteteGroupe } from "@/components/messages/GroupeMembres";
 import { useBackHandler } from "@/hooks/useBackHandler";
@@ -22,7 +22,81 @@ const dateCourte = (d) => {
  * 1.4.22 (lot 3) : quitter le groupe / supprimer pour moi / supprimer pour tous (admin), chacun confirmé.
  * Les actions passent par le serveur (groupes.pb.js), qui note l'événement dans la conversation.
  */
-function ActionsConversation({ actions, groupe, onFermer }) {
+/**
+ * 1.4.22 (lot 5) : conversation directe — bloquer / débloquer et signaler la personne (blocages.pb.js).
+ * Bloquée : plus de message, d'appel ni de notification entre vous (vérifié par le serveur).
+ */
+function BlocageSignalement({ autreId }) {
+  const [bloque, setBloque] = useState(null);
+  const [signaler, setSignaler] = useState(false);
+  const [motif, setMotif] = useState("");
+  const [info, setInfo] = useState("");
+  const [erreur, setErreur] = useState("");
+  const [enCours, setEnCours] = useState(false);
+  useEffect(() => {
+    let actif = true;
+    base44.functions.invoke("mesBlocages", {})
+      .then((r) => { if (actif) setBloque((r?.data?.ids || r?.ids || []).includes(autreId)); })
+      .catch(() => { if (actif) setBloque(false); });
+    return () => { actif = false; };
+  }, [autreId]);
+  const basculer = async () => {
+    const oui = !bloque;
+    const ok = await confirmFr(oui
+      ? "Bloquer cette personne ? Vous ne pourrez plus vous écrire ni vous appeler, et vous ne recevrez plus ses notifications. Elle n'est pas prévenue."
+      : "Débloquer cette personne ? Vous pourrez de nouveau vous écrire et vous appeler.");
+    if (!ok) return;
+    setEnCours(true); setErreur(""); setInfo("");
+    try {
+      await base44.functions.invoke("bloquerMembre", { user_id: autreId, bloquer: oui });
+      setBloque(oui);
+      setInfo(oui ? "Personne bloquée." : "Personne débloquée.");
+    } catch (e) {
+      setErreur(e?.message || "Action impossible. Réessayez.");
+    } finally {
+      setEnCours(false);
+    }
+  };
+  const envoyer = async () => {
+    if (!motif.trim()) { setErreur("Expliquez en quelques mots ce qui ne va pas."); return; }
+    setEnCours(true); setErreur(""); setInfo("");
+    try {
+      await base44.functions.invoke("signalerMembre", { user_id: autreId, motif: motif.trim() });
+      setSignaler(false); setMotif("");
+      setInfo("Signalement envoyé aux responsables. Merci.");
+    } catch (e) {
+      setErreur(e?.message || "Signalement non envoyé. Réessayez.");
+    } finally {
+      setEnCours(false);
+    }
+  };
+  if (!autreId) return null;
+  const bouton = "flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left text-sm font-bold hover:bg-muted disabled:opacity-50";
+  return (
+    <>
+      <button type="button" disabled={enCours || bloque === null} className={`${bouton} text-red-600`} onClick={basculer}>
+        <Ban className="h-5 w-5" /> {bloque ? "Débloquer" : "Bloquer"}
+      </button>
+      <button type="button" disabled={enCours} className={`${bouton} text-red-600`} onClick={() => { setSignaler((v) => !v); setErreur(""); }}>
+        <Flag className="h-5 w-5" /> Signaler
+      </button>
+      {signaler && (
+        <div className="px-3 pb-2">
+          <textarea value={motif} onChange={(e) => setMotif(e.target.value)} maxLength={1000} rows={3}
+            placeholder="Que s'est-il passé ? (message déplacé, harcèlement…)"
+            className="w-full rounded-xl border border-border bg-background p-2 text-sm" />
+          <button type="button" disabled={enCours} onClick={envoyer} className="mt-2 rounded-full bg-red-600 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">
+            Envoyer le signalement
+          </button>
+        </div>
+      )}
+      {info && <p role="status" className="px-3 pt-1 text-sm text-emerald-700">{info}</p>}
+      {erreur && <p role="alert" className="px-3 pt-1 text-sm text-red-600">{erreur}</p>}
+    </>
+  );
+}
+
+function ActionsConversation({ actions, groupe, autreId, onFermer }) {
   const [erreur, setErreur] = useState("");
   const [enCours, setEnCours] = useState(false);
   if (!actions) return null;
@@ -59,6 +133,7 @@ function ActionsConversation({ actions, groupe, onFermer }) {
           <Trash2 className="h-5 w-5" /> Supprimer le groupe pour tous
         </button>
       )}
+      {!groupe && <BlocageSignalement autreId={autreId} />}
       {erreur && <p role="alert" className="px-3 pt-1 text-sm text-red-600">{erreur}</p>}
     </div>
   );
@@ -223,7 +298,7 @@ export default function InfosConversation({ titre, avatar, autreId, messages, no
             )}
           </div>
         )}
-        <ActionsConversation actions={actions} groupe={groupe} onFermer={onFermer} />
+        <ActionsConversation actions={actions} groupe={groupe} autreId={autreId} onFermer={onFermer} />
       </div>
     </div>
   );
