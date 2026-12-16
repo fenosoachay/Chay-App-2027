@@ -47,7 +47,8 @@ export function installerAntiGel({ signaler, surGel } = {}) {
   let minuteur = 0;
   const plusTard = () => { clearTimeout(minuteur); minuteur = setTimeout(verifier, 600); };
   try {
-    new MutationObserver(plusTard).observe(document.body, { attributes: true, attributeFilter: ["style", "data-scroll-locked"], childList: true });
+    const Observateur = globalThis.MutationObserver;
+    if (Observateur) new Observateur(plusTard).observe(document.body, { attributes: true, attributeFilter: ["style", "data-scroll-locked"], childList: true });
   } catch { /* très vieux navigateur : seulement les vérifications ci-dessous */ }
   window.addEventListener("popstate", plusTard);
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") plusTard(); });
