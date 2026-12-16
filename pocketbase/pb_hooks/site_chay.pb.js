@@ -42,6 +42,21 @@ routerAdd('POST', '/api/chay/site/contact', (e) => {
     } catch (_) {
       $app.logger().warn('[siteContact] message non copié dans la messagerie');
     }
+    // Et dans les boîtes e-mail : envoyé à chay@chay.fr (Zimbra le transfère à Fenosoa et Meva), « Répondre » =
+    // l'adresse du visiteur. Venant de no-reply@chay.fr, le service courriel ne le range pas une 2e fois.
+    try {
+      const mail = require(`${__hooks}/lib/courriel.js`);
+      const v = d.valeurs;
+      const boite = String($os.getenv('COURRIEL_BOITE') || 'chay@chay.fr');
+      const html = mail.shell(`Message du site : ${v.sujet}`,
+        mail.paragraph(`<strong>${mail.escapeHtml(v.nom)}</strong> &lt;${mail.escapeHtml(v.email)}&gt;<br>Sujet : ${mail.escapeHtml(v.sujet)}`)
+        + mail.paragraph(mail.escapeHtml(v.message).replace(/\n/g, '<br>'))
+        + mail.paragraph('Répondez à cet e-mail : la réponse part directement chez cette personne. Le message est aussi dans l’app (Messages).', 'color:#6b6b6b;font-size:13px'));
+      const texte = `Message du formulaire du site chay.fr\n\nDe : ${v.nom} <${v.email}>\nSujet : ${v.sujet}\n\n${v.message}`;
+      mail.trySend('siteContact', boite, `[Site chay.fr] ${v.sujet} — ${v.nom}`, html, texte, { 'Reply-To': v.email });
+    } catch (_) {
+      $app.logger().warn('[siteContact] copie e-mail impossible');
+    }
 
     // Prévenir les admins. Un échec n'annule pas le message.
     try {

@@ -52,7 +52,7 @@ function shell(title, bodyHtml) {
  * Envoie un e-mail : true si envoyé, false si bloqué par NOTIFICATIONS_MODE (rien ne sort) ;
  * lève une erreur si l'envoi échoue.
  */
-function send(to, subject, html, text) {
+function send(to, subject, html, text, entetes) {
   if (!sortie().emailAllowed(to)) {
     sortie().blocked('email', 1);
     return false;
@@ -64,16 +64,17 @@ function send(to, subject, html, text) {
     subject: cleanSubject(subject),
     html,
     text: text || '',
+    headers: entetes || {},
   });
   $app.newMailClient().send(message);
   return true;
 }
 
 /** Envoi « au mieux » : renvoie true / false, journalise sans adresse ni contenu. */
-function trySend(context, to, subject, html, text) {
+function trySend(context, to, subject, html, text, entetes) {
   if (!to) return false;
   try {
-    return send(to, subject, html, text);
+    return send(to, subject, html, text, entetes);
   } catch (_) {
     $app.logger().warn('[courriel] envoi impossible', 'contexte', context);
     return false;
