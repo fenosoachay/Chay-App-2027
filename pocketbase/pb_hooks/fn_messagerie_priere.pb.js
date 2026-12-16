@@ -105,6 +105,70 @@ routerAdd('POST', '/api/fn/createMessage', (e) => {
   });
 });
 
+// ── transfererMessages (1.4.22, lot 4) ───────────────────────────────────────
+// Transférer jusqu'à 10 messages vers 5 conversations au plus. L'appelant doit être participant de la conversation
+// d'origine ET de chaque destination ; texte, photo et pièce jointe sont recopiés depuis le message d'origine
+// (jamais depuis le client). Marqué « transféré ». Pas vers un groupe supprimé ni vers les messages automatiques.
+routerAdd('POST', '/api/fn/transfererMessages', (e) => {
+  const fn = require(`${__hooks}/lib/fn.js`);
+  return fn.run(e, 'transfererMessages', 'Erreur interne', () => {
+    const caller = fn.requireUser(e, 'Unauthorized');
+    const body = fn.readBody(e);
+    const ok = (x) => typeof x === 'string' && x.length > 0 && x.length <= 64;
+    const sources = (Array.isArray(body.message_ids) ? body.message_ids : []).filter(ok).slice(0, 10);
+    const cibles = Array.from(new Set((Array.isArray(body.conversation_ids) ? body.conversation_ids : []).filter(ok))).slice(0, 5);
+    if (!sources.length || !cibles.length) throw new fn.HttpError(400, 'message_ids et conversation_ids requis');
+    const systeme = require(`${__hooks}/lib/signalements.js`).idsSysteme($app);
+    const membres = (c) => { const l = fn.plain(c).participant_ids; return Array.isArray(l) ? l : []; };
+
+    const originaux = [];
+    for (const id of sources) {
+      const m = fn.findById('Message', id);
+      if (!m) continue;
+      const p = fn.plain(m);
+      if (p.evenement || p.deleted) continue;
+      const c = fn.findById('Conversation', p.conversation_id);
+      if (!c || membres(c).indexOf(caller.id) === -1) throw new fn.HttpError(403, 'Forbidden');
+      if (!p.text && !p.image_url && !p.piece_jointe) continue;
+      originaux.push(p);
+    }
+    if (!originaux.length) throw new fn.HttpError(400, 'Rien à transférer');
+    originaux.sort((a, b) => String(a.created).localeCompare(String(b.created)));
+
+    const myName = [caller.getString('first_name'), caller.getString('last_name')].filter(Boolean).join(' ') || caller.getString('name') || 'Membre';
+    let n = 0;
+    for (const cid of cibles) {
+      const c = fn.findById('Conversation', cid);
+      if (!c) continue;
+      const pc = fn.plain(c);
+      const liste = membres(c);
+      if (liste.indexOf(caller.id) === -1 || pc.supprime) continue;
+      if (systeme.indexOf(caller.id) === -1 && liste.some((id) => systeme.indexOf(id) !== -1)) continue;
+      let dernier = null;
+      for (const p of originaux) {
+        const msg = fn.newRecord($app, 'Message', {
+          conversation_id: cid, participant_ids: liste, sender_id: caller.id, sender_name: myName,
+          text: String(p.text || ''), image_url: String(p.image_url || ''), piece_jointe: p.piece_jointe || null,
+          reply_to_id: '', read_by: [caller.id], created_by_id: caller.id, transfere: true,
+        });
+        $app.save(msg);
+        dernier = msg;
+        n += 1;
+      }
+      if (dernier) {
+        try {
+          const d = fn.plain(dernier);
+          c.set('last_message_text', d.text ? String(d.text).slice(0, 200) : d.image_url ? '📷 Photo' : '📎 Pièce jointe');
+          c.set('last_message_at', new Date().toISOString());
+          $app.save(c);
+        } catch (_) { /* champs absents */ }
+        try { require(`${__hooks}/lib/notifications.js`).messagePush(dernier); } catch (_) { /* notification facultative */ }
+      }
+    }
+    return { ok: true, transferes: n };
+  });
+});
+
 // ── reactMessage (1.3.36) ─────────────────────────────────────────────────────
 // Réaction à un message (❤️ 😆 😮 😢 😠 👍), comme Messenger. L'appelant doit être participant ; il ne
 // change que SA réaction. L'auteur du message est prévenu (push), au plus une fois par message et par personne

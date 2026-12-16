@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from "react";
-import { Reply, Copy, Trash2, Pencil } from "lucide-react";
+import { Reply, Copy, Trash2, Pencil, Forward, CheckSquare } from "lucide-react";
 import { motion } from "framer-motion";
 import { useBackHandler } from "@/hooks/useBackHandler";
 import { NOMS_REACTIONS, REACTIONS } from "@/lib/reactionsMessages";
@@ -12,6 +12,8 @@ export default function MessageActionMenu({
   onEdit,
   onCopy,
   onDelete,
+  onForward,
+  onSelect,
   onClose,
   onReact,
   maReaction,
@@ -113,6 +115,31 @@ export default function MessageActionMenu({
         >
           <Copy className="h-4 w-4" /> Copier
         </button>
+        {/* 1.4.22 (lot 4) : transférer, sélectionner plusieurs messages */}
+        {onForward && (
+          <button
+            onClick={() => {
+              onForward();
+              onClose();
+            }}
+            className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-semibold hover:bg-muted text-left"
+            role="menuitem"
+          >
+            <Forward className="h-4 w-4" /> Transférer
+          </button>
+        )}
+        {onSelect && (
+          <button
+            onClick={() => {
+              onSelect();
+              onClose();
+            }}
+            className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-semibold hover:bg-muted text-left"
+            role="menuitem"
+          >
+            <CheckSquare className="h-4 w-4" /> Sélectionner
+          </button>
+        )}
         {canEdit && (
           <button
             onClick={() => {
@@ -145,4 +172,4 @@ export default function MessageActionMenu({
       </div>
     </div>
   );
-}
+}

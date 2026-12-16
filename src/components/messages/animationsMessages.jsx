@@ -85,10 +85,10 @@ export function StatutEnTete({ ecrit, statut }) {
  * Lecteurs sous un message : leur photo glisse d'un message à l'autre (layoutId), comme sur Messenger.
  * `envoye` : mon dernier message, que personne n'a encore lu (petite coche).
  */
-export function VuPar({ lecteurs = [], envoye = false, groupe = false }) {
+export function VuPar({ lecteurs = [], envoye = false, groupe = false, distribue = false }) {
   if (!lecteurs.length && !envoye) return null;
   return (
-    <div className="mt-0.5 flex min-h-[16px] items-center justify-end gap-0.5 pr-0.5" aria-label={lecteurs.length ? `Vu par ${lecteurs.map((p) => p.display_name || "Membre").join(", ")}` : "Envoyé"}>
+    <div className="mt-0.5 flex min-h-[16px] items-center justify-end gap-0.5 pr-0.5" aria-label={lecteurs.length ? `Vu par ${lecteurs.map((p) => p.display_name || "Membre").join(", ")}` : distribue ? "Distribué" : "Envoyé"}>
       {lecteurs.slice(0, groupe ? 6 : 1).map((p) => (
         <motion.span
           key={p.created_by_id}
@@ -103,7 +103,8 @@ export function VuPar({ lecteurs = [], envoye = false, groupe = false }) {
       ))}
       {groupe && lecteurs.length > 6 && <span className="text-[0.75rem] text-foreground/45">+{lecteurs.length - 6}</span>}
       {!lecteurs.length && envoye && (
-        <motion.span initial={{ opacity: 0, scale: 0.4 }} animate={{ opacity: 1, scale: 1 }} transition={{ type: "spring", stiffness: 500, damping: 26 }} className="grid h-[14px] w-[14px] place-items-center rounded-full border border-foreground/30 text-foreground/45">
+        // 1.4.22 (lot 4) : envoyé = cercle vide + ✓ ; distribué = cercle plein + ✓ (puis la photo quand c'est vu).
+        <motion.span key={distribue ? "d" : "e"} initial={{ opacity: 0, scale: 0.4 }} animate={{ opacity: 1, scale: 1 }} transition={{ type: "spring", stiffness: 500, damping: 26 }} className={`grid h-[14px] w-[14px] place-items-center rounded-full ${distribue ? "bg-foreground/45 text-background" : "border border-foreground/30 text-foreground/45"}`} title={distribue ? "Distribué" : "Envoyé"}>
           <Check className="h-2.5 w-2.5" strokeWidth={3} />
         </motion.span>
       )}

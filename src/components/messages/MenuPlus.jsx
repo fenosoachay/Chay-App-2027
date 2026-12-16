@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { FileText, Images, Music, Paperclip } from "lucide-react";
+import { FileText, Images, MapPin, Music, Paperclip } from "lucide-react";
 
 // Bouton « + » de la barre d'envoi (1.3.35) : photos et vidéos, documents (PDF, Word, Excel…), audio,
 // n'importe quel fichier (500 Mo au plus). Les options apparaissent en éventail, l'une après l'autre.
@@ -13,7 +13,7 @@ export const OPTIONS_PLUS = [
   { id: "fichiers", label: "Tous les fichiers", sousTitre: "jusqu'à 500 Mo", icone: Paperclip, accept: "", teinte: "from-emerald-500 to-teal-600" },
 ];
 
-export default function MenuPlus({ ouvert, onFermer, onFichiers }) {
+export default function MenuPlus({ ouvert, onFermer, onFichiers, onPosition }) {
   const entrees = useRef({});
   const boite = useRef(null);
   useEffect(() => {
@@ -79,6 +79,26 @@ export default function MenuPlus({ ouvert, onFermer, onFichiers }) {
                 </motion.button>
               );
             })}
+            {/* 1.4.22 (lot 4) : partager sa position (seulement si l'utilisateur l'autorise) */}
+            {onPosition && (
+              <motion.button
+                type="button"
+                role="menuitem"
+                onClick={() => { onFermer(); onPosition(); }}
+                className="flex w-full items-center gap-3 rounded-2xl px-2.5 py-2 text-left hover:bg-muted"
+                initial={{ opacity: 0, x: -14 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: 0.03 + OPTIONS_PLUS.length * 0.045, type: "spring", stiffness: 500, damping: 32 }}
+              >
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-rose-500 to-pink-600 text-white shadow-md">
+                  <MapPin className="h-5 w-5" />
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-sm font-semibold">Ma position</span>
+                  <span className="block text-xs text-foreground/50">Envoyer où je suis maintenant</span>
+                </span>
+              </motion.button>
+            )}
           </motion.div>
         )}
       </AnimatePresence>

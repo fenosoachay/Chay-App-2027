@@ -32,6 +32,9 @@ export const NOUVEAUTES = [
       n("messages", "Ajouter à un appel de groupe", "Pendant un appel de groupe, invitez les membres absents : leur téléphone sonne."),
       n("messages", "Journal des groupes", "Les groupes affichent qui a créé le groupe, ajouté ou retiré un membre, changé le nom ou la photo, et qui l'a quitté."),
       n("messages", "Quitter ou supprimer", "Dans Infos : quitter le groupe, supprimer pour moi, ou (administrateur) supprimer le groupe pour tous."),
+      n("messages", "Transférer et sélectionner", "Appui long sur un message : Transférer vers d'autres conversations, ou Sélectionner plusieurs messages (copier, transférer, supprimer)."),
+      n("messages", "Conversations plus claires", "Séparateurs par jour, repère « Nouveaux messages », coche « distribué » avant la photo « vu »."),
+      n("messages", "Ma position", "Bouton + : envoyez votre position actuelle (avec votre accord)."),
     ],
   },
   {

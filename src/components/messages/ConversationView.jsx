@@ -28,6 +28,8 @@ import {
   Video,
 } from "lucide-react";
 import { lancerAppel } from "@/lib/appels";
+import TransfertSheet from "@/components/messages/TransfertSheet";
+import { estDistribue, libelleJour, memeJour } from "@/lib/joursMessages";
 import { appelDuMessage } from "@/lib/cartesAppel";
 import CarteAppel from "@/components/messages/CarteAppel";
 import BandeauAppelEnCours from "@/components/messages/BandeauAppelEnCours";
@@ -81,6 +83,10 @@ export default function ConversationView({
   const [infosOuvertes, setInfosOuvertes] = useState(false);
   const [surligne, setSurligne] = useState(null); // message trouvé par la recherche (mis en évidence)
   const [menu, setMenu] = useState(null);
+  // 1.4.22 (lot 4) : sélection de plusieurs messages, transfert, repère « Nouveaux messages ».
+  const [selection, setSelection] = useState(null); // null (désactivée) ou liste d'ids
+  const [transfert, setTransfert] = useState(null); // ids à transférer
+  const nonLu = useRef({ conv: null, id: null });
   const [viewer, setViewer] = useState(null);
   // 1.3.36 : réactions (❤️ 😆 😮 😢 😠 👍) : affichées tout de suite, avant la réponse du serveur (8 s).
   const [reactionsLocales, setReactionsLocales] = useState({});
@@ -304,6 +310,24 @@ export default function ConversationView({
     setSending(false);
   };
 
+  // 1.4.22 (lot 4) : position actuelle, envoyée comme lien de carte (aperçu du lien), après accord du téléphone.
+  const envoyerPosition = () => {
+    if (!navigator.geolocation) { toast({ title: "Position indisponible sur cet appareil" }); return; }
+    navigator.geolocation.getCurrentPosition(
+      (p) => {
+        const lat = p.coords.latitude.toFixed(5);
+        const lng = p.coords.longitude.toFixed(5);
+        send(`📍 Ma position : https://www.google.com/maps?q=${lat},${lng}`);
+      },
+      (err) => toast({
+        title: "Position non partagée",
+        description: err?.code === 1 ? "Autorisez la localisation pour Chay dans les réglages du téléphone." : "Position introuvable. Réessayez dehors ou avec le GPS activé.",
+        variant: "destructive",
+      }),
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 },
+    );
+  };
+
   const sendImage = async (photo) => {
     if (!photo || !conversation) return;
     // Photo modifiée (Blob) : redevient un fichier nommé pour l'envoi.
@@ -497,6 +521,26 @@ image_url: uploadedUrl,
   const masqueLe = conversation.masques && conversation.masques[user.id] ? new Date(conversation.masques[user.id]).getTime() : 0;
   const groupeSupprime = Boolean(conversation.supprime);
   const visibles = messages.filter(isRenderableMessage).filter((m) => !masqueLe || new Date(m.created_date).getTime() > masqueLe);
+  // Premier message non lu à l'ouverture (avant qu'il soit marqué lu) : repère « Nouveaux messages ».
+  if (nonLu.current.conv !== conversation.id && visibles.length) {
+    const premier = visibles.find((m) => m.sender_id !== user.id && !m.evenement && !(m.read_by || []).includes(user.id));
+    nonLu.current = { conv: conversation.id, id: premier ? premier.id : null };
+  }
+  const basculerSelection = (m) => setSelection((l) => (l ? (l.includes(m.id) ? l.filter((x) => x !== m.id) : [...l, m.id]) : [m.id]));
+  const messagesChoisis = (selection || []).map((id) => visibles.find((m) => m.id === id)).filter(Boolean);
+  const copierSelection = () => {
+    const t = messagesChoisis.filter((m) => m.text).map((m) => m.text).join("\n");
+    if (t) navigator.clipboard?.writeText(t).catch(() => {});
+    toast({ title: t ? "Copié" : "Rien à copier" });
+    setSelection(null);
+  };
+  const supprimerSelection = async () => {
+    const miens = messagesChoisis.filter((m) => m.sender_id === user.id);
+    if (!miens.length) { toast({ title: "Vous ne pouvez supprimer que vos messages" }); return; }
+    for (const m of miens) await deleteMessage(m);
+    toast({ title: `${miens.length} message${miens.length > 1 ? "s" : ""} supprimé${miens.length > 1 ? "s" : ""}` });
+    setSelection(null);
+  };
   const vus = positionsVu(visibles, otherParticipants);
   const profilDe = (uid) => profiles.find((p) => p.created_by_id === uid) || { created_by_id: uid, display_name: nameOf(uid) };
   const dernier = visibles[visibles.length - 1];
@@ -563,6 +607,16 @@ image_url: uploadedUrl,
 
       {/* 1.4.18 : groupe : appel en cours sans moi -> « Rejoindre » (comme Messenger). */}
       {isGroup && <BandeauAppelEnCours conversationId={conversation.id} userId={user.id} />}
+      {/* 1.4.22 (lot 4) : barre de sélection */}
+      {selection && (
+        <div className="relative z-[3] flex items-center gap-2 border-b border-border bg-card/95 px-3 py-2 backdrop-blur">
+          <button type="button" onClick={() => setSelection(null)} aria-label="Annuler la sélection" className="grid h-9 w-9 place-items-center rounded-full hover:bg-muted"><X className="h-5 w-5" /></button>
+          <span className="flex-1 text-sm font-bold">{selection.length} sélectionné{selection.length > 1 ? "s" : ""}</span>
+          <button type="button" disabled={!selection.length} onClick={copierSelection} className="rounded-full px-3 py-1.5 text-xs font-bold hover:bg-muted disabled:opacity-40">Copier</button>
+          <button type="button" disabled={!selection.length || groupeSupprime} onClick={() => setTransfert(selection)} className="rounded-full px-3 py-1.5 text-xs font-bold text-primary hover:bg-muted disabled:opacity-40">Transférer</button>
+          <button type="button" disabled={!selection.length} onClick={supprimerSelection} className="rounded-full px-3 py-1.5 text-xs font-bold text-red-600 hover:bg-red-500/10 disabled:opacity-40">Supprimer</button>
+        </div>
+      )}
       {/* Messages */}
       <div
         ref={scrollRef}
@@ -572,7 +626,24 @@ image_url: uploadedUrl,
           <div className="py-16 text-center text-foreground/40 text-sm">
             Aucun message pour le moment. Écrivez le premier !
           </div>
-        ) : visibles.map((m, i, visibleMessages) => {
+        ) : visibles.map((m, i, visibleMessages) => (
+          <React.Fragment key={`f-${m.id}`}>
+          {/* 1.4.22 (lot 4) : séparateur par jour et repère « Nouveaux messages » */}
+          {!memeJour(m.created_date, visibleMessages[i - 1]?.created_date) && (
+            <div className="my-3 flex items-center gap-3 px-2 text-[0.75rem] font-semibold text-foreground/45" role="separator">
+              <span className="h-px flex-1 bg-border" />
+              <span className="first-letter:uppercase">{libelleJour(m.created_date)}</span>
+              <span className="h-px flex-1 bg-border" />
+            </div>
+          )}
+          {nonLu.current.id === m.id && (
+            <div className="my-2 flex items-center gap-3 px-2 text-[0.75rem] font-bold text-primary" role="separator">
+              <span className="h-px flex-1 bg-primary/40" />
+              Nouveaux messages
+              <span className="h-px flex-1 bg-primary/40" />
+            </div>
+          )}
+          {(() => {
           // 1.4.22 (lot 3) : événement du groupe (ajouté, retiré, renommé…) : centré, sans bulle ni menu.
           if (m.evenement) {
             return (
@@ -669,18 +740,20 @@ image_url: uploadedUrl,
                   </div>
                 )}
                 <div
-                  onPointerDown={(e) => onPointerDownMenu(e, m)}
+                  onPointerDown={(e) => { if (!selection) onPointerDownMenu(e, m); }}
                   onPointerUp={cancelPress}
                   onPointerMove={onPointerMoveMenu}
                   onPointerLeave={cancelPress}
                   onPointerCancel={cancelPress}
-                  onContextMenu={(e) => onContextMenuMenu(e, m)}
-                  className={`w-fit max-w-full rounded-[12px] cursor-pointer select-none transition active:scale-[0.99] ${editing?.id === m.id ? "hidden" : ""} ${
+                  onContextMenu={(e) => { if (selection) { e.preventDefault(); return; } onContextMenuMenu(e, m); }}
+                  onClickCapture={selection ? (e) => { e.preventDefault(); e.stopPropagation(); basculerSelection(m); } : undefined}
+                  className={`w-fit max-w-full rounded-[12px] cursor-pointer select-none transition active:scale-[0.99] ${selection?.includes(m.id) ? "ring-2 ring-primary ring-offset-2 ring-offset-background" : ""} ${editing?.id === m.id ? "hidden" : ""} ${
                     imageOnly || like || infoAppel
                       ? "p-0 bg-transparent border-0 shadow-none"
                       : `px-3.5 py-2 ${mine ? "brand-gradient text-white rounded-br-[4px]" : "bg-card border border-border rounded-bl-[4px]"}`
                   }`}
                 >
+                  {m.transfere && <div className={`mb-0.5 text-[0.7rem] italic ${mine ? "text-white/75" : "text-foreground/50"}`}>↪ Transféré</div>}
                   {isGroup && !mine && !grouped && (
                     <div className="text-[0.75rem] font-semibold leading-tight text-primary mb-0.5">
                       {/* 1.3.35 : en groupe, le prénom seul, en plus petit */}
@@ -751,12 +824,15 @@ image_url: uploadedUrl,
                 <VuPar
                   lecteurs={(vus[m.id] || []).map(profilDe)}
                   envoye={mine && m === dernier && !(vus[m.id] || []).length}
+                  distribue={mine && m === dernier && estDistribue(m, otherParticipants.map(profilDe))}
                   groupe={isGroup}
                 />
               </div>
             </div>
           );
-        })}
+          })()}
+          </React.Fragment>
+        ))}
         {/* 1.3.35 : envois en cours (barre de progression dans la bulle) */}
         <AnimatePresence initial={false}>
           {envois.map((x) => (
@@ -857,7 +933,7 @@ image_url: uploadedUrl,
             </motion.div>
           )}
         </AnimatePresence>
-        <MenuPlus ouvert={menuPlus} onFermer={() => setMenuPlus(false)} onFichiers={surFichiers} />
+        <MenuPlus ouvert={menuPlus} onFermer={() => setMenuPlus(false)} onFichiers={surFichiers} onPosition={envoyerPosition} />
 
         {/* 1.3.35 : + (fichiers) · appareil photo · galerie · micro (vocal) | champ | emoji · 👍 / Envoyer.
             Dès qu'on écrit, l'appareil photo, la galerie et le micro se replient pour laisser la place au texte. */}
@@ -1005,12 +1081,23 @@ image_url: uploadedUrl,
                 .catch(() => {});
           }}
           onDelete={() => deleteMessage(menu.msg)}
+          onForward={groupeSupprime ? undefined : () => setTransfert([menu.msg.id])}
+          onSelect={() => setSelection([menu.msg.id])}
           onReact={(emoji) => reagir(menu.msg, emoji)}
           maReaction={reactionsDe(menu.msg)[user.id]}
           onClose={() => setMenu(null)}
         />
       )}
 
+
+      {transfert && (
+        <TransfertSheet
+          messageIds={transfert}
+          user={user}
+          onClose={() => setTransfert(null)}
+          onDone={(n, nb) => { setSelection(null); toast({ title: "Transféré", description: `${n} message${n > 1 ? "s" : ""} vers ${nb} conversation${nb > 1 ? "s" : ""}.` }); }}
+        />
+      )}
 
       {viewer && (
         <PhotoViewer

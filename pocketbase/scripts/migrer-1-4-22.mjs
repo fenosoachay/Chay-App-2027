@@ -3,6 +3,7 @@
 //   Appel.invites       [{ id, par, at }] : membres invités pendant un appel de groupe (lot 2)
 //   Appel.masque_pour   [ids] : « supprimer de mon historique » des appels (lot 2)
 //   Message.evenement   journal des groupes (créé, ajouté, retiré, quitté, renommé…), écrit par le serveur (lot 3)
+//   Message.transfere   message transféré depuis une autre conversation (lot 4)
 //   Conversation.masques   { uid: date } : « supprimer pour moi » (lot 3)
 //   Conversation.supprime  { par, at } : groupe supprimé pour tous (lot 3)
 // Usage (tunnel SSH ouvert, SUPERUSER, MFA désactivée le temps de la migration) :
@@ -15,7 +16,7 @@ const json = (name) => ({ name, type: 'json', required: false, hidden: false, sy
 /** Champs à ajouter par collection (les collections et champs existants ne sont jamais modifiés). */
 export const AJOUTS = {
   Appel: [json('invites'), json('masque_pour')],
-  Message: [json('evenement')],
+  Message: [json('evenement'), { name: 'transfere', type: 'bool', required: false, hidden: false, system: false }],
   Conversation: [json('masques'), json('supprime')],
 };
 
