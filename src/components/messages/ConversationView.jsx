@@ -150,15 +150,44 @@ export default function ConversationView({
 
   // Messenger : à l'ouverture, tout apparaît d'un seul coup — nom en haut,
   // derniers messages et barre d'envoi en bas (saut instantané, sans smooth).
-  const anchoredConv = useRef(null);
+  // 1.4.28 : l'ancrage en bas dure le temps du chargement (4 s après l'arrivée des messages) : messages arrivés après
+  // l'ouverture, photos et vidéos qui agrandissent la page en se chargeant. Avant : un seul saut, parfois avant les
+  // messages -> sur certains téléphones, la conversation s'ouvrait sur les anciens messages. Arrêté dès que la
+  // personne touche ou fait défiler la conversation.
+  const ancrage = useRef({ conv: null, jusqua: 0 });
+  const recoller = () => {
+    const el = scrollRef.current;
+    if (el && Date.now() < ancrage.current.jusqua) el.scrollTop = el.scrollHeight;
+  };
   useEffect(() => {
     const el = scrollRef.current;
-    if (!el || !conversation?.id) return;
-    if (anchoredConv.current !== conversation.id) {
-      anchoredConv.current = conversation.id;
-      el.scrollTop = el.scrollHeight;
+    if (!el || !conversation?.id) return undefined;
+    if (ancrage.current.conv !== conversation.id && messages.length > 0) {
+      ancrage.current = { conv: conversation.id, jusqua: Date.now() + 4000 };
     }
+    if (ancrage.current.conv !== conversation.id) return undefined;
+    recoller();
+    const t = [100, 400, 1200, 2500].map((ms) => setTimeout(recoller, ms));
+    return () => t.forEach(clearTimeout);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- recoller lit des refs
   }, [conversation?.id, messages.length]);
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return undefined;
+    const charge = () => recoller(); // photo, vidéo ou aperçu de lien chargé : la page a grandi
+    const stop = () => { ancrage.current.jusqua = 0; };
+    el.addEventListener("load", charge, true);
+    el.addEventListener("loadedmetadata", charge, true);
+    el.addEventListener("touchstart", stop, { passive: true });
+    el.addEventListener("wheel", stop, { passive: true });
+    return () => {
+      el.removeEventListener("load", charge, true);
+      el.removeEventListener("loadedmetadata", charge, true);
+      el.removeEventListener("touchstart", stop);
+      el.removeEventListener("wheel", stop);
+    };
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- recoller lit des refs
+  }, [conversation?.id]);
 
   // Nouveaux messages : on redescend seulement si on était déjà en bas ou si
   // le message vient de nous — sinon l'utilisateur relit l'historique (au

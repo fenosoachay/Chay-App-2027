@@ -20,7 +20,10 @@ export function formatDuree(secondes) {
   const s = Number(secondes);
   if (!Number.isFinite(s) || s <= 0) return "";
   if (s < 60) return `${Math.round(s)}s`;
-  return `${Math.round(s / 60)}m`;
+  // 1.4.28 : au-delà d'une heure, comme les films (1h35 ; avant : 95m).
+  const minutes = Math.round(s / 60);
+  if (minutes < 60) return `${minutes}m`;
+  return `${Math.floor(minutes / 60)}h${String(minutes % 60).padStart(2, "0")}`;
 }
 
 function charger() {

@@ -101,19 +101,56 @@ function MiniatureMoi({ children, onToucher, label = "Ma caméra (déplaçable)"
   );
 }
 
-// Voix d'une personne : toujours jouée, que sa vignette (vidéo) soit affichée ou non.
-function Voix({ p }) {
-  const ref = useRef(null);
-  const mic = p.getTrackPublication(Track.Source.Microphone);
-  const piste = mic ? mic.track : null;
+// 1.4.28 : voix des autres dans des lecteurs PERMANENTS, hors de l'affichage, pour toute la durée de l'appel.
+// Avant : un lecteur dans chaque affichage (plein écran, appel réduit, miniature système) : à chaque changement il
+// était détruit puis recréé, et Android pouvait refuser de le relancer sans toucher (erreur ignorée) -> plus de son.
+// Un lecteur en pause est relancé (toutes les 3 s, et au retour dans l'app) ; si Android refuse, « Activer le son ».
+function useVoixDistantes(room, surBlocage) {
+  const elements = useRef(new Map()); // sid de la piste -> <audio>
+  const alerter = useRef(surBlocage);
+  alerter.current = surBlocage;
   useEffect(() => {
-    const el = ref.current;
-    if (!piste || !el) return undefined;
-    piste.attach(el);
-    el.play?.().catch(() => {});
-    return () => { piste.detach(el); };
-  }, [piste]);
-  return <audio ref={ref} autoPlay />;
+    const boite = document.createElement("div");
+    boite.style.display = "none";
+    boite.setAttribute("data-chay-voix", "");
+    document.body.appendChild(boite);
+    const els = elements.current;
+    const jouer = (el) => el.play?.()?.catch?.(() => alerter.current?.());
+    const brancher = (track) => {
+      if (!track || track.kind !== Track.Kind.Audio || els.has(track.sid)) return;
+      const el = track.attach();
+      el.autoplay = true;
+      el.setAttribute("playsinline", "");
+      boite.appendChild(el);
+      els.set(track.sid, el);
+      jouer(el);
+    };
+    const debrancher = (track) => {
+      const el = track && els.get(track.sid);
+      if (!el) return;
+      try { track.detach(el); } catch { /* déjà détachée */ }
+      el.remove();
+      els.delete(track.sid);
+    };
+    room.remoteParticipants.forEach((p) => p.trackPublications.forEach((pub) => brancher(pub.track)));
+    room.on(RoomEvent.TrackSubscribed, brancher);
+    room.on(RoomEvent.TrackUnsubscribed, debrancher);
+    const relancer = () => els.forEach((el) => { if (el.paused) jouer(el); });
+    const garde = setInterval(relancer, 3000);
+    const auRetour = () => { if (document.visibilityState === "visible") relancer(); };
+    document.addEventListener("visibilitychange", auRetour);
+    return () => {
+      clearInterval(garde);
+      document.removeEventListener("visibilitychange", auRetour);
+      room.off(RoomEvent.TrackSubscribed, brancher);
+      room.off(RoomEvent.TrackUnsubscribed, debrancher);
+      els.forEach((el) => { el.pause?.(); el.srcObject = null; el.remove(); });
+      els.clear();
+      boite.remove();
+    };
+  }, [room]);
+  // Après un toucher (« Activer le son ») : relance de tous les lecteurs.
+  return () => elements.current.forEach((el) => el.play?.()?.catch?.(() => {}));
 }
 
 function Ondes({ actives, children, taille = 120 }) {
@@ -150,6 +187,7 @@ export default function AppelEcran({ session, user, attente, onRepondreAttente, 
   const minuteurRetour = useRef(0);
   const minuteurSonnerie = useRef(0);
   const [sonBloque, setSonBloque] = useState(false);
+  const rejouerVoix = useVoixDistantes(room, () => setSonBloque(true));
   const [reduit, setReduit] = useState(false);
   const [fin, setFin] = useState(null); // null | "termine" | "manque" | "refuse" | "occupe"
   const [bloque, setBloque] = useState(null); // autorisations refusées : { micro, camera }
@@ -386,7 +424,11 @@ export default function AppelEcran({ session, user, attente, onRepondreAttente, 
   }, []);
 
   // Tout toucher débloque le son si le téléphone l'avait bloqué (lecture automatique refusée).
-  const debloquer = () => { if (!room.canPlaybackAudio) room.startAudio().then(() => setSonBloque(!room.canPlaybackAudio)).catch(() => {}); };
+  const debloquer = () => {
+    rejouerVoix();
+    if (!room.canPlaybackAudio) room.startAudio().then(() => setSonBloque(!room.canPlaybackAudio)).catch(() => {});
+    else setSonBloque(false);
+  };
 
   const basculerMicro = async () => { const v = !micro; try { await room.localParticipant.setMicrophoneEnabled(v); setMicro(v); } catch { /* refusé */ } };
   const basculerCamera = async () => {
@@ -414,12 +456,15 @@ export default function AppelEcran({ session, user, attente, onRepondreAttente, 
   useEffect(() => { pipAppel(enVideo && !fin); }, [enVideo, fin]);
 
   // ── Fenêtre « image dans l'image » (Android, appel vidéo, app quittée) : seulement la vidéo ──
+  // 1.4.28 : miniature système (app quittée pendant l'appel) : les deux personnes, comme la miniature dans l'app :
+  // l'autre en grand (vidéo, sinon sa photo), moi en petit dans le coin (caméra, sinon ma photo).
   if (pip && !fin) {
-    const principal = videoAutre || (camera ? moi : null);
     return createPortal(
-      <div className="fixed inset-0 z-[120] bg-black text-white">
-        {principal ? <Tuile p={principal} grand local={principal === moi} miroir={principal === moi && face === "user"} nom={principal === moi ? "Moi" : nomDe(principal)} /> : <div className="grid h-full place-items-center"><Avatar name={nomAutre} src={photoAutre} size={64} /></div>}
-        {autres.map((p) => <Voix key={`voix-${p.identity}`} p={p} />)}
+      <div className="fixed inset-0 z-[120] overflow-hidden bg-black text-white">
+        {videoAutre ? <Tuile p={videoAutre} grand nom={nomDe(videoAutre)} /> : <PhotoPleine src={photoAutre} nom={nomAutre} />}
+        <div className="absolute right-[4%] top-[4%] h-[34%] w-[26%] overflow-hidden rounded-[8px] bg-neutral-800 shadow-lg ring-1 ring-white/70">
+          {camera ? <Tuile p={moi} local remplir miroir={face === "user"} nom="Moi" /> : <PhotoPleine src={avatarOf(user.id)} nom={nameOf(user.id)} />}
+        </div>
       </div>,
       document.body,
     );
@@ -478,7 +523,6 @@ export default function AppelEcran({ session, user, attente, onRepondreAttente, 
         moi={camera ? <Tuile p={moi} local remplir miroir={face === "user"} nom="Moi" /> : <PhotoPleine src={avatarOf(user.id)} nom={nameOf(user.id)} />}
       >
         {videoAutre ? <Tuile p={videoAutre} grand nom={nomDe(videoAutre)} /> : <PhotoPleine src={photoAutre} nom={nomAutre} />}
-        {autres.map((p) => <Voix key={`voix-${p.identity}`} p={p} />)}
       </BulleAppel>
     );
   }
@@ -660,7 +704,6 @@ export default function AppelEcran({ session, user, attente, onRepondreAttente, 
           </div>
         );
       })()}
-      {autres.map((p) => <Voix key={`voix-${p.identity}`} p={p} />)}
     </div>,
     document.body,
   );

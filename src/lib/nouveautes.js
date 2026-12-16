@@ -23,6 +23,17 @@ const nAdmin = (cat, titre, texte = "") => ({ cat, titre, texte, admin: true });
 /** Historique, la version la plus récente en premier. */
 export const NOUVEAUTES = [
   {
+    version: "1.4.28",
+    date: "déc. 2026",
+    items: [
+      n("messages", "Son des appels", "Le son ne se coupe plus quand on réduit l'appel ou qu'on quitte l'application ; un appel peut durer jusqu'à 10 heures et plus."),
+      n("messages", "Miniature d'appel hors de l'application", "Les deux personnes apparaissent, comme dans l'application."),
+      n("messages", "Conversations", "Elles s'ouvrent toujours sur les derniers messages ; le bouton retour ramène à la liste des messages."),
+      n("multimedia", "Durées en heures", "Les audios et vidéos de plus d'une heure affichent la durée en heures (1:35:12, 1h35)."),
+      n("multimedia", "Galerie en plein écran", "Tournez le téléphone : la photo s'affiche seule, en grand. Un toucher montre ou cache les boutons."),
+    ],
+  },
+  {
     version: "1.4.27",
     date: "déc. 2026",
     items: [

@@ -1,10 +1,13 @@
 import React, { useCallback, useRef } from "react";
 
+// 1.4.28 : au-delà d'une heure, en heures comme au cinéma (1:35:12 ; avant : 95:12).
 export function formatTime(t) {
   if (!t || !isFinite(t)) return "0:00";
-  const m = Math.floor(t / 60);
-  const s = Math.round(t % 60);
-  return `${m}:${s.toString().padStart(2, "0")}`;
+  const total = Math.max(0, Math.round(t));
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = String(total % 60).padStart(2, "0");
+  return h ? `${h}:${String(m).padStart(2, "0")}:${s}` : `${m}:${s}`;
 }
 
 export default function SeekBar({ currentTime, duration, onSeek, bufferedRatio = 0 }) {

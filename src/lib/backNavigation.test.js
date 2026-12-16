@@ -38,3 +38,12 @@ test("only pops a nested view when it was opened from its parent view", () => {
     false
   );
 });
+
+test("1.4.28 : une conversation ouverte hors de la liste revient à la liste des messages", async () => {
+  const { retourConversation } = await import("./backNavigation.js");
+  assert.equal(retourConversation("/messages", "?c=abc", { usr: {} }), "/messages");
+  assert.equal(retourConversation("/messages", "?c=abc", null), "/messages");
+  assert.equal(retourConversation("/messages", "?c=abc", { usr: { chayConversation: true } }), null);
+  assert.equal(retourConversation("/messages", "", null), null);
+  assert.equal(retourConversation("/bible", "?c=abc", null), null);
+});

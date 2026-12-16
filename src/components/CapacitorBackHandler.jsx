@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { App } from '@capacitor/app';
-import { getBackAction, getBackFallback, hasInAppHistory } from '@/lib/backNavigation';
+import { getBackAction, getBackFallback, hasInAppHistory, retourConversation } from '@/lib/backNavigation';
 import { hasOpenOverlay } from '@/hooks/useBackHandler';
 import { subscribeMediaControl } from '@/lib/mediaControl';
 
@@ -40,6 +40,12 @@ export function CapacitorBackHandler() {
 
       if (action === 'close-overlay') {
         window.history.back();
+        return;
+      }
+      // 1.4.28 : conversation ouverte depuis une notification ou une autre page -> liste des messages.
+      const versListe = retourConversation(loc.pathname, loc.search, window.history.state);
+      if (versListe) {
+        nav(versListe, { replace: true });
         return;
       }
       if (action === 'navigate-back') {

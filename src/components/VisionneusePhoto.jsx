@@ -32,7 +32,9 @@ export function estPhotoProfil(img) {
  * 1.3.34 : exportée pour zoomer directement dans les visionneuses (Galerie, Fonds d'écran), sans toucher la photo
  * d'abord. `onZoom(true|false)` : prévient quand la photo est zoomée (le glissement change alors de rôle).
  */
-export function ZoomImage({ src, classeImage = "max-h-full max-w-full", onZoom }) {
+// 1.4.28 : onToucherSimple = un simple toucher sur la photo (sans glisser, sans double-toucher) ; la galerie s'en
+// sert pour afficher ou cacher ses boutons (plein écran).
+export function ZoomImage({ src, classeImage = "max-h-full max-w-full", onZoom, onToucherSimple }) {
   const cadre = useRef(null);
   const img = useRef(null);
   const [etat, setEtat] = useState({ s: 1, x: 0, y: 0 });
@@ -40,6 +42,10 @@ export function ZoomImage({ src, classeImage = "max-h-full max-w-full", onZoom }
   const doigts = useRef(new Map()); // pointerId -> { x, y }
   const pincement = useRef(null); // { dist, etat, centre }
   const dernierToucher = useRef({ t: 0, x: 0, y: 0 });
+  const departs = useRef(new Map()); // pointerId -> { x, y, t } au moment où le doigt se pose
+  const aPince = useRef(false);
+  const toucherSimple = useRef(0);
+  useEffect(() => () => clearTimeout(toucherSimple.current), []);
   const [anime, setAnime] = useState(false);
   const dernierBasculement = useRef(0);
 
@@ -73,7 +79,10 @@ export function ZoomImage({ src, classeImage = "max-h-full max-w-full", onZoom }
     surPhoto.current = ev.target === img.current;
     cadre.current?.setPointerCapture?.(ev.pointerId);
     doigts.current.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+    departs.current.set(ev.pointerId, { x: ev.clientX, y: ev.clientY, t: Date.now() });
+    if (doigts.current.size === 1) aPince.current = false;
     if (doigts.current.size === 2) {
+      aPince.current = true;
       const [a, b] = [...doigts.current.values()];
       pincement.current = {
         dist: Math.hypot(a.x - b.x, a.y - b.y) || 1,
@@ -104,13 +113,20 @@ export function ZoomImage({ src, classeImage = "max-h-full max-w-full", onZoom }
 
   const haut = (ev) => {
     const debut = doigts.current.get(ev.pointerId);
+    const depart = departs.current.get(ev.pointerId);
     doigts.current.delete(ev.pointerId);
+    departs.current.delete(ev.pointerId);
     if (doigts.current.size < 2) pincement.current = null;
+    // Simple toucher (doigt ou souris) : immobile, bref, sans pincement ; confirmé après 300 ms sans second toucher.
+    const immobile = depart && !aPince.current && Date.now() - depart.t < 350 && Math.hypot(ev.clientX - depart.x, ev.clientY - depart.y) < 12;
+    clearTimeout(toucherSimple.current);
+    if (immobile && onToucherSimple && ev.type === "pointerup") toucherSimple.current = setTimeout(() => onToucherSimple(), 300);
     if (!debut || ev.pointerType === "mouse") return;
     // Double-toucher : deux touchers rapprochés au même endroit.
     const maintenant = Date.now();
     const d = dernierToucher.current;
     if (maintenant - d.t < 300 && Math.hypot(ev.clientX - d.x, ev.clientY - d.y) < 40) {
+      clearTimeout(toucherSimple.current); // double-toucher : zoom, pas d'affichage des boutons
       dernierToucher.current = { t: 0, x: 0, y: 0 };
       basculer(ev.clientX, ev.clientY);
     } else {
@@ -140,7 +156,7 @@ export function ZoomImage({ src, classeImage = "max-h-full max-w-full", onZoom }
       onPointerMove={bouge}
       onPointerUp={haut}
       onPointerCancel={haut}
-      onDoubleClick={(ev) => basculer(ev.clientX, ev.clientY)}
+      onDoubleClick={(ev) => { clearTimeout(toucherSimple.current); basculer(ev.clientX, ev.clientY); }}
       // Toucher la photo ne ferme pas la visionneuse qui la contient ; toucher à côté, si.
       onClick={(ev) => { if (surPhoto.current || ev.target === img.current) ev.stopPropagation(); }}
       style={{ cursor: etat.s > 1 ? "grab" : "zoom-in" }}

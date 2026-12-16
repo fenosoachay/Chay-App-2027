@@ -7,8 +7,10 @@ const TYPES = ['audio', 'video'];
 const ACTIFS = ['sonne', 'en_cours'];
 const STATUTS = ['sonne', 'en_cours', 'termine', 'manque', 'annule', 'refuse', 'occupe'];
 const SONNERIE_MS = 50 * 1000; // sans réponse au bout de 50 s : appel manqué
-const DUREE_MAX_MS = 4 * 3600 * 1000; // garde-fou : un appel oublié est clos après 4 h
-const JETON_S = 6 * 3600; // durée de validité du jeton LiveKit (entrée dans la salle)
+// 1.4.28 : appels de 10 h possibles. Le garde-fou passe de 4 h à 12 h (les appels abandonnés sont clos par le
+// webhook LiveKit depuis la 1.4.25) ; le jeton de la salle vaut 12 h, pour pouvoir se reconnecter après une coupure.
+const DUREE_MAX_MS = 12 * 3600 * 1000; // garde-fou : un appel oublié est clos après 12 h
+const JETON_S = 12 * 3600; // durée de validité du jeton LiveKit (entrée et reconnexion dans la salle)
 
 /** « 4 min », « 35 s », « 1 h 05 ». */
 function duree(sec) {

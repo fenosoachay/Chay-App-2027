@@ -10,7 +10,7 @@ test("format de la vidéo : 9:16 portrait, 16:9 paysage", () => {
 });
 
 test("durée sous l'affiche", () => {
-  assert.equal(formatDuree(6480), "108m");
+  assert.equal(formatDuree(6480), "1h48"); // 1.4.28 : en heures au-delà d’une heure
   assert.equal(formatDuree(245), "4m");
   assert.equal(formatDuree(45.4), "45s");
   assert.equal(formatDuree(0), "");

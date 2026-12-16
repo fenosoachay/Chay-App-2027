@@ -53,6 +53,18 @@ export default function GalleryViewer({ items = [], index, onClose, onItemUpdate
     if (index !== null && index !== undefined) setI(index);
   }
   const [showComments, setShowComments] = useState(false);
+  // 1.4.28 : plein écran (rien que la photo). Automatique à l'horizontale ; un simple toucher l'active ou le retire.
+  const paysage = () => typeof window !== "undefined" && window.matchMedia?.("(orientation: landscape)").matches;
+  const [pleinEcran, setPleinEcran] = useState(() => Boolean(paysage()) && typeof window !== "undefined" && window.innerHeight < 600);
+  useEffect(() => {
+    const mq = typeof window !== "undefined" ? window.matchMedia?.("(orientation: landscape)") : null;
+    if (!mq) return undefined;
+    // Téléphone tourné : à l'horizontale, plein écran ; revenu à la verticale, boutons de nouveau visibles.
+    // (innerHeight < 600 : un ordinateur, toujours « horizontal », garde ses boutons.)
+    const changer = () => setPleinEcran(mq.matches && window.innerHeight < 600);
+    mq.addEventListener?.("change", changer);
+    return () => mq.removeEventListener?.("change", changer);
+  }, []);
   const [comments, setComments] = useState([]);
   const [loadingComments, setLoadingComments] = useState(false);
   const [draft, setDraft] = useState("");
@@ -344,7 +356,8 @@ export default function GalleryViewer({ items = [], index, onClose, onItemUpdate
           onTouchStart={onTouchStart}
           onTouchEnd={onTouchEnd}
         >
-          {/* Contrôles haut : commentaires + fermeture */}
+          {/* Contrôles haut : commentaires + fermeture (cachés en plein écran) */}
+          {!pleinEcran && (
           <div className="absolute top-[calc(var(--sa-top)+1rem)] right-4 z-20 flex items-center gap-2">
             {current && actionsHaut?.(current)}
             {canManageItem && (
@@ -374,16 +387,17 @@ export default function GalleryViewer({ items = [], index, onClose, onItemUpdate
               <X className="h-5 w-5" />
             </button>
           </div>
+          )}
 
           {/* 1.4.15 : description de la photo, en haut (modifiable par les admins : crayon). */}
-          {current?.description && !showComments && (
+          {current?.description && !showComments && !pleinEcran && (
             <div className="pointer-events-none absolute left-4 right-[9.5rem] top-[calc(var(--sa-top)+1rem)] z-20 max-h-[22vh] overflow-hidden rounded-2xl bg-black/55 px-3.5 py-2.5 text-sm leading-snug text-white backdrop-blur-sm">
               <p className="line-clamp-4 whitespace-pre-line">{current.description}</p>
             </div>
           )}
 
           {/* Flèches + compteur */}
-          {items.length > 1 && (
+          {items.length > 1 && !pleinEcran && (
             <>
               <button
                 onClick={prev}
@@ -408,7 +422,7 @@ export default function GalleryViewer({ items = [], index, onClose, onItemUpdate
           )}
 
           {/* Commentaires : bandeau sous la photo */}
-          {!showComments && !sansCommentaires && (
+          {!showComments && !sansCommentaires && !pleinEcran && (
             <button
               onClick={(e) => { e.stopPropagation(); setShowComments(true); }}
               className="absolute bottom-[calc(var(--sa-bottom)+1rem)] left-1/2 z-20 inline-flex -translate-x-1/2 items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm font-medium text-white hover:bg-white/20"
@@ -469,7 +483,8 @@ export default function GalleryViewer({ items = [], index, onClose, onItemUpdate
                 <ZoomImage
                   src={visibleSrc}
                   onZoom={setZoome}
-                  classeImage={`max-w-[92vw] select-none transition-[max-height] duration-200 ${showComments ? "max-h-[52vh]" : "max-h-[88vh]"}`}
+                  onToucherSimple={() => { if (!showComments) setPleinEcran((v) => !v); }}
+                  classeImage={`select-none transition-[max-height] duration-200 ${pleinEcran ? "max-h-[100dvh] max-w-[100vw]" : `max-w-[92vw] ${showComments ? "max-h-[52vh]" : "max-h-[88vh]"}`}`}
                 />
               </motion.div>
             )}
