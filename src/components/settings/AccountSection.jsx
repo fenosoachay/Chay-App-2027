@@ -8,7 +8,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Image } from "@/components/ui/image";
 import { useToast } from "@/components/ui/use-toast";
-import { Camera, Loader2, Save, BadgeCheck, Mail } from "lucide-react";
+import { Camera, Loader2, Save, BadgeCheck, Mail, Eye, ChevronRight } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import CroppableUploader from "@/components/media/CroppableUploader";
 import RognageCarre from "@/components/settings/RognageCarre";
 import {
@@ -21,6 +22,7 @@ import {
 
 export default function AccountSection() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const { toast } = useToast();
   const [form, setForm] = useState({});
   const [saving, setSaving] = useState(false);
@@ -222,6 +224,22 @@ export default function AccountSection() {
         </span>
       </div>
 
+      {/* 1.4.25 : voir son propre profil, tel que les autres membres le voient. */}
+      {user?.id && (
+        <button
+          type="button"
+          onClick={() => navigate(`/profile/${user.id}`)}
+          className="flex w-full items-center gap-3 rounded-xl border border-border bg-card p-3 text-left hover:bg-muted"
+        >
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primary/10 text-primary"><Eye className="h-4 w-4" /></span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-semibold">Voir mon profil</span>
+            <span className="block text-xs text-foreground/55">Tel que les autres membres le voient</span>
+          </span>
+          <ChevronRight className="h-4 w-4 shrink-0 text-foreground/40" />
+        </button>
+      )}
+
       <div className="grid grid-cols-2 gap-3">
         <div>
           <Label className="text-xs">Prénom</Label>
@@ -332,4 +350,4 @@ export default function AccountSection() {
       </Button>
     </div>
   );
-}
+}

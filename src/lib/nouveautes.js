@@ -23,6 +23,13 @@ const nAdmin = (cat, titre, texte = "") => ({ cat, titre, texte, admin: true });
 /** Historique, la version la plus récente en premier. */
 export const NOUVEAUTES = [
   {
+    version: "1.4.26",
+    date: "déc. 2026",
+    items: [
+      n("application", "Voir mon profil", "Réglages › Profil : bouton « Voir mon profil » pour voir votre profil tel que les autres membres le voient."),
+    ],
+  },
+  {
     version: "1.4.25",
     date: "déc. 2026",
     items: [
