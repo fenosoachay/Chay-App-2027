@@ -806,6 +806,7 @@ image_url: uploadedUrl,
           const mine = m.sender_id === user.id;
           const pj = aPieceJointe(m) ? m.piece_jointe : null;
           // Photo seule, vidéo ou photo jointe : sans bulle autour.
+          const aMedia = !!m.image_url || !!(pj && (pj.genre === "video" || pj.genre === "image"));
           const imageOnly = (!!m.image_url || (pj && (pj.genre === "video" || pj.genre === "image"))) && !m.text;
           const nouveau = new Date(m.created_date).getTime() > ouvertLe.current - 1500;
           // « Like » (1.3.27) : un message fait d'un seul pouce 👍 s'affiche en grand, sans bulle (comme Messenger).
@@ -996,7 +997,8 @@ image_url: uploadedUrl,
                   </div>
                 )}
                 </div>
-                {avecActions && !groupeSupprime && <BoutonTransfert onForward={() => setTransfert([m.id])} />}
+                {/* 1.4.31 : le rond « transférer » seulement sur les photos et vidéos (les textes : appui long > Transférer). */}
+                {avecActions && !groupeSupprime && aMedia && <BoutonTransfert onForward={() => setTransfert([m.id])} />}
                 </div>
                 {mine && m.courriel?.sens === "sortant" && (
                   <div className={`mt-0.5 text-right text-[0.7rem] ${m.courriel.statut === "envoye" ? "text-foreground/50" : "text-red-600"}`}>
