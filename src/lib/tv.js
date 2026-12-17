@@ -115,6 +115,19 @@ export async function envoyerSurTv(appareil, media) {
   demarrerSuivi();
 }
 
+// 1.4.28 : YouTube sur la TV — la TV ouvre sa propre application YouTube sur la vidéo (protocole DIAL).
+// Pas de télécommande dans Chay : la lecture se pilote avec la télécommande de la TV.
+export async function chercherTvYoutube() {
+  const r = await ChayTv.chercherYoutube();
+  return Array.isArray(r?.appareils) ? r.appareils : [];
+}
+
+/** idVideo : identifiant YouTube (11 caractères) ; position en secondes. Renvoie le nom de la TV. */
+export async function envoyerYoutubeSurTv(appareil, idVideo, position = 0) {
+  const r = await ChayTv.lancerYoutube({ id: appareil.id, video: String(idVideo || ""), position: Math.max(0, Math.floor(Number(position) || 0)) });
+  return r?.nom || appareil.nom;
+}
+
 export async function commandeTv(action, position) {
   await ChayTv.commande({ action, position: Number(position) || 0 });
   if (etat && (action === "pause" || action === "reprendre")) {

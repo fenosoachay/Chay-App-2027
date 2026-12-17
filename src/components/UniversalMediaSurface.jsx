@@ -1,8 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
-import { Film, Pause, Play, Radio, SkipBack, SkipForward, Square, X, Loader2, Maximize, Minimize, RotateCcw, RotateCw, Tv } from "lucide-react";
+import { Film, Pause, Play, Radio, SkipBack, SkipForward, Square, X, Loader2, Maximize, Minimize, RotateCcw, RotateCw } from "lucide-react";
 import BoutonTv from "@/components/tv/BoutonTv";
-import { tvDisponible } from "@/lib/tv";
 import { Image } from "@/components/ui/image";
 import { useBackHandler } from "@/hooks/useBackHandler";
 import { useKeepAwake } from "@/hooks/useKeepAwake";
@@ -13,6 +12,7 @@ import PlayerQueueList from "@/components/player/PlayerQueueList";
 import OfflinePlayerNotice from "@/components/player/OfflinePlayerNotice";
 import {
   DELAI_RELAIS_MS,
+  idYoutube,
   lecteurYoutube,
   messageErreurYoutube,
   YOUTUBE_ORIGIN,
@@ -658,21 +658,21 @@ const playVideo = (source) => {
                 }}
               />
             )}
-            {isYouTube && control.source && tvDisponible() && (
-              <button
-                type="button"
-                onClick={() => {
+            {/* 1.4.28 : YouTube directement sur la TV (la TV ouvre son app YouTube) ; secours : app YouTube du téléphone. */}
+            {isYouTube && control.source && idYoutube(control.source) && (
+              <BoutonTv
+                youtube={() => ({ id: idYoutube(control.source), position: control.currentTime })}
+                onOuvrirYoutube={() => {
                   if (control.isPlaying) control.toggle?.();
                   openExternal(youtubeWatchUrl(control.source)).catch((error) => {
                     console.error("[MediaPlayer] Impossible d'ouvrir la vidéo dans YouTube.", error);
                   });
                 }}
-                aria-label="Regarder sur la TV avec l'app YouTube"
-                title="Regarder sur la TV (app YouTube)"
-                className="inline-flex h-11 items-center gap-1.5 rounded-full px-3 text-xs font-bold hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
-              >
-                <Tv className="h-5 w-5" /> TV
-              </button>
+                onAvantEnvoi={() => {
+                  if (control.isPlaying) control.toggle?.();
+                  setExpanded(false);
+                }}
+              />
             )}
             <button
               type="button"

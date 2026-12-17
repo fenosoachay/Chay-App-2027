@@ -4,6 +4,7 @@
 // - Paramètres › À propos et Accès rapide › À propos › « Découvrez » : tout l'historique, la plus récente en haut.
 // À CHAQUE VERSION : ajouter son entrée EN TÊTE (même numéro que versionName d'android/app/build.gradle : vérifié
 // par nouveautes.test.js), avec items: [] si rien ne change côté membres.
+// Depuis la 1.4.28 (demande de l'équipe) : chaque nouvelle version = une seule ligne n("application", "Amélioration continue").
 
 /** Catégories : nom affiché et teinte (classes Tailwind, clair et sombre). */
 export const CATEGORIES = {
@@ -25,15 +26,9 @@ export const NOUVEAUTES = [
   {
     version: "1.4.28",
     date: "déc. 2026",
+    // À partir de la 1.4.28 : « Quoi de neuf » affiche seulement « Amélioration continue » (le détail reste dans git).
     items: [
-      n("messages", "Son des appels", "Le son ne se coupe plus quand on réduit l'appel ou qu'on quitte l'application ; un appel peut durer jusqu'à 10 heures et plus."),
-      n("messages", "Miniature d'appel hors de l'application", "Les deux personnes apparaissent, comme dans l'application."),
-      n("messages", "Conversations", "Elles s'ouvrent toujours sur les derniers messages ; le bouton retour ramène à la liste des messages."),
-      n("multimedia", "Durées en heures", "Les audios et vidéos de plus d'une heure affichent la durée en heures (1:35:12, 1h35)."),
-      n("multimedia", "Galerie en plein écran", "Tournez le téléphone : la photo s'affiche seule, en grand. Un toucher montre ou cache les boutons."),
-      n("multimedia", "Cœurs dans la galerie", "Mettez un cœur sur une photo ; « Commentaires » est juste à côté."),
-      n("multimedia", "Paroles des chants", "La fenêtre des paroles ne bouge plus ; boutons « Écouter » et « Notes » bien visibles, sous le titre."),
-      n("multimedia", "Vidéos verticales", "Réactions, vues et son dans des carrés arrondis, alignés à droite."),
+      n("application", "Amélioration continue"),
     ],
   },
   {

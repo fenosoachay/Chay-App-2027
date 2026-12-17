@@ -101,7 +101,7 @@ export default function ParolesCategoryView({ titre = "Paroles", onBack }) {
       <Banniere titre={titre} onBack={onBack} onRecherche={() => champRef.current?.focus()} />
 
       <p className="mb-3 text-foreground/70">
-        Vous trouverez ici les paroles de toutes les chansons chantées à l'Église. Bonne lecture !
+        Chantez ! Jouez votre propre piano, votre propre guitare ! Qui sait si vous ne ferez pas bientôt partie de la chorale de Chay ? Apprenez dès maintenant !
       </p>
 
       <label className="mb-1.5 flex items-center gap-2 rounded-full border border-border bg-card px-4 py-2.5">

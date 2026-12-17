@@ -31,6 +31,7 @@ import java.util.concurrent.TimeUnit;
  *  - commande({ action: pause | reprendre | aller | arreter, position })
  *  - volume({ delta })          -> { volume }
  *  - etat()                     -> { actif, etat, position, duree, nom, titre, direct }
+ *  - chercherYoutube() / lancerYoutube({ id, video, position }) : YouTube sur la TV (DialTv)
  * Événement « fin » : diffusion arrêtée depuis la notification.
  */
 @CapacitorPlugin(name = "ChayTv")
@@ -229,6 +230,61 @@ public class ChayTvPlugin extends Plugin {
                     ChayTvService.arreter(ctx);
                 }
                 call.reject(message(e, "La TV n'a pas pu lire ce média."));
+            }
+        });
+    }
+
+    // ── 1.4.28 : YouTube sur la TV (DIAL : la TV ouvre sa propre application YouTube) ─────────────────────────
+
+    private static final Map<String, DialTv.Appareil> tvYoutube = new ConcurrentHashMap<>();
+
+    /** chercherYoutube() -> { appareils: [{ id, nom, modele }] } : TV du Wi-Fi qui ont l'application YouTube. */
+    @PluginMethod
+    public void chercherYoutube(PluginCall call) {
+        final Context ctx = getContext();
+        recherche.execute(() -> {
+            try {
+                List<DialTv.Appareil> liste = DialTv.chercher(ctx, 3500);
+                JSArray tab = new JSArray();
+                for (DialTv.Appareil a : liste) {
+                    tvYoutube.put(a.id, a);
+                    JSObject o = new JSObject();
+                    o.put("id", a.id);
+                    o.put("nom", a.nom);
+                    o.put("modele", a.modele != null ? a.modele : "");
+                    tab.put(o);
+                }
+                JSObject r = new JSObject();
+                r.put("appareils", tab);
+                call.resolve(r);
+            } catch (Exception e) {
+                call.reject(message(e, "Recherche des TV impossible. Vérifiez le Wi-Fi."));
+            }
+        });
+    }
+
+    /** lancerYoutube({ id, video, position }) : video = identifiant YouTube (11 caractères). */
+    @PluginMethod
+    public void lancerYoutube(PluginCall call) {
+        final DialTv.Appareil a = tvYoutube.get(call.getString("id", ""));
+        final String video = call.getString("video", "");
+        final double position = call.getDouble("position", 0.0);
+        if (a == null) {
+            call.reject("TV introuvable : relancez la recherche.");
+            return;
+        }
+        if (!DialTv.idValide(video)) {
+            call.reject("Vidéo YouTube introuvable.");
+            return;
+        }
+        commandes.execute(() -> {
+            try {
+                DialTv.lancer(a, video, (long) Math.max(0, position));
+                JSObject r = new JSObject();
+                r.put("nom", a.nom);
+                call.resolve(r);
+            } catch (Exception e) {
+                call.reject(message(e, "YouTube n'a pas pu s'ouvrir sur la TV."));
             }
         });
     }

@@ -53,6 +53,7 @@ final class DlnaTv {
     static final class Reponse {
         int code;
         String corps;
+        Map<String, String> entetes; // en-têtes de la réponse (noms en minuscules) — 1.4.28 : DIAL (Application-URL)
     }
 
     // ── Recherche (SSDP) ─────────────────────────────────────────────────────────────────────────────────────
@@ -213,6 +214,7 @@ final class DlnaTv {
             Reponse r = new Reponse();
             r.code = parts.length > 1 ? Integer.parseInt(parts[1].trim()) : 0;
             Map<String, String> h = entetes(in);
+            r.entetes = h;
             ByteArrayOutputStream body = new ByteArrayOutputStream();
             String te = h.get("transfer-encoding");
             if (te != null && te.toLowerCase(Locale.ROOT).contains("chunked")) {

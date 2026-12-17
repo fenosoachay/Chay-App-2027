@@ -8,7 +8,7 @@ import {
 } from "@/components/ui/dialog";
 import { useLectureMinimale } from "@/hooks/useCompteurVues";
 import CompteurVues from "@/components/media/CompteurVues";
-import { ChevronRight, Music, Music2 } from "lucide-react";
+import { ChevronRight, Music } from "lucide-react";
 import AccordsParole from "./AccordsParole";
 
 // Bouton 🎵 (notes pour les musiciens) : 1.4.19 : chaque parole s'ouvre SANS les notes ; le bouton les montre
@@ -17,6 +17,17 @@ import TexteRiche from "./TexteRiche";
 import LecteurParole from "./LecteurParole";
 import BadgeNotification from "@/components/BadgeNotification";
 
+
+// 1.4.28 : icône des notes des musiciens (double croche, notes pleines) : grise = notes cachées, rond jaune = affichées.
+function IconeNotes() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true">
+      <path d="M9 18V5l12-2v13M9 9l12-2" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinejoin="round" />
+      <circle cx="6" cy="18" r="3.4" fill="currentColor" />
+      <circle cx="18" cy="16" r="3.4" fill="currentColor" />
+    </svg>
+  );
+}
 
 function Body({ body }) {
   if (!body) return null;
@@ -78,14 +89,14 @@ export default function ParolesCard({ texte, variante = "carte" }) {
         <DialogContent className={`max-w-2xl h-[88dvh] max-h-[88dvh] content-start overflow-y-auto sm:rounded-3xl ${depuisNotif ? "chay-brille" : ""}`}>
           <div>
             {depuisNotif && <BadgeNotification className="mb-3" />}
-            <DialogHeader className="space-y-0 pr-10">
-              <DialogTitle className="font-display text-2xl md:text-3xl font-extrabold leading-[1.15] tracking-normal text-foreground">
+            <DialogHeader className="space-y-0 px-10">
+              <DialogTitle className="text-center font-display text-2xl md:text-3xl font-extrabold leading-[1.15] tracking-normal text-foreground">
                 {texte.title}
               </DialogTitle>
             </DialogHeader>
             {(aNotes || texte.musique_id) && (
-              <div className="mt-4 flex flex-wrap items-center gap-2">
-                {texte.musique_id && <LecteurParole musiqueId={texte.musique_id} titreParole={texte.title} libelle />}
+              <div className="mt-4 flex items-center justify-center gap-3">
+                {texte.musique_id && <LecteurParole musiqueId={texte.musique_id} titreParole={texte.title} />}
                 {aNotes && (
                   <button
                     type="button"
@@ -93,9 +104,9 @@ export default function ParolesCard({ texte, variante = "carte" }) {
                     aria-pressed={voirNotes}
                     aria-label={voirNotes ? "Masquer les notes des musiciens" : "Afficher les notes des musiciens"}
                     title="Notes pour les musiciens"
-                    className={`inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-bold transition active:scale-95 ${voirNotes ? "bg-[#f5b93a] text-[#1a1206]" : "border border-border bg-muted text-foreground/70"}`}
+                    className={`grid h-10 w-10 shrink-0 place-items-center rounded-full transition active:scale-95 ${voirNotes ? "bg-[#f5b93a] text-[#1a1206] shadow-[0_4px_14px_rgba(245,180,40,0.35)]" : "bg-muted text-foreground/40"}`}
                   >
-                    <Music2 className="h-4 w-4" /> {voirNotes ? "Paroles seules" : "Notes"}
+                    <IconeNotes />
                   </button>
                 )}
               </div>

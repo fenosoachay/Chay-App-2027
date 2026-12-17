@@ -3,9 +3,9 @@ import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import useMemberDirectory from "@/hooks/useMemberDirectory";
-import { X, ChevronLeft, ChevronRight, Send, Loader2, Pencil, Trash2, Check, Heart, MessageCircle } from "lucide-react";
+import { X, ChevronLeft, ChevronRight, Send, Loader2, Pencil, Trash2, Check, MessageCircle } from "lucide-react";
 import { useJaimes } from "@/hooks/useJaimes";
-import { REACTION_PAR_DEFAUT } from "@/lib/reactions";
+import { REACTIONS } from "@/lib/reactions";
 import { useBackHandler } from "@/hooks/useBackHandler";
 import useKeyboardShortcuts from "@/hooks/useKeyboardShortcuts";
 import { parseWixMediaUrl, buildTransformUrl } from "@/components/ui/image-helpers";
@@ -55,7 +55,7 @@ export default function GalleryViewer({ items = [], index, onClose, onItemUpdate
     if (index !== null && index !== undefined) setI(index);
   }
   const [showComments, setShowComments] = useState(false);
-  // 1.4.28 (maquette B) : cœur sur la photo (même système de réactions que les vidéos verticales).
+  // 1.4.28 : réactions 👍 ❤️ 😂 sur la photo (même système que les vidéos verticales : une réaction par membre).
   const jaimes = useJaimes(items[i]?.id ? [items[i].id] : []);
   // 1.4.28 : plein écran (rien que la photo). Automatique à l'horizontale ; un simple toucher l'active ou le retire.
   const paysage = () => typeof window !== "undefined" && window.matchMedia?.("(orientation: landscape)").matches;
@@ -426,24 +426,33 @@ export default function GalleryViewer({ items = [], index, onClose, onItemUpdate
           )}
 
           {/* Commentaires : bandeau sous la photo */}
-          {/* 1.4.28 (maquette B) : cœur + « Commentaires » côte à côte, texte plus petit, sans crayon. */}
+          {/* 1.4.28 : J'aime 👍, Cœur ❤️, Haha 😂 et Commentaires, chacun dans un carré aux coins arrondis.
+              Toucher une réaction la choisit ; toucher de nouveau la même la retire ; une autre la remplace. */}
           {!showComments && !sansCommentaires && !pleinEcran && (
-            <div className="absolute bottom-[calc(var(--sa-bottom)+1rem)] left-1/2 z-20 flex -translate-x-1/2 items-center gap-1 rounded-full bg-black/45 p-1 text-xs font-semibold text-white">
-              {current?.id && (
-                <button
-                  onClick={(e) => { e.stopPropagation(); jaimes.reagir(current.id, REACTION_PAR_DEFAUT); }}
-                  aria-pressed={Boolean(jaimes.maReaction(current.id))}
-                  aria-label={jaimes.maReaction(current.id) ? "Retirer mon cœur" : "Mettre un cœur"}
-                  className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 hover:bg-white/15"
-                >
-                  <Heart className={`h-4 w-4 ${jaimes.maReaction(current.id) ? "fill-[#ff4d6d] text-[#ff4d6d]" : ""}`} />
-                  {jaimes.compte(current.id) || ""}
-                </button>
-              )}
+            <div className="absolute bottom-[calc(var(--sa-bottom)+1rem)] left-1/2 z-20 flex -translate-x-1/2 items-start gap-2 text-white">
+              {current?.id && REACTIONS.map((x) => {
+                const mienne = jaimes.maReaction(current.id) === x.value;
+                const n = jaimes.resume(current.id).find((r) => r.value === x.value)?.n || 0;
+                return (
+                  <button
+                    key={x.value}
+                    onClick={(e) => { e.stopPropagation(); jaimes.reagir(current.id, x.value); }}
+                    aria-pressed={mienne}
+                    aria-label={mienne ? `Retirer ma réaction ${x.label}` : `Réagir : ${x.label}`}
+                    title={x.label}
+                    className="flex w-12 flex-col items-center gap-1"
+                  >
+                    <span className={`grid h-11 w-11 place-items-center rounded-[13px] border text-[1.35rem] leading-none transition active:scale-90 ${mienne ? "border-white/70 bg-white/25" : "border-white/25 bg-white/10"}`}>
+                      <span aria-hidden="true">{x.emoji}</span>
+                    </span>
+                    <span className="h-4 text-[11px] font-bold leading-4 drop-shadow">{n || ""}</span>
+                  </button>
+                );
+              })}
               <button
                 onClick={(e) => { e.stopPropagation(); setShowComments(true); }}
-                className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 hover:bg-white/15"
                 aria-label="Voir les commentaires"
+                className="flex h-11 items-center gap-1.5 rounded-[13px] border border-white/25 bg-white/10 px-3 text-xs font-semibold text-white transition active:scale-95"
               >
                 <MessageCircle className="h-4 w-4" />
                 Commentaires{comments.length > 0 ? ` (${comments.length})` : ""}

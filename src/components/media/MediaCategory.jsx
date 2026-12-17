@@ -360,7 +360,7 @@ export default function MediaCategory({
           </button>
           <div className="min-w-0">
             <h2 className="truncate font-display text-2xl font-extrabold md:text-3xl">{libelles[cat] || TITLES[cat]}</h2>
-            {SOUS_TITRES[cat] && <p className="truncate text-sm text-white/80">{SOUS_TITRES[cat]}</p>}
+            {SOUS_TITRES[cat] && <p className="line-clamp-2 text-sm leading-snug text-white/80">{SOUS_TITRES[cat]}</p>}
           </div>
         </div>
       </div>

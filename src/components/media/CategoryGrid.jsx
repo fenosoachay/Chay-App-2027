@@ -12,7 +12,7 @@ import { enregistrerLibelle, useLibellesMedia } from "@/hooks/useLibellesMedia";
 export const SOUS_TITRES = {
   radio: "Radio Chay en direct", music: "Louange et chants", sermons: "Messages et enseignements", films: "Films chrétiens",
   youtube: "Cultes et vidéos", articles: "À lire", gallery: "Photos de l'église", paroles: "Paroles des chants",
-  verset: "Versets à écouter", playlist: "Vos favoris",
+  verset: "Références des versets de nos cultes dominicaux", playlist: "Vos favoris",
 };
 
 /** Sections du multimédia dans l'ordre et avec les noms choisis par l'admin (nouvelles sections à la fin). */
@@ -111,7 +111,7 @@ export default function CategoryGrid({ onOpen, radioPlaying, onToggleRadio: _onT
             </span>
             <span className="min-w-0">
               <span className="block break-words text-base font-extrabold leading-tight md:text-lg">{c.label}</span>
-              <span className="mt-0.5 line-clamp-2 text-[0.8125rem] leading-snug text-foreground/60 md:text-sm">
+              <span className="mt-0.5 line-clamp-3 text-[0.8125rem] leading-snug text-foreground/60 md:text-sm">
                 {isRadio && radioPlaying ? "En direct maintenant" : SOUS_TITRES[c.id] || ""}
               </span>
             </span>
