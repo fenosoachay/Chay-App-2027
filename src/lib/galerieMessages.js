@@ -6,9 +6,16 @@ import { estNatif } from "./chayConversation.js";
 
 const ChayGalerie = registerPlugin("ChayGalerie");
 
-/** L'app peut-elle tenter la grille native ? (Android seulement ; le plugin tranche ensuite selon la version.) */
+// 1.4.31 : la version Google Play n'a pas la permission photos (refusée par Google pour cet usage) : elle garde le
+// sélecteur du téléphone. L'APK des membres a la grille. On le demande une fois au plugin, au démarrage.
+let grilleNative = null;
+if (estNatif() && Capacitor.getPlatform?.() === "android") {
+  ChayGalerie.capacites().then((r) => { grilleNative = Boolean(r?.grille); }).catch(() => { grilleNative = false; });
+}
+
+/** L'app peut-elle ouvrir la grille native ? (APK Android 10+, pas la version Google Play) */
 export function galerieNativePossible() {
-  return estNatif() && Capacitor.getPlatform?.() === "android";
+  return estNatif() && Capacitor.getPlatform?.() === "android" && grilleNative === true;
 }
 
 /** { disponible, refuse, medias:[{ id, uri, type:"image"|"video", duree, apercu }] }. */

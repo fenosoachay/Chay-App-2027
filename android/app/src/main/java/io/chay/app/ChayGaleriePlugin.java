@@ -227,7 +227,7 @@ public class ChayGaleriePlugin extends Plugin {
     /** listerRecents({ limite?, decalage? }) -> { disponible, refuse?, medias:[{ id, uri, type, duree, apercu }] }. */
     @PluginMethod
     public void listerRecents(PluginCall call) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || BuildConfig.PLAY_STORE) {
             JSObject r = new JSObject();
             r.put("disponible", false);
             call.resolve(r);
@@ -238,6 +238,15 @@ public class ChayGaleriePlugin extends Plugin {
             return;
         }
         lister(call);
+    }
+
+    /** 1.4.31 : capacites() -> { grille } : grille intégrée possible (APK Android 10+ ; jamais la version Google
+     * Play, qui n'a pas la permission photos). */
+    @PluginMethod
+    public void capacites(PluginCall call) {
+        JSObject r = new JSObject();
+        r.put("grille", !BuildConfig.PLAY_STORE && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q);
+        call.resolve(r);
     }
 
     private static String aliasMedias() {
