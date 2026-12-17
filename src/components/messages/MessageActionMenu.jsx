@@ -55,7 +55,14 @@ export default function MessageActionMenu({
     const { width: w, height: h } = el.getBoundingClientRect();
     const vw = window.innerWidth;
     const vh = window.visualViewport?.height || window.innerHeight;
-    const bas = Math.max(8, parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--sa-bottom")) || 0) + 8;
+    // --sa-bottom vaut « max(env(…), var(…)) » : getPropertyValue rend ce texte, pas une hauteur (0 avant :
+    // le menu passait sous les boutons d'Android). On mesure donc vraiment la barre du bas.
+    const sonde = document.createElement("div");
+    sonde.style.cssText = "position:fixed;left:0;bottom:0;width:1px;height:var(--sa-bottom);visibility:hidden;pointer-events:none";
+    document.body.appendChild(sonde);
+    const barre = sonde.getBoundingClientRect().height || 0;
+    sonde.remove();
+    const bas = Math.max(barre, 16) + 8;
     const haut = 8;
     const left = Math.max(8, Math.min(position.x - 40, vw - w - 8));
     let top = Math.min(position.y - 64, vh - bas - h);

@@ -836,6 +836,7 @@ image_url: uploadedUrl,
           const avecActions = !selection && !automatique && !infoAppel && !m.sondage && editing?.id !== m.id;
           // 1.4.31 : seulement si le dernier message vient de l'AUTRE personne (si j'ai répondu en dernier : aucune).
           const avecReaction = avecActions && m === dernierMessage && !mine;
+          const rsMsg = resumeReactions(reactionsDe(m));
           return (
             <div
               key={m.id}
@@ -901,7 +902,7 @@ image_url: uploadedUrl,
                   </div>
                 )}
                 {/* 1.4.31 : façon Messenger — Réagir accroché sous le coin de la DERNIÈRE bulle, Transférer en rond à côté de chaque bulle. */}
-                <div className={`flex items-center gap-2 ${mine ? "flex-row-reverse" : ""} ${avecReaction ? "mb-5" : ""}`}>
+                <div className={`flex items-center gap-2 ${mine ? "flex-row-reverse" : ""} ${avecReaction || rsMsg.total > 0 ? "mb-5" : ""}`}>
                 <div className="relative w-fit min-w-0 max-w-full">
                 <div
                   onPointerDown={(e) => { if (!selection) onPointerDownMenu(e, m); }}
@@ -968,38 +969,35 @@ image_url: uploadedUrl,
                   {/* 1.4.13 : « En service » : la personne choisit si les membres peuvent la contacter. */}
                   {automatique && !mine && estDemandeService(m.text) && <CarteService />}
                 </div>
-                {avecReaction && (
+                {/* 1.4.31 : UNE seule pastille accrochée au coin de la bulle : sur le dernier message reçu, elle sert à
+                    réagir (et montre les réactions déjà posées) ; ailleurs, elle montre les réactions (qui a réagi). */}
+                {avecReaction ? (
                   <ActionsMessage
                     mine={mine}
                     maReaction={reactionsDe(m)[user.id]}
+                    resume={rsMsg}
                     onReact={(e) => reagir(m, e)}
                   />
+                ) : rsMsg.total > 0 && (
+                  <div className={`absolute -bottom-[18px] z-[2] ${mine ? "-left-1" : "-right-1"}`}>
+                    <motion.button
+                      key={`${rsMsg.emojis.join("")}-${rsMsg.total}`}
+                      type="button"
+                      onClick={() => setVoirReactions(m)}
+                      initial={{ scale: 0.3, opacity: 0 }}
+                      animate={{ scale: 1, opacity: 1 }}
+                      transition={{ type: "spring", stiffness: 600, damping: 20 }}
+                      className="flex h-[26px] items-center gap-0.5 rounded-full border border-border bg-card px-2 text-[0.8125rem] leading-none ring-2 ring-background"
+                      aria-label={`${rsMsg.total} réaction${rsMsg.total > 1 ? "s" : ""} : voir qui a réagi`}
+                    >
+                      {rsMsg.emojis.map((e) => <span key={e} aria-hidden="true">{e}</span>)}
+                      {rsMsg.total > 1 && <span className="ml-0.5 text-[0.75rem] font-semibold tabular-nums text-foreground/60">{rsMsg.total}</span>}
+                    </motion.button>
+                  </div>
                 )}
                 </div>
                 {avecActions && !groupeSupprime && <BoutonTransfert onForward={() => setTransfert([m.id])} />}
                 </div>
-                {/* 1.3.36 : pastille des réactions, accrochée au bas de la bulle (comme Messenger) */}
-                {(() => {
-                  const rs = resumeReactions(reactionsDe(m));
-                  if (!rs.total) return null;
-                  return (
-                    <div className={`relative z-[1] ${avecReaction ? "-mt-1" : "-mt-2"} flex ${mine ? "justify-end pr-2" : "justify-start pl-2"}`}>
-                      <motion.button
-                        key={`${rs.emojis.join("")}-${rs.total}`}
-                        type="button"
-                        onClick={() => setVoirReactions(m)}
-                        initial={{ scale: 0.3, opacity: 0 }}
-                        animate={{ scale: 1, opacity: 1 }}
-                        transition={{ type: "spring", stiffness: 600, damping: 20 }}
-                        className="flex items-center gap-0.5 rounded-full border border-border bg-card px-1.5 py-0.5 text-[0.8125rem] leading-none shadow-sm"
-                        aria-label={`${rs.total} réaction${rs.total > 1 ? "s" : ""} : voir qui a réagi`}
-                      >
-                        {rs.emojis.map((e) => <span key={e} aria-hidden="true">{e}</span>)}
-                        {rs.total > 1 && <span className="ml-0.5 text-[0.75rem] font-semibold tabular-nums text-foreground/60">{rs.total}</span>}
-                      </motion.button>
-                    </div>
-                  );
-                })()}
                 {mine && m.courriel?.sens === "sortant" && (
                   <div className={`mt-0.5 text-right text-[0.7rem] ${m.courriel.statut === "envoye" ? "text-foreground/50" : "text-red-600"}`}>
                     {m.courriel.statut === "envoye" ? `✉️ Envoyé par e-mail à ${m.courriel.a}` : `⚠️ E-mail non envoyé${m.courriel.erreur ? ` : ${m.courriel.erreur}` : ""}`}

@@ -13,7 +13,7 @@ import { NOMS_REACTIONS, REACTIONS } from "@/lib/reactionsMessages";
 // `mine` : message de l'utilisateur. `maReaction` : réaction déjà posée.
 const LARGEUR_CHOIX = 6 * 40 + 12;
 
-export default function ActionsMessage({ mine, maReaction, onReact }) {
+export default function ActionsMessage({ mine, maReaction, resume, onReact }) {
   const [ouvert, setOuvert] = useState(false);
   const [pos, setPos] = useState(null);
   const ancre = useRef(null);
@@ -41,7 +41,13 @@ export default function ActionsMessage({ mine, maReaction, onReact }) {
         onClick={() => setOuvert((o) => !o)}
         className={`${pastille} ${maReaction ? "border-primary/50" : ""}`}
       >
-        {maReaction
+        {/* 1.4.31 : une seule pastille : les réactions déjà posées, sinon le bouton 😊+. */}
+        {resume?.total > 0 ? (
+          <span className="flex items-center gap-0.5 text-[0.8125rem] leading-none" aria-hidden="true">
+            {resume.emojis.map((e) => <span key={e}>{e}</span>)}
+            {resume.total > 1 && <span className="ml-0.5 text-[0.75rem] font-semibold tabular-nums text-foreground/60">{resume.total}</span>}
+          </span>
+        ) : maReaction
           ? <span aria-hidden="true" className="text-[14px] leading-none">{maReaction}</span>
           : <SmilePlus className="h-4 w-4" aria-hidden="true" />}
       </button>
