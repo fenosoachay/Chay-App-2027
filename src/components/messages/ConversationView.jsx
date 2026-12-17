@@ -773,6 +773,26 @@ image_url: uploadedUrl,
             </div>
           )}
           {(() => {
+          // 1.4.31 : message supprimé -> à SA place, du côté de la personne qui l'avait écrit (bulle en pointillés).
+          const ev = (() => { if (typeof m.evenement !== "string") return m.evenement; try { return JSON.parse(m.evenement); } catch { return null; } })();
+          if (ev && ev.action === "message_supprime") {
+            const moiActeur = ev.acteur === user.id;
+            return (
+              <div key={m.id} className={`my-1 flex items-end gap-2 ${moiActeur ? "justify-end" : "justify-start"}`}>
+                {!moiActeur && (
+                  <MessageAvatar
+                    profile={profiles.find((p) => p.created_by_id === ev.acteur)}
+                    fallbackName={m.text}
+                    visible
+                    onClick={() => navigate(`/profile/${ev.acteur}`)}
+                  />
+                )}
+                <div className="max-w-[82%] rounded-[12px] border border-dashed border-border px-3.5 py-2 text-sm italic text-foreground/50">
+                  {moiActeur ? "Vous avez supprimé un message" : m.text}
+                </div>
+              </div>
+            );
+          }
           // 1.4.22 (lot 3) : événement du groupe (ajouté, retiré, renommé…) : centré, sans bulle ni menu.
           if (m.evenement) {
             return (
