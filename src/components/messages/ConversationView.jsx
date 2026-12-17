@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { estSoi } from "@/lib/conversations";
 import CarteBienvenue from "@/components/messages/CarteBienvenue";
 import CarteService from "@/components/messages/CarteService";
@@ -55,6 +56,9 @@ import useMemberDirectory from "@/hooks/useMemberDirectory";
 import { isOnline, lastSeenLabel } from "@/hooks/usePresence";
 import EmojiPicker from "@/components/messages/EmojiPicker";
 import MessageActionMenu from "@/components/messages/MessageActionMenu";
+import ActionsMessage from "@/components/messages/ActionsMessage";
+import GalerieMessages from "@/components/messages/GalerieMessages";
+import { galerieNativePossible } from "@/lib/galerieMessages";
 import PhotoViewer from "@/components/messages/PhotoViewer";
 import PhotoEditeur from "@/components/messages/PhotoEditeur";
 import TexteAvecLiens from "@/components/messages/TexteAvecLiens";
@@ -90,6 +94,9 @@ export default function ConversationView({
   const [infosOuvertes, setInfosOuvertes] = useState(false);
   const [surligne, setSurligne] = useState(null); // message trouvé par la recherche (mis en évidence)
   const [menu, setMenu] = useState(null);
+  const navigate = useNavigate(); // 1.4.30 : ouvrir le profil au toucher de la photo
+  const [galerieOuverte, setGalerieOuverte] = useState(false); // 1.4.30 : grille des photos du téléphone
+  const galerieRepli = useRef(null); // 1.4.30 : sélecteur système si la grille native n'est pas disponible
   // 1.4.22 (lot 4) : sélection de plusieurs messages, transfert, repère « Nouveaux messages ».
   const [selection, setSelection] = useState(null); // null (désactivée) ou liste d'ids
   const [transfert, setTransfert] = useState(null); // ids à transférer
@@ -801,6 +808,7 @@ image_url: uploadedUrl,
                   profile={profiles.find((p) => p.created_by_id === m.sender_id)}
                   fallbackName={m.sender_name}
                   visible={isLastOfGroup}
+                  onClick={() => navigate(`/profile/${m.sender_id}`)}
                 />
               )}
               <div className="max-w-[82%] md:max-w-md">
@@ -844,6 +852,8 @@ image_url: uploadedUrl,
                     </div>
                   </div>
                 )}
+                {/* 1.4.30 : bulle + les deux boutons (réagir, transférer) côte à côte. */}
+                <div className={`flex items-end gap-1.5 ${mine ? "flex-row-reverse" : ""}`}>
                 <div
                   onPointerDown={(e) => { if (!selection) onPointerDownMenu(e, m); }}
                   onPointerUp={cancelPress}
@@ -908,6 +918,15 @@ image_url: uploadedUrl,
                   {automatique && !mine && estBienvenue(m.text) && <CarteBienvenue userId={user?.id} />}
                   {/* 1.4.13 : « En service » : la personne choisit si les membres peuvent la contacter. */}
                   {automatique && !mine && estDemandeService(m.text) && <CarteService />}
+                </div>
+                {!selection && !automatique && !infoAppel && !m.sondage && editing?.id !== m.id && (
+                  <ActionsMessage
+                    mine={mine}
+                    maReaction={reactionsDe(m)[user.id]}
+                    onReact={(e) => reagir(m, e)}
+                    onForward={groupeSupprime ? undefined : () => setTransfert([m.id])}
+                  />
+                )}
                 </div>
                 {/* 1.3.36 : pastille des réactions, accrochée au bas de la bulle (comme Messenger) */}
                 {(() => {
@@ -1048,8 +1067,24 @@ image_url: uploadedUrl,
             </motion.div>
           )}
         </AnimatePresence>
+        <input
+          ref={galerieRepli}
+          type="file"
+          multiple
+          accept="image/*,video/*"
+          className="hidden"
+          onChange={(e) => { const l = Array.from(e.target.files || []); e.target.value = ""; if (l.length) surFichiers(l, "medias"); }}
+        />
         <MenuPlus ouvert={menuPlus} onFermer={() => setMenuPlus(false)} onFichiers={surFichiers} onPosition={envoyerPosition}
+          onGalerie={galerieNativePossible() ? () => setGalerieOuverte(true) : undefined}
           onSondage={isGroup && !groupeSupprime && !courriel ? () => setCreerSondage(true) : undefined} />
+        {galerieOuverte && (
+          <GalerieMessages
+            onFermer={() => setGalerieOuverte(false)}
+            onEnvoyer={(fichiers) => { setGalerieOuverte(false); surFichiers(fichiers, "medias"); }}
+            onReplier={() => { setGalerieOuverte(false); galerieRepli.current?.click(); }}
+          />
+        )}
         {creerSondage && <CreerSondage conversationId={conversation.id} onFermer={() => setCreerSondage(false)} onCree={onRefresh} />}
         {courriel && signatureOuverte && <SignatureCourriel onFermer={() => setSignatureOuverte(false)} />}
         {courriel && (

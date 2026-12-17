@@ -2,13 +2,20 @@ package io.chay.app;
 
 import android.Manifest;
 import android.content.ContentResolver;
+import android.content.ContentUris;
 import android.content.ContentValues;
+import android.database.Cursor;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.media.MediaScannerConnection;
 import android.net.Uri;
+import android.os.Bundle;
+import android.util.Size;
 import android.os.Build;
 import android.os.Environment;
 import android.provider.MediaStore;
 import android.util.Base64;
+import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.PermissionState;
 import com.getcapacitor.Plugin;
@@ -18,6 +25,7 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -36,7 +44,11 @@ import java.util.Locale;
  */
 @CapacitorPlugin(
     name = "ChayGalerie",
-    permissions = { @Permission(strings = { Manifest.permission.WRITE_EXTERNAL_STORAGE }, alias = "stockage") }
+    permissions = {
+        @Permission(strings = { Manifest.permission.WRITE_EXTERNAL_STORAGE }, alias = "stockage"),
+        // 1.4.30 : lecture des photos/vidéos du téléphone (grille intégrée aux messages, Android 13+).
+        @Permission(strings = { "android.permission.READ_MEDIA_IMAGES", "android.permission.READ_MEDIA_VIDEO" }, alias = "medias")
+    }
 )
 public class ChayGaleriePlugin extends Plugin {
     static final long MAX_OCTETS = 200L * 1024 * 1024;
@@ -199,5 +211,196 @@ public class ChayGaleriePlugin extends Plugin {
             throw e;
         }
         MediaScannerConnection.scanFile(getContext(), new String[] { f.getAbsolutePath() }, new String[] { mime }, null);
+    }
+
+    // ── 1.4.30 : galerie intégrée aux messages (lister les médias récents, préparer l'envoi) ──────────────
+    // Grille native réservée à Android 13+ (API 33, permissions READ_MEDIA_*). Ailleurs : disponible=false,
+    // l'app garde le sélecteur de fichiers du système.
+
+    /** listerRecents({ limite?, decalage? }) -> { disponible, refuse?, medias:[{ id, uri, type, duree, apercu }] }. */
+    @PluginMethod
+    public void listerRecents(PluginCall call) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            JSObject r = new JSObject();
+            r.put("disponible", false);
+            call.resolve(r);
+            return;
+        }
+        if (getPermissionState("medias") != PermissionState.GRANTED) {
+            requestPermissionForAlias("medias", call, "apresMedias");
+            return;
+        }
+        lister(call);
+    }
+
+    @PermissionCallback
+    private void apresMedias(PluginCall call) {
+        if (getPermissionState("medias") != PermissionState.GRANTED) {
+            JSObject r = new JSObject();
+            r.put("disponible", true);
+            r.put("refuse", true);
+            call.resolve(r);
+            return;
+        }
+        lister(call);
+    }
+
+    private void lister(PluginCall call) {
+        final int limite = Math.max(1, Math.min(200, call.getInt("limite", 60)));
+        final int decalage = Math.max(0, call.getInt("decalage", 0));
+        new Thread(() -> {
+            try {
+                ContentResolver cr = getContext().getContentResolver();
+                Uri coll = MediaStore.Files.getContentUri("external");
+                String[] proj = {
+                    MediaStore.Files.FileColumns._ID,
+                    MediaStore.Files.FileColumns.MEDIA_TYPE,
+                    MediaStore.Files.FileColumns.DURATION,
+                };
+                Bundle args = new Bundle();
+                args.putString(ContentResolver.QUERY_ARG_SQL_SELECTION,
+                    MediaStore.Files.FileColumns.MEDIA_TYPE + "=? OR " + MediaStore.Files.FileColumns.MEDIA_TYPE + "=?");
+                args.putStringArray(ContentResolver.QUERY_ARG_SQL_SELECTION_ARGS, new String[] {
+                    String.valueOf(MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE),
+                    String.valueOf(MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO),
+                });
+                args.putStringArray(ContentResolver.QUERY_ARG_SORT_COLUMNS, new String[] { MediaStore.Files.FileColumns.DATE_ADDED });
+                args.putInt(ContentResolver.QUERY_ARG_SORT_DIRECTION, ContentResolver.QUERY_SORT_DIRECTION_DESCENDING);
+                args.putInt(ContentResolver.QUERY_ARG_LIMIT, limite);
+                args.putInt(ContentResolver.QUERY_ARG_OFFSET, decalage);
+                JSArray medias = new JSArray();
+                try (Cursor c = cr.query(coll, proj, args, null)) {
+                    if (c != null) {
+                        int iId = c.getColumnIndexOrThrow(MediaStore.Files.FileColumns._ID);
+                        int iType = c.getColumnIndexOrThrow(MediaStore.Files.FileColumns.MEDIA_TYPE);
+                        int iDuree = c.getColumnIndex(MediaStore.Files.FileColumns.DURATION);
+                        while (c.moveToNext()) {
+                            long id = c.getLong(iId);
+                            boolean video = c.getInt(iType) == MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO;
+                            Uri u = ContentUris.withAppendedId(
+                                video ? MediaStore.Video.Media.EXTERNAL_CONTENT_URI : MediaStore.Images.Media.EXTERNAL_CONTENT_URI, id);
+                            String apercu = "";
+                            try {
+                                Bitmap b = cr.loadThumbnail(u, new Size(256, 256), null);
+                                apercu = "data:image/jpeg;base64," + jpegBase64(b, 60);
+                                b.recycle();
+                            } catch (Exception ignore) {
+                                // miniature indisponible : vignette grise côté app
+                            }
+                            JSObject m = new JSObject();
+                            m.put("id", String.valueOf(id));
+                            m.put("uri", u.toString());
+                            m.put("type", video ? "video" : "image");
+                            m.put("duree", iDuree >= 0 ? c.getLong(iDuree) : 0);
+                            m.put("apercu", apercu);
+                            medias.put(m);
+                        }
+                    }
+                }
+                JSObject r = new JSObject();
+                r.put("disponible", true);
+                r.put("medias", medias);
+                call.resolve(r);
+            } catch (Exception e) {
+                call.reject(e.getMessage() != null ? e.getMessage() : "Lecture de la galerie impossible.");
+            }
+        }, "chay-galerie-liste").start();
+    }
+
+    private static String jpegBase64(Bitmap b, int qualite) {
+        ByteArrayOutputStream bo = new ByteArrayOutputStream();
+        b.compress(Bitmap.CompressFormat.JPEG, qualite, bo);
+        return Base64.encodeToString(bo.toByteArray(), Base64.NO_WRAP);
+    }
+
+    /** preparerEnvoi({ uris:[string], hd? }) -> { fichiers:[{ chemin, nom, type }] } : copie dans le cache pour l'envoi. */
+    @PluginMethod
+    public void preparerEnvoi(PluginCall call) {
+        final JSArray uris = call.getArray("uris");
+        final boolean hd = Boolean.TRUE.equals(call.getBoolean("hd", false));
+        if (uris == null || uris.length() == 0) {
+            call.reject("Aucun média sélectionné.");
+            return;
+        }
+        new Thread(() -> {
+            try {
+                ContentResolver cr = getContext().getContentResolver();
+                File dir = new File(getContext().getCacheDir(), "chay-envoi");
+                if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("Dossier d'envoi impossible à créer.");
+                JSArray out = new JSArray();
+                for (int i = 0; i < uris.length(); i++) {
+                    Uri u = Uri.parse(uris.getString(i));
+                    String type = cr.getType(u);
+                    if (type == null) type = "application/octet-stream";
+                    boolean image = type.startsWith("image/");
+                    String nom = nomMedia(cr, u, image ? "image" : "video", extensionMedia(type));
+                    File f = new File(dir, System.currentTimeMillis() + "-" + i + "-" + nom);
+                    if (image && !hd) reduireImage(cr, u, f);
+                    else copierUri(cr, u, f);
+                    JSObject o = new JSObject();
+                    o.put("chemin", f.getAbsolutePath());
+                    o.put("nom", nom);
+                    o.put("type", type);
+                    out.put(o);
+                }
+                JSObject r = new JSObject();
+                r.put("fichiers", out);
+                call.resolve(r);
+            } catch (Exception e) {
+                call.reject(e.getMessage() != null ? e.getMessage() : "Préparation de l'envoi impossible.");
+            }
+        }, "chay-galerie-envoi").start();
+    }
+
+    private static String extensionMedia(String mime) {
+        if (mime.equals("video/mp4")) return "mp4";
+        if (mime.startsWith("video/")) return "mp4";
+        return extension(mime);
+    }
+
+    private static String nomMedia(ContentResolver cr, Uri u, String defaut, String ext) {
+        try (Cursor c = cr.query(u, new String[] { MediaStore.MediaColumns.DISPLAY_NAME }, null, null, null)) {
+            if (c != null && c.moveToFirst()) {
+                String n = c.getString(0);
+                if (n != null && !n.isEmpty()) return nomSur(n.replaceAll("\\.[^.]*$", "")) + "." + ext;
+            }
+        } catch (Exception ignore) {
+            // nom par défaut
+        }
+        return nomSur(defaut) + "." + ext;
+    }
+
+    private static void copierUri(ContentResolver cr, Uri u, File f) throws IOException {
+        try (InputStream in = cr.openInputStream(u); OutputStream out = new FileOutputStream(f)) {
+            if (in == null) throw new IOException("Média illisible.");
+            copier(in, out);
+        }
+    }
+
+    /** Image non-HD : réduite à 1600 px max et réencodée en JPEG (allège l'envoi). Échec -> copie telle quelle. */
+    private static void reduireImage(ContentResolver cr, Uri u, File f) throws IOException {
+        try {
+            BitmapFactory.Options mesure = new BitmapFactory.Options();
+            mesure.inJustDecodeBounds = true;
+            try (InputStream in = cr.openInputStream(u)) { BitmapFactory.decodeStream(in, null, mesure); }
+            int grand = Math.max(mesure.outWidth, mesure.outHeight);
+            int ech = 1;
+            while (grand / ech > 3200) ech *= 2;
+            BitmapFactory.Options opt = new BitmapFactory.Options();
+            opt.inSampleSize = ech;
+            Bitmap b;
+            try (InputStream in = cr.openInputStream(u)) { b = BitmapFactory.decodeStream(in, null, opt); }
+            if (b == null) { copierUri(cr, u, f); return; }
+            int w = b.getWidth(), h = b.getHeight(), max = Math.max(w, h);
+            if (max > 1600) {
+                float r = 1600f / max;
+                Bitmap petit = Bitmap.createScaledBitmap(b, Math.round(w * r), Math.round(h * r), true);
+                if (petit != b) { b.recycle(); b = petit; }
+            }
+            try (OutputStream out = new FileOutputStream(f)) { b.compress(Bitmap.CompressFormat.JPEG, 82, out); }
+            b.recycle();
+        } catch (Exception e) {
+            copierUri(cr, u, f);
+        }
     }
 }

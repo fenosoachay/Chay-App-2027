@@ -37,7 +37,7 @@ function Entree({ i, teinte, Icone, label, sousTitre, onClick }) {
 }
 
 // 1.4.25 (lot D) : « Filmer une vidéo » (caméra du téléphone, envoyée comme une vidéo) et « Sondage » (groupes).
-export default function MenuPlus({ ouvert, onFermer, onFichiers, onPosition, onSondage }) {
+export default function MenuPlus({ ouvert, onFermer, onFichiers, onGalerie, onPosition, onSondage }) {
   const entrees = useRef({});
   const filmer = useRef(null);
   const boite = useRef(null);
@@ -100,7 +100,7 @@ export default function MenuPlus({ ouvert, onFermer, onFichiers, onPosition, onS
                   key={o.id}
                   type="button"
                   role="menuitem"
-                  onClick={() => { onFermer(); entrees.current[o.id]?.click(); }}
+                  onClick={() => { onFermer(); if (o.id === "medias" && onGalerie) onGalerie(); else entrees.current[o.id]?.click(); }}
                   className="flex w-full items-center gap-3 rounded-2xl px-2.5 py-2 text-left hover:bg-muted"
                   initial={{ opacity: 0, x: -14 }}
                   animate={{ opacity: 1, x: 0 }}
