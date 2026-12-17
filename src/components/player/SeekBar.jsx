@@ -53,7 +53,8 @@ export default function SeekBar({ currentTime, duration, onSeek, bufferedRatio =
 
   return (
     <div className="flex items-center gap-2 w-full">
-      <span className="text-[0.75rem] tabular-nums text-foreground/55 w-8 text-right">
+      {/* 1.4.29 : durées sur UNE ligne, même « 15:15:15 » (avant : largeur fixe w-8, « 3:33:07 » passait à la ligne). */}
+      <span className="shrink-0 whitespace-nowrap text-right text-[0.75rem] tabular-nums text-foreground/55 min-w-8">
         {formatTime(currentTime)}
       </span>
       <div
@@ -79,7 +80,7 @@ export default function SeekBar({ currentTime, duration, onSeek, bufferedRatio =
           style={{ left: `${pct}%` }}
         />
       </div>
-      <span className="text-[0.75rem] tabular-nums text-foreground/55 w-8">
+      <span className="shrink-0 whitespace-nowrap text-[0.75rem] tabular-nums text-foreground/55 min-w-8">
         {formatTime(duration)}
       </span>
     </div>
