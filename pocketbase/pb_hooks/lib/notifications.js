@@ -191,13 +191,13 @@ function messagePush(messageRecord) {
   // 1.4.26 : texte du message en entier (avant : coupé à 60 caractères), jusqu'à la limite des notifications (300).
   const texteEntier = (t) => { const s = String(t || '').trim(); return s.length > 300 ? `${s.slice(0, 299)}…` : s; };
   const preview = isImageOnly ? '📷 Photo' : apercuPj || (m.text ? texteEntier(m.text) : '');
-  // 1.4.29 : message de groupe -> « Jean → Nom du groupe » (titre et nom affiché), pour le distinguer d'un message privé.
+  // 1.4.29 : message de groupe -> « Jean a écrit dans Nom du groupe » (titre et nom affiché), pour le distinguer d'un message privé.
   let groupeTitre = '';
   try {
     const convG = fn.findById('Conversation', m.conversation_id);
     if (convG && convG.getString('type') === 'group') groupeTitre = String(convG.getString('name') || '').trim() || 'Groupe';
   } catch (_) { /* message privé */ }
-  const expediteurAffiche = groupeTitre ? `${senderName} → ${groupeTitre}`.slice(0, 80) : senderName;
+  const expediteurAffiche = groupeTitre ? `${senderName} a écrit dans ${groupeTitre}`.slice(0, 80) : senderName;
   const title = groupeTitre ? expediteurAffiche : (isImageOnly ? 'Vous avez reçu une photo' : `${senderName} vous a envoyé un message`);
   const notifBody = isImageOnly ? `${senderName} vous a envoyé une photo` : apercuPj || (m.text ? texteEntier(m.text) : '');
 
