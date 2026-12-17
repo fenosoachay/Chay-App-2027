@@ -56,7 +56,7 @@ import useMemberDirectory from "@/hooks/useMemberDirectory";
 import { isOnline, lastSeenLabel } from "@/hooks/usePresence";
 import EmojiPicker from "@/components/messages/EmojiPicker";
 import MessageActionMenu from "@/components/messages/MessageActionMenu";
-import ActionsMessage from "@/components/messages/ActionsMessage";
+import ActionsMessage, { BoutonTransfert } from "@/components/messages/ActionsMessage";
 import GalerieMessages from "@/components/messages/GalerieMessages";
 import { galerieNativePossible } from "@/lib/galerieMessages";
 import PhotoViewer from "@/components/messages/PhotoViewer";
@@ -860,8 +860,9 @@ image_url: uploadedUrl,
                     </div>
                   </div>
                 )}
-                {/* 1.4.31 : les deux boutons (réagir, transférer) accrochés sous le coin de la bulle, façon Messenger. */}
-                <div className={`relative w-fit max-w-full ${mine ? "ml-auto" : ""} ${avecActions ? "mb-5" : ""}`}>
+                {/* 1.4.31 : façon Messenger — Réagir accroché sous le coin de la bulle, Transférer en rond à côté. */}
+                <div className={`flex items-center gap-2 ${mine ? "flex-row-reverse" : ""} ${avecActions ? "mb-5" : ""}`}>
+                <div className="relative w-fit min-w-0 max-w-full">
                 <div
                   onPointerDown={(e) => { if (!selection) onPointerDownMenu(e, m); }}
                   onPointerUp={cancelPress}
@@ -932,9 +933,10 @@ image_url: uploadedUrl,
                     mine={mine}
                     maReaction={reactionsDe(m)[user.id]}
                     onReact={(e) => reagir(m, e)}
-                    onForward={groupeSupprime ? undefined : () => setTransfert([m.id])}
                   />
                 )}
+                </div>
+                {avecActions && !groupeSupprime && <BoutonTransfert onForward={() => setTransfert([m.id])} />}
                 </div>
                 {/* 1.3.36 : pastille des réactions, accrochée au bas de la bulle (comme Messenger) */}
                 {(() => {

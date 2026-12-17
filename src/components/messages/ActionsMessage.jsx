@@ -6,13 +6,14 @@ import { NOMS_REACTIONS, REACTIONS } from "@/lib/reactionsMessages";
 // 1.4.30 : deux boutons sur chaque message (toujours visibles) :
 //  - Réagir : un simple toucher ouvre le choix des réactions (plus besoin de maintenir le message) ;
 //  - Transférer : ouvre la feuille de transfert.
-// 1.4.31 : façon Messenger — accrochés sous le coin de la bulle (à droite pour les messages reçus, à gauche pour
-// les miens), de la même couleur que la bulle de discussion. Le choix des réactions s'affiche au-dessus de tout
+// 1.4.31 : façon Messenger — Réagir est accroché sous le coin de la bulle (à droite pour les messages reçus, à
+// gauche pour les miens), de la même couleur que la bulle ; Transférer est un rond à part, à côté de la bulle
+// (BoutonTransfert, ci-dessous). Le choix des réactions s'affiche au-dessus de tout
 // (portail) et reste dans l'écran.
 // `mine` : message de l'utilisateur. `maReaction` : réaction déjà posée.
 const LARGEUR_CHOIX = 6 * 40 + 12;
 
-export default function ActionsMessage({ mine, maReaction, onReact, onForward }) {
+export default function ActionsMessage({ mine, maReaction, onReact }) {
   const [ouvert, setOuvert] = useState(false);
   const [pos, setPos] = useState(null);
   const ancre = useRef(null);
@@ -30,7 +31,7 @@ export default function ActionsMessage({ mine, maReaction, onReact, onForward })
   return (
     <div
       ref={ancre}
-      className={`absolute -bottom-[18px] z-[2] flex gap-1 ${mine ? "-left-1 flex-row-reverse" : "-right-1"}`}
+      className={`absolute -bottom-[18px] z-[2] flex ${mine ? "-left-1" : "-right-1"}`}
     >
       <button
         type="button"
@@ -44,11 +45,6 @@ export default function ActionsMessage({ mine, maReaction, onReact, onForward })
           ? <span aria-hidden="true" className="text-[14px] leading-none">{maReaction}</span>
           : <SmilePlus className="h-4 w-4" aria-hidden="true" />}
       </button>
-      {onForward && (
-        <button type="button" aria-label="Transférer" onClick={onForward} className={pastille}>
-          <Forward className="h-4 w-4" aria-hidden="true" />
-        </button>
-      )}
       {ouvert && createPortal(
         <>
           <div className="fixed inset-0 z-40" onClick={() => setOuvert(false)} aria-hidden="true" />
@@ -75,5 +71,19 @@ export default function ActionsMessage({ mine, maReaction, onReact, onForward })
         document.body,
       )}
     </div>
+  );
+}
+
+/** 1.4.31 : Transférer, rond à côté de la bulle (comme Messenger). */
+export function BoutonTransfert({ onForward }) {
+  return (
+    <button
+      type="button"
+      aria-label="Transférer"
+      onClick={onForward}
+      className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-border bg-card text-foreground/70 transition active:scale-90"
+    >
+      <Forward className="h-4 w-4" aria-hidden="true" />
+    </button>
   );
 }
