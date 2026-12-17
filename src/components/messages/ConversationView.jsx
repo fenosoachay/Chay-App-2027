@@ -834,7 +834,8 @@ image_url: uploadedUrl,
           const isLastOfGroup = !nextSame;
           const peutGlisser = !selection && editing?.id !== m.id && !groupeSupprime && !automatique;
           const avecActions = !selection && !automatique && !infoAppel && !m.sondage && editing?.id !== m.id;
-          const avecReaction = avecActions && m === dernierMessage;
+          // 1.4.31 : seulement si le dernier message vient de l'AUTRE personne (si j'ai répondu en dernier : aucune).
+          const avecReaction = avecActions && m === dernierMessage && !mine;
           return (
             <div
               key={m.id}

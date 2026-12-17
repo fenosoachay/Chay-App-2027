@@ -47,11 +47,12 @@ export default function ActionsMessage({ mine, maReaction, onReact }) {
       </button>
       {ouvert && createPortal(
         <>
-          <div className="fixed inset-0 z-40" onClick={() => setOuvert(false)} aria-hidden="true" />
+          {/* Au-dessus de la conversation (fixe, z-[55]) : avant, le choix s'ouvrait dessous, invisible. */}
+          <div className="fixed inset-0 z-[70]" onClick={() => setOuvert(false)} aria-hidden="true" />
           <div
             role="group"
             aria-label="Choisir une réaction"
-            className="fixed z-50 flex items-center gap-1 rounded-full border border-border bg-popover p-1.5 shadow-xl"
+            className="fixed z-[71] flex items-center gap-1 rounded-full border border-border bg-popover p-1.5 shadow-xl"
             style={pos ? { left: pos.left, top: pos.top } : { visibility: "hidden" }}
           >
             {REACTIONS.map((e) => (

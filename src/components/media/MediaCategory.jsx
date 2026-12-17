@@ -172,8 +172,18 @@ function ArticlesGrid({
   );
 }
 
+/** 1.4.31 : playlist de la Galerie « sans réactions » (elle-même ou une playlist au-dessus d'elle). */
+function sansReactionsDe(sp, playlists) {
+  const vus = new Set();
+  for (let p = sp; p && !vus.has(p.id); p = playlists.find((x) => x.id === p.parent_id)) {
+    vus.add(p.id);
+    if (p.sans_reactions === true) return true;
+  }
+  return false;
+}
+
 /** Photos d'une sous-playlist : même grille et même visionneuse que les sections de la galerie. */
-function GalerieSousPlaylist({ images, targetImageId, clearTarget, onItemUpdated, onItemDeleted }) {
+function GalerieSousPlaylist({ images, targetImageId, clearTarget, onItemUpdated, onItemDeleted, sansReactions = false }) {
   const [idx, setIdx] = useState(null);
   useEffect(() => {
     if (!targetImageId) return;
@@ -190,6 +200,7 @@ function GalerieSousPlaylist({ images, targetImageId, clearTarget, onItemUpdated
       <GalleryViewer
         items={images}
         index={idx}
+        sansCommentaires={sansReactions}
         onItemUpdated={onItemUpdated}
         onItemDeleted={onItemDeleted}
         onClose={() => { clearTarget("image"); setIdx(null); }}
@@ -523,6 +534,7 @@ export default function MediaCategory({
           renderContenus={(sp, images) => (
             <GalerieSousPlaylist
               images={images}
+              sansReactions={sansReactionsDe(sp, playlists)}
               targetImageId={targetImageId}
               clearTarget={clearTarget}
               onItemUpdated={onGalleryItemUpdated}

@@ -39,6 +39,9 @@ export default function CreatePlaylistModal({
   // 1.4.8 : « C'est pour » (Utilisateur / Membre / VIP). Une sous-playlist n'est jamais plus ouverte que sa playlist.
   const [audience, setAudience] = useState("tous");
   const minimum = audienceMin(parent?.audience);
+  // 1.4.31 : Galerie : avec réactions et commentaires (par défaut) ou sans (photos seulement à regarder).
+  const estGalerie = (playlist?.category || category) === "gallery";
+  const [avecReactions, setAvecReactions] = useState(true);
   const [coverUrl, setCoverUrl] = useState(null);
   const [rawFile, setRawFile] = useState(null);
   const [uploading, setUploading] = useState(false);
@@ -55,6 +58,7 @@ export default function CreatePlaylistModal({
       setDescription(playlist?.description || "");
       setAffichage(playlist ? affichageDe(playlist) : "");
       setAudience(playlist?.audience || parent?.audience || "tous");
+      setAvecReactions(playlist ? !playlist.sans_reactions : !parent?.sans_reactions);
       setCoverUrl(playlist?.cover_url || null);
       setRawFile(null);
       setUploading(false);
@@ -119,6 +123,7 @@ export default function CreatePlaylistModal({
         // Sous-playlist : rattachée à sa playlist (la modification garde le rattachement existant).
         parent_id: playlist ? playlist.parent_id || "" : parent?.id || "",
         ...(estVideo ? { affichage } : {}),
+        ...(estGalerie ? { sans_reactions: !avecReactions } : {}),
         audience: rangAudience(audience) < rangAudience(minimum) ? minimum : audience,
       };
       const playlistId = playlist?.id || pendingPlaylistIdRef.current;
@@ -310,6 +315,25 @@ export default function CreatePlaylistModal({
               {rangAudience(minimum) > 0 && ` La playlist parente est réservée (${AUDIENCES.find((a) => a.value === minimum)?.label}) : la sous-playlist l'est au moins autant.`}
             </p>
           </div>
+
+          {estGalerie && (
+            <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border p-3">
+              <input
+                type="checkbox"
+                checked={avecReactions}
+                onChange={(e) => setAvecReactions(e.target.checked)}
+                className="mt-0.5 h-5 w-5 shrink-0 accent-[hsl(var(--primary))]"
+              />
+              <span className="min-w-0">
+                <span className="block text-sm font-bold">Avec réactions et commentaires</span>
+                <span className="block text-[0.8125rem] text-foreground/60">
+                  {avecReactions
+                    ? "Les membres peuvent réagir (👍 ❤️ 😂) et commenter les photos."
+                    : "Photos seulement à regarder : ni réactions ni commentaires."}
+                </span>
+              </span>
+            </label>
+          )}
 
           {estVideo && (
             <div className="space-y-2">
