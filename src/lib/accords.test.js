@@ -71,3 +71,24 @@ test("1.4.21 partition : deux accords collés restent séparés, accords seuls, 
   assert.equal(q.accords.length, 2);
   assert.ok(q.accords[1].col >= 3);
 });
+
+test("1.4.31 : couleurs de l'éditeur gardées dans les notes des musiciens", async () => {
+  const { segmentsColores } = await import("./accords.js");
+  const html = '<p><span style="color: rgb(230, 0, 0);">[Do]Ta grâce</span> me [Sol]suffit</p><p><span style="color: #00f">Do        Sol</span></p><p>Amen amen</p>';
+  const l = lireChordPro(html);
+  const p1 = lignePartition(l[0].morceaux);
+  assert.equal(p1.paroles, "Ta grâce me suffit");
+  assert.equal(p1.accords[0].couleur, "rgb(230, 0, 0)");
+  assert.equal(p1.accords[1].couleur, undefined);
+  assert.deepEqual(segmentsColores(p1.paroles, p1.couleurs), [
+    { texte: "Ta grâce", couleur: "rgb(230, 0, 0)" },
+    { texte: " me suffit", couleur: null },
+  ]);
+  const p2 = lignePartition(l[1].morceaux);
+  assert.equal(p2.accords[0].couleur, "#00f");
+  assert.ok(!p2.couleurs || p2.couleurs.every((c) => c === null));
+  // Couleur dangereuse ignorée, texte sans couleur inchangé.
+  const sale = lignePartition(lireChordPro('<p><span style="color: url(x)">[Do]La</span></p>')[0].morceaux);
+  assert.equal(sale.couleurs, undefined);
+  assert.deepEqual(lireChordPro("<p>[Do]Amen</p>")[0].morceaux, [{ accord: "Do", texte: "Amen" }]);
+});

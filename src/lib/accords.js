@@ -1,7 +1,7 @@
 // 1.4.15 : notes pour les musiciens (Multimédia › Paroles). Lecture des paroles avec accords « [Do]Ta grâce »
 // (ou accords sur la ligne du dessus), transposition, notation (Do Ré Mi / C D E) et doigtés guitare / notes piano.
 // Le texte peut venir de l'éditeur riche (HTML). Tout est calculé ici, sans réseau : fonctionne hors connexion.
-import { texteDeHtml } from "./texteHtml.js";
+import { texteDeHtml, texteEtCouleursDeHtml } from "./texteHtml.js";
 
 const LATIN = ["Do", "Do#", "Ré", "Mib", "Mi", "Fa", "Fa#", "Sol", "Sol#", "La", "Sib", "Si"];
 const LATIN_B = ["Do", "Réb", "Ré", "Mib", "Mi", "Fa", "Solb", "Sol", "Lab", "La", "Sib", "Si"];
@@ -70,18 +70,26 @@ function ligneAccords(ligne) {
   return mots.map((m) => ({ col: m.index, accord: m[0] }));
 }
 
-function morceauxDe(ligne) {
+// `coul` (1.4.31) : couleurs des caractères de la ligne (éditeur riche) ; chaque morceau garde alors ses couleurs.
+function morceauxDe(ligne, coul) {
   const morceaux = [];
   const re = /\[([^\]]{1,16})\]/g;
   let dernier = 0;
   let accord = null;
+  let couleurAccord = null;
   let m;
+  const pousser = (fin) => {
+    const x = { accord, texte: ligne.slice(dernier, fin) };
+    if (coul) { x.couleurs = coul.slice(dernier, fin); if (accord !== null && couleurAccord) x.couleurAccord = couleurAccord; }
+    morceaux.push(x);
+  };
   while ((m = re.exec(ligne))) {
-    if (m.index > dernier || accord !== null) morceaux.push({ accord, texte: ligne.slice(dernier, m.index) });
+    if (m.index > dernier || accord !== null) pousser(m.index);
     accord = m[1].trim();
+    couleurAccord = coul ? coul[m.index + 1] || null : null;
     dernier = re.lastIndex;
   }
-  morceaux.push({ accord, texte: ligne.slice(dernier) });
+  pousser(ligne.length);
   return morceaux.filter((x) => x.accord !== null || x.texte);
 }
 
@@ -92,15 +100,33 @@ function morceauxDe(ligne) {
  * « {c: Refrain} », « {comment: …} », « {title: …} » donnent un titre de partie ; les autres directives sont ignorées.
  */
 export function lireChordPro(source) {
-  const brut = /<[a-z][^>]*>/i.test(String(source || "")) ? texteDeHtml(source) : String(source || "");
+  const html = /<[a-z][^>]*>/i.test(String(source || ""));
+  const brut = html ? texteDeHtml(source) : String(source || "");
   const lignes = brut.replace(/\r\n?/g, "\n").split("\n");
+  // 1.4.31 : couleurs choisies dans l'éditeur, caractère par caractère (seulement si le texte correspond exactement).
+  let couleursLignes = null;
+  if (html) {
+    const tc = texteEtCouleursDeHtml(source);
+    if (tc.texte === lignes.join("\n") && tc.couleurs.some(Boolean)) {
+      couleursLignes = [];
+      let k = 0;
+      for (const l of lignes) { couleursLignes.push(tc.couleurs.slice(k, k + l.length)); k += l.length + 1; }
+    }
+  }
   const res = [];
   for (let i = 0; i < lignes.length; i++) {
     const ligne = lignes[i];
+    const coul = couleursLignes ? couleursLignes[i] : null;
     const dir = /^\s*\{\s*(c|comment|title|t|soc|start_of_chorus|eoc|end_of_chorus)\s*:?\s*([^}]*)\}\s*$/i.exec(ligne);
     if (dir) {
       const cle = dir[1].toLowerCase();
-      res.push(cle === "eoc" || cle === "end_of_chorus" ? { type: "vide" } : { type: "titre", texte: dir[2].trim() || "Refrain" });
+      if (cle === "eoc" || cle === "end_of_chorus") res.push({ type: "vide" });
+      else {
+        const titre = { type: "titre", texte: dir[2].trim() || "Refrain" };
+        const c = coul && coul.find(Boolean);
+        if (c) titre.couleur = c;
+        res.push(titre);
+      }
       continue;
     }
     if (/^\s*\{[^}]*\}\s*$/.test(ligne)) continue;
@@ -109,23 +135,30 @@ export function lireChordPro(source) {
     if (accords) {
       const suite = lignes[i + 1];
       const parole = suite !== undefined && suite.trim() && !ligneAccords(suite) && !/^\s*\{/.test(suite) && !/\[/.test(suite) ? suite : null;
+      const avecCouleurAccord = (x, a) => { const c = coul && coul[a.col]; if (c) x.couleurAccord = c; return x; };
       if (parole === null) {
-        res.push({ type: "ligne", morceaux: accords.map((a) => ({ accord: a.accord, texte: " " })) });
+        res.push({ type: "ligne", morceaux: accords.map((a) => avecCouleurAccord({ accord: a.accord, texte: " " }, a)) });
         continue;
       }
       // Chaque accord se place à sa colonne dans la parole (au bout si la parole est plus courte).
+      const coulP = couleursLignes ? couleursLignes[i + 1] : null;
+      const morceau = (accord, debut, fin) => {
+        const x = { accord, texte: parole.slice(debut, fin) };
+        if (coulP) x.couleurs = coulP.slice(debut, fin);
+        return x;
+      };
       const morceaux = [];
-      if (accords[0].col > 0) morceaux.push({ accord: null, texte: parole.slice(0, Math.min(accords[0].col, parole.length)) });
+      if (accords[0].col > 0) morceaux.push(morceau(null, 0, Math.min(accords[0].col, parole.length)));
       accords.forEach((a, k) => {
         const debut = Math.min(a.col, parole.length);
         const fin = k + 1 < accords.length ? Math.min(accords[k + 1].col, parole.length) : parole.length;
-        morceaux.push({ accord: a.accord, texte: parole.slice(debut, Math.max(debut, fin)) });
+        morceaux.push(avecCouleurAccord(morceau(a.accord, debut, Math.max(debut, fin)), a));
       });
       res.push({ type: "ligne", morceaux: morceaux.filter((x) => x.accord !== null || x.texte) });
       i++;
       continue;
     }
-    res.push({ type: "ligne", morceaux: morceauxDe(ligne) });
+    res.push({ type: "ligne", morceaux: morceauxDe(ligne, coul) });
   }
   return res;
 }
@@ -140,17 +173,40 @@ export function lignePartition(morceaux, nom = (a) => a) {
   let paroles = "";
   let libre = 0; // première colonne libre après l'accord précédent
   const accords = [];
+  const couleurs = []; // 1.4.31 : couleur de chaque caractère de la parole (éditeur riche), sinon null
+  let colore = false;
   for (const m of morceaux || []) {
     const texte = String(m.texte ?? "").replace(/\t/g, " ");
     if (m.accord) {
       const etiquette = String(nom(m.accord));
-      if (paroles.length < libre) paroles += " ".repeat(libre - paroles.length);
-      accords.push({ col: paroles.length, accord: m.accord, nom: etiquette });
+      if (paroles.length < libre) { couleurs.push(...new Array(libre - paroles.length).fill(null)); paroles += " ".repeat(libre - paroles.length); }
+      const a = { col: paroles.length, accord: m.accord, nom: etiquette };
+      if (m.couleurAccord) { a.couleur = m.couleurAccord; colore = true; }
+      accords.push(a);
       libre = paroles.length + etiquette.length + 1;
     }
+    for (let k = 0; k < texte.length; k++) couleurs.push(m.couleurs ? m.couleurs[k] || null : null);
+    if (m.couleurs && m.couleurs.some(Boolean)) colore = true;
     paroles += texte;
   }
-  return { accords, paroles: paroles.replace(/\s+$/, "") };
+  const finale = paroles.replace(/\s+$/, "");
+  const res = { accords, paroles: finale };
+  if (colore) res.couleurs = couleurs.slice(0, finale.length);
+  return res;
+}
+
+/** 1.4.31 : parole + couleurs -> morceaux de même couleur [{ texte, couleur }], pour l'affichage. */
+export function segmentsColores(paroles, couleurs) {
+  const texte = String(paroles || "");
+  if (!couleurs) return texte ? [{ texte, couleur: null }] : [];
+  const res = [];
+  for (let k = 0; k < texte.length; k++) {
+    const c = couleurs[k] || null;
+    const dernier = res[res.length - 1];
+    if (dernier && dernier.couleur === c) dernier.texte += texte[k];
+    else res.push({ texte: texte[k], couleur: c });
+  }
+  return res;
 }
 
 /** Ligne d'accords (texte) à partir des colonnes : « Em   D ». */

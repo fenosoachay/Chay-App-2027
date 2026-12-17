@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { FileText, X } from "lucide-react";
-import { NOTATIONS, doigteGuitare, ecrireAccord, lignePartition, lireChordPro, nomNote, notesAccord, tonaliteDepart, tonaliteEnBemols } from "@/lib/accords";
+import { NOTATIONS, doigteGuitare, ecrireAccord, lignePartition, lireChordPro, nomNote, notesAccord, segmentsColores, tonaliteDepart, tonaliteEnBemols } from "@/lib/accords";
 
 // 1.4.15 : notes pour les musiciens. Accords au-dessus des syllabes, notation au choix, tonalité (celle qui sonne)
 // et capo au choix : l'app montre les formes à jouer. Doigté guitare / clavier en touchant un accord.
@@ -108,21 +108,28 @@ export default function AccordsParole({ texte }) {
       <PartitionAjustee lignes={lignes} afficher={afficher}>
         {lignes.map((l, i) => {
           if (l.type === "vide") return i === 0 || lignes[i - 1]?.type === "vide" || lignes[i - 1]?.type === "titre" ? null : <div key={i} className="h-2" aria-hidden="true" />;
-          if (l.type === "titre") return <p key={i} className="mb-1 mt-3 font-sans text-xs font-extrabold uppercase tracking-[0.15em] text-[#c47f00] dark:text-[#F5B93A]">{l.texte}</p>;
-          const { accords, paroles } = lignePartition(l.morceaux, afficher);
+          if (l.type === "titre") return <p key={i} className="mb-1 mt-3 font-sans text-xs font-extrabold uppercase tracking-[0.15em] text-[#c47f00] dark:text-[#F5B93A]" style={l.couleur ? { color: l.couleur } : undefined}>{l.texte}</p>;
+          // 1.4.31 : les couleurs choisies dans l'éditeur s'affichent (paroles, accords, titres de partie).
+          const { accords, paroles, couleurs } = lignePartition(l.morceaux, afficher);
           const rangee = [];
           let col = 0;
           accords.forEach((a, k) => {
             if (a.col > col) rangee.push(" ".repeat(a.col - col));
             rangee.push(
-              <button key={k} type="button" onClick={() => setChoisi(a.accord)} className="font-bold text-[#c47f00] hover:underline dark:text-[#FFD66E]" aria-label={`Accord ${a.nom} : voir le doigté`}>{a.nom}</button>,
+              <button key={k} type="button" onClick={() => setChoisi(a.accord)} className="font-bold text-[#c47f00] hover:underline dark:text-[#FFD66E]" style={a.couleur ? { color: a.couleur } : undefined} aria-label={`Accord ${a.nom} : voir le doigté`}>{a.nom}</button>,
             );
             col = a.col + a.nom.length;
           });
           return (
             <div key={i} className="mb-1.5 whitespace-pre">
               {accords.length > 0 && <div>{rangee}</div>}
-              {paroles && <div>{paroles}</div>}
+              {paroles && (
+                <div>
+                  {couleurs
+                    ? segmentsColores(paroles, couleurs).map((sg, k) => (sg.couleur ? <span key={k} style={{ color: sg.couleur }}>{sg.texte}</span> : <React.Fragment key={k}>{sg.texte}</React.Fragment>))
+                    : paroles}
+                </div>
+              )}
             </div>
           );
         })}
