@@ -94,7 +94,8 @@ export default function CategoryGrid({ onOpen, radioPlaying, onToggleRadio: _onT
     )}
     {/* Décembre 2026 : design « Aurore » : cartes en verre sur 2 colonnes (3 à 4 sur tablette et ordinateur),
         icône aux couleurs de la section, nom et petite description. */}
-    <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3 md:gap-4 lg:grid-cols-4">
+    {/* 1.4.31 : toutes les cases ont la même taille (la hauteur de la plus haute, ex. « Verset »). */}
+    <div className="grid auto-rows-fr grid-cols-2 gap-2.5 md:grid-cols-3 md:gap-4 lg:grid-cols-4">
       {/* « Votre Playlist » est visible pour TOUS les utilisateurs, admins inclus. */}
       {sections.map((c) => {
         const Icon = c.icon;
