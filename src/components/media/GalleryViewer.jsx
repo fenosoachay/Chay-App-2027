@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import useMemberDirectory from "@/hooks/useMemberDirectory";
-import { X, ChevronLeft, ChevronRight, Send, Loader2, Pencil, Trash2, Check, MessageCircle } from "lucide-react";
+import { X, Send, Loader2, Pencil, Trash2, Check, MessageCircle, RectangleHorizontal, RectangleVertical } from "lucide-react";
 import { useJaimes } from "@/hooks/useJaimes";
 import { REACTIONS } from "@/lib/reactions";
 import { useBackHandler } from "@/hooks/useBackHandler";
@@ -180,15 +180,27 @@ export default function GalleryViewer({ items = [], index, onClose, onItemUpdate
     setI((v) => (v + delta + items.length) % items.length);
   };
 
-  const prev = (e) => { e?.stopPropagation(); go(-1); };
-  const next = (e) => { e?.stopPropagation(); go(1); };
+  // 1.4.31 : « Regarder en horizontal » : la photo tourne d'un quart de tour et remplit l'écran (on tourne le
+  // téléphone), sans rien d'autre à l'écran. Toucher l'écran montre (3 s) le bouton pour revenir en vertical.
+  const [horizontal, setHorizontal] = useState(false);
+  const [retourVisible, setRetourVisible] = useState(false);
+  const retourTimer = useRef(null);
+  const montrerRetour = () => {
+    setRetourVisible(true);
+    window.clearTimeout(retourTimer.current);
+    retourTimer.current = window.setTimeout(() => setRetourVisible(false), 3000);
+  };
+  const quitterHorizontal = () => { window.clearTimeout(retourTimer.current); setRetourVisible(false); setHorizontal(false); };
+  useEffect(() => () => window.clearTimeout(retourTimer.current), []);
+  useEffect(() => { if (!isOpen) { setHorizontal(false); setRetourVisible(false); } }, [isOpen]);
+  const cache = pleinEcran || horizontal; // contrôles cachés
 
   // Clavier de l'ordinateur : ← → changent de photo, Échap ferme les
   // commentaires puis la visionneuse (sans interférer avec la frappe).
   useKeyboardShortcuts(isOpen && !editingItem, {
     ArrowLeft: () => { if (items.length > 1) go(-1); },
     ArrowRight: () => { if (items.length > 1) go(1); },
-    Escape: () => (showComments ? setShowComments(false) : onClose?.()),
+    Escape: () => (horizontal ? quitterHorizontal() : showComments ? setShowComments(false) : onClose?.()),
   });
 
   // ── Glissement horizontal au doigt ──────────────────────────────────────
@@ -209,8 +221,10 @@ export default function GalleryViewer({ items = [], index, onClose, onItemUpdate
     if (!start || items.length < 2 || zoome) return; // photo zoomée : le doigt déplace la photo
 
     const t = e.changedTouches[0];
-    const dx = t.clientX - start.x;
-    const dy = t.clientY - start.y;
+    // En horizontal, la photo est tournée d'un quart de tour : le « gauche-droite » de la photo est le haut-bas
+    // de l'écran.
+    const dx = horizontal ? t.clientY - start.y : t.clientX - start.x;
+    const dy = horizontal ? t.clientX - start.x : t.clientY - start.y;
     if (Math.abs(dx) < 48 || Math.abs(dx) <= Math.abs(dy)) return;
 
     // On empêche le « clic » de fond (qui fermerait la visionneuse)
@@ -228,6 +242,7 @@ export default function GalleryViewer({ items = [], index, onClose, onItemUpdate
       swiped.current = false;
       return;
     }
+    if (horizontal) { montrerRetour(); return; }
     onClose?.();
   };
 
@@ -360,9 +375,17 @@ export default function GalleryViewer({ items = [], index, onClose, onItemUpdate
           onTouchStart={onTouchStart}
           onTouchEnd={onTouchEnd}
         >
-          {/* Contrôles haut : commentaires + fermeture (cachés en plein écran) */}
-          {!pleinEcran && (
+          {/* Contrôles haut : commentaires + fermeture (cachés en plein écran et en horizontal) */}
+          {!cache && (
           <div className="absolute top-[calc(var(--sa-top)+1rem)] right-4 z-20 flex items-center gap-2">
+            <button
+              onClick={(e) => { e.stopPropagation(); setShowComments(false); setHorizontal(true); }}
+              className="h-10 w-10 grid place-items-center rounded-full bg-white/10 text-primary hover:bg-white/20"
+              aria-label="Regarder en horizontal"
+              title="Regarder en horizontal"
+            >
+              <RectangleHorizontal className="h-5 w-5" />
+            </button>
             {current && actionsHaut?.(current)}
             {canManageItem && (
               <>
@@ -394,41 +417,28 @@ export default function GalleryViewer({ items = [], index, onClose, onItemUpdate
           )}
 
           {/* 1.4.15 : description de la photo, en haut (modifiable par les admins : crayon). */}
-          {current?.description && !showComments && !pleinEcran && (
+          {current?.description && !showComments && !cache && (
             <div className="pointer-events-none absolute left-4 right-[9.5rem] top-[calc(var(--sa-top)+1rem)] z-20 max-h-[22vh] overflow-hidden rounded-2xl bg-black/55 px-3.5 py-2.5 text-sm leading-snug text-white backdrop-blur-sm">
               <p className="line-clamp-4 whitespace-pre-line">{current.description}</p>
             </div>
           )}
 
-          {/* Flèches + compteur */}
-          {items.length > 1 && !pleinEcran && (
-            <>
-              <button
-                onClick={prev}
-                className="absolute left-3 top-1/2 -translate-y-1/2 h-12 w-12 grid place-items-center rounded-full bg-white/10 text-white hover:bg-white/20 z-10"
-                aria-label="Photo précédente"
-              >
-                <ChevronLeft className="h-6 w-6" />
-              </button>
-              <button
-                onClick={next}
-                className="absolute right-3 top-1/2 -translate-y-1/2 h-12 w-12 grid place-items-center rounded-full bg-white/10 text-white hover:bg-white/20 z-10"
-                aria-label="Photo suivante"
-              >
-                <ChevronRight className="h-6 w-6" />
-              </button>
-              {!showComments && (
-                <div className="absolute bottom-[calc(var(--sa-bottom)+4rem)] left-1/2 -translate-x-1/2 rounded-full bg-white/10 px-3 py-1 text-xs font-bold text-white z-10">
-                  {i + 1} / {items.length}
-                </div>
-              )}
-            </>
+          {/* 1.4.31 : plus de flèches ni de compteur (1/8) : on glisse le doigt (ou ← → au clavier). */}
+          {horizontal && retourVisible && (
+            <button
+              onClick={(e) => { e.stopPropagation(); quitterHorizontal(); }}
+              className="absolute top-[calc(var(--sa-top)+1rem)] right-4 z-30 h-11 w-11 grid place-items-center rounded-full bg-white/15 text-primary hover:bg-white/25"
+              aria-label="Revenir en vertical"
+              title="Revenir en vertical"
+            >
+              <RectangleVertical className="h-5 w-5" />
+            </button>
           )}
 
           {/* Commentaires : bandeau sous la photo */}
           {/* 1.4.28 : J'aime 👍, Cœur ❤️, Haha 😂 et Commentaires (1.4.29 : icône seule), chacun dans un carré aux coins arrondis.
               Toucher une réaction la choisit ; toucher de nouveau la même la retire ; une autre la remplace. */}
-          {!showComments && !sansCommentaires && !pleinEcran && (
+          {!showComments && !sansCommentaires && !cache && (
             <div className="absolute bottom-[calc(var(--sa-bottom)+1rem)] left-1/2 z-20 flex -translate-x-1/2 items-start gap-2 text-white">
               {current?.id && REACTIONS.map((x) => {
                 const mienne = jaimes.maReaction(current.id) === x.value;
@@ -497,6 +507,9 @@ export default function GalleryViewer({ items = [], index, onClose, onItemUpdate
               l'ancienne s'efface de l'autre côté, avec un léger zoom. La nouvelle n'arrive qu'une fois chargée
               (jamais d'écran noir). Fondu simple à la toute première photo. */}
           {/* 1.3.34 : on zoome directement sur la photo (pincer, double-toucher), sans la toucher d'abord. */}
+          <div
+            className={horizontal ? "absolute left-1/2 top-1/2 h-[100vw] w-[100dvh] -translate-x-1/2 -translate-y-1/2 rotate-90" : "absolute inset-0"}
+          >
           <AnimatePresence initial={false} custom={sens}>
             {visibleSrc && (
               <motion.div
@@ -511,12 +524,13 @@ export default function GalleryViewer({ items = [], index, onClose, onItemUpdate
                 <ZoomImage
                   src={visibleSrc}
                   onZoom={setZoome}
-                  onToucherSimple={() => { if (!showComments) setPleinEcran((v) => !v); }}
-                  classeImage={`select-none transition-[max-height] duration-200 ${pleinEcran ? "max-h-[100dvh] max-w-[100vw]" : `max-w-[92vw] ${showComments ? "max-h-[52vh]" : "max-h-[88vh]"}`}`}
+                  onToucherSimple={() => { if (horizontal) montrerRetour(); else if (!showComments) setPleinEcran((v) => !v); }}
+                  classeImage={`select-none transition-[max-height] duration-200 ${horizontal ? "max-h-[100vw] max-w-[100dvh]" : pleinEcran ? "max-h-[100dvh] max-w-[100vw]" : `max-w-[92vw] ${showComments ? "max-h-[52vh]" : "max-h-[88vh]"}`}`}
                 />
               </motion.div>
             )}
           </AnimatePresence>
+          </div>
 
           {/* Panneau de commentaires */}
           {showComments && (
