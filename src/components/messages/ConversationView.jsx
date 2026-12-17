@@ -28,6 +28,7 @@ import {
   Phone,
   Video,
   Pin,
+  ArrowDown,
 } from "lucide-react";
 import SondageBulle from "@/components/messages/SondageBulle";
 import CreerSondage from "@/components/messages/CreerSondage";
@@ -115,6 +116,20 @@ export default function ConversationView({
   const [editing, setEditing] = useState(null);
   const [editText, setEditText] = useState("");
   const scrollRef = useRef(null);
+  // 1.4.31 : remonté très haut dans la discussion -> flèche au milieu pour redescendre d'un coup.
+  const [loinDuBas, setLoinDuBas] = useState(false);
+  const surDefilement = () => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const loin = el.scrollHeight - el.scrollTop - el.clientHeight > Math.max(600, el.clientHeight * 1.2);
+    setLoinDuBas((v) => (v === loin ? v : loin));
+  };
+  const redescendre = () => {
+    const el = scrollRef.current;
+    if (!el) return;
+    el.scrollTop = el.scrollHeight;
+    setLoinDuBas(false);
+  };
   const fileRef = useRef(null);
   const cameraRef = useRef(null);
   const champRef = useRef(null);
@@ -638,6 +653,8 @@ image_url: uploadedUrl,
   const vus = positionsVu(visibles, otherParticipants);
   const profilDe = (uid) => profiles.find((p) => p.created_by_id === uid) || { created_by_id: uid, display_name: nameOf(uid) };
   const dernier = visibles[visibles.length - 1];
+  // 1.4.31 : la pastille « Réagir » n'apparaît que sur le dernier message de la discussion (comme Messenger).
+  const dernierMessage = [...visibles].reverse().find((x) => !x.evenement);
   const typer = conversation.typing_user_id ? profilDe(conversation.typing_user_id) : null;
 
   // Plein écran façon Messenger : la conversation occupe tout l'écran (nom en
@@ -731,6 +748,7 @@ image_url: uploadedUrl,
       {/* Messages */}
       <div
         ref={scrollRef}
+        onScroll={surDefilement}
         className="relative z-[1] flex-1 overflow-y-auto overflow-x-hidden px-3 md:px-6 py-4 space-y-1 selectable mx-auto w-full max-w-3xl"
       >
         {messages.length === 0 ? (
@@ -796,6 +814,7 @@ image_url: uploadedUrl,
           const isLastOfGroup = !nextSame;
           const peutGlisser = !selection && editing?.id !== m.id && !groupeSupprime && !automatique;
           const avecActions = !selection && !automatique && !infoAppel && !m.sondage && editing?.id !== m.id;
+          const avecReaction = avecActions && m === dernierMessage;
           return (
             <div
               key={m.id}
@@ -860,8 +879,8 @@ image_url: uploadedUrl,
                     </div>
                   </div>
                 )}
-                {/* 1.4.31 : façon Messenger — Réagir accroché sous le coin de la bulle, Transférer en rond à côté. */}
-                <div className={`flex items-center gap-2 ${mine ? "flex-row-reverse" : ""} ${avecActions ? "mb-5" : ""}`}>
+                {/* 1.4.31 : façon Messenger — Réagir accroché sous le coin de la DERNIÈRE bulle, Transférer en rond à côté de chaque bulle. */}
+                <div className={`flex items-center gap-2 ${mine ? "flex-row-reverse" : ""} ${avecReaction ? "mb-5" : ""}`}>
                 <div className="relative w-fit min-w-0 max-w-full">
                 <div
                   onPointerDown={(e) => { if (!selection) onPointerDownMenu(e, m); }}
@@ -928,7 +947,7 @@ image_url: uploadedUrl,
                   {/* 1.4.13 : « En service » : la personne choisit si les membres peuvent la contacter. */}
                   {automatique && !mine && estDemandeService(m.text) && <CarteService />}
                 </div>
-                {avecActions && (
+                {avecReaction && (
                   <ActionsMessage
                     mine={mine}
                     maReaction={reactionsDe(m)[user.id]}
@@ -943,7 +962,7 @@ image_url: uploadedUrl,
                   const rs = resumeReactions(reactionsDe(m));
                   if (!rs.total) return null;
                   return (
-                    <div className={`relative z-[1] ${avecActions ? "-mt-1" : "-mt-2"} flex ${mine ? "justify-end pr-2" : "justify-start pl-2"}`}>
+                    <div className={`relative z-[1] ${avecReaction ? "-mt-1" : "-mt-2"} flex ${mine ? "justify-end pr-2" : "justify-start pl-2"}`}>
                       <motion.button
                         key={`${rs.emojis.join("")}-${rs.total}`}
                         type="button"
@@ -1012,6 +1031,18 @@ image_url: uploadedUrl,
           ))}
         </AnimatePresence>
         <BulleEcrit visible={typing === true} profil={typer} nom={typer ? nomCourt(typer.created_by_id, typer.display_name) : ""} />
+        {loinDuBas && (
+          <div className="pointer-events-none sticky bottom-3 z-[3] flex justify-center pt-2">
+            <button
+              type="button"
+              onClick={redescendre}
+              aria-label="Revenir aux derniers messages"
+              className="pointer-events-auto grid h-11 w-11 place-items-center rounded-full border border-border bg-card text-primary shadow-lg transition active:scale-90"
+            >
+              <ArrowDown className="h-5 w-5" />
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Reply preview */}

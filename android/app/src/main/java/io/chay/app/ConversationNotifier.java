@@ -67,8 +67,12 @@ final class ConversationNotifier {
         String route = data.getString("route");
         if (route == null || !route.startsWith("/") || route.startsWith("//")) route = "/messages?c=" + conversation;
 
+        // 1.4.31 : message de groupe (« Jean a écrit dans Jeunes de Chay ») -> la bulle porte la photo du groupe
+        // (envoyée par le serveur à la place de celle de l'expéditeur) et le nom du groupe.
+        String nomBulle = nomDeBulle(expediteur);
+
         creerCanal(ctx);
-        IconCompat icone = IconCompat.createWithAdaptiveBitmap(avatar(data.getString("avatar"), expediteur));
+        IconCompat icone = IconCompat.createWithAdaptiveBitmap(avatar(data.getString("avatar"), nomBulle));
         Person moi = new Person.Builder().setName("Vous").setKey("moi").build();
         Person lui = new Person.Builder().setName(expediteur).setKey("u_" + conversation).setIcon(icone).setImportant(true).build();
 
@@ -77,7 +81,7 @@ final class ConversationNotifier {
         Intent ouvrirRaccourci = intentionOuvrir(ctx, MainActivity.class, conversation, route).setAction(Intent.ACTION_VIEW);
         ShortcutInfoCompat sc = new ShortcutInfoCompat.Builder(ctx, raccourci)
             .setLongLived(true)
-            .setShortLabel(expediteur)
+            .setShortLabel(nomBulle)
             .setIcon(icone)
             .setPerson(lui)
             .setLocusId(new LocusIdCompat(raccourci))
@@ -313,6 +317,14 @@ final class ConversationNotifier {
                 .build());
         nm.createNotificationChannel(canal);
         nm.deleteNotificationChannel("chay-messages"); // ancien canal, sans son Chay
+    }
+
+    static String nomDeBulle(String expediteur) {
+        String marque = " a écrit dans ";
+        int i = expediteur.indexOf(marque);
+        if (i <= 0) return expediteur;
+        String groupe = expediteur.substring(i + marque.length()).trim();
+        return groupe.isEmpty() ? expediteur : groupe;
     }
 
     private static String texte(String v, String defaut) {

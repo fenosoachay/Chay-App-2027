@@ -192,10 +192,15 @@ function messagePush(messageRecord) {
   const texteEntier = (t) => { const s = String(t || '').trim(); return s.length > 300 ? `${s.slice(0, 299)}…` : s; };
   const preview = isImageOnly ? '📷 Photo' : apercuPj || (m.text ? texteEntier(m.text) : '');
   // 1.4.29 : message de groupe -> « Jean a écrit dans Nom du groupe » (titre et nom affiché), pour le distinguer d'un message privé.
+  // 1.4.31 : la bulle Android d'un message de groupe porte la PHOTO DU GROUPE (et son nom), pas celle de l'expéditeur.
   let groupeTitre = '';
+  let groupePhoto = '';
   try {
     const convG = fn.findById('Conversation', m.conversation_id);
-    if (convG && convG.getString('type') === 'group') groupeTitre = String(convG.getString('name') || '').trim() || 'Groupe';
+    if (convG && convG.getString('type') === 'group') {
+      groupeTitre = String(convG.getString('name') || '').trim() || 'Groupe';
+      groupePhoto = String(convG.getString('photo_url') || '').trim();
+    }
   } catch (_) { /* message privé */ }
   const expediteurAffiche = groupeTitre ? `${senderName} a écrit dans ${groupeTitre}`.slice(0, 80) : senderName;
   const title = groupeTitre ? expediteurAffiche : (isImageOnly ? 'Vous avez reçu une photo' : `${senderName} vous a envoyé un message`);
@@ -296,7 +301,8 @@ Pas encore l'application ? ${APK_URL}`)) {
       try {
         const rs = push.sendToUsers([uid], {
           title: titresSpeciaux[uid], body: preview || notifBody, target_type: 'message', target_id: m.conversation_id,
-          style: 'conversation', expediteur: expediteurAffiche, avatar: senderProfileS ? senderProfileS.getString('avatar_url') : '',
+          style: 'conversation', expediteur: expediteurAffiche,
+          avatar: groupeTitre ? groupePhoto : (senderProfileS ? senderProfileS.getString('avatar_url') : ''),
         }, 'sendMessagePush');
         pushSent += (rs.sent || 0) + ((rs.webPush && rs.webPush.sent) || 0);
       } catch (_) { /* compté comme non envoyé */ }
@@ -308,7 +314,8 @@ Pas encore l'application ? ${APK_URL}`)) {
     const senderProfile = fn.findOne($app, 'MemberProfile', 'created_by_id = {:u}', '-base44_created_date,-created', { u: senderId });
     const r = push.sendToUsers(normaux, {
       title, body: preview || notifBody, target_type: 'message', target_id: m.conversation_id,
-      style: 'conversation', expediteur: expediteurAffiche, avatar: senderProfile ? senderProfile.getString('avatar_url') : '',
+      style: 'conversation', expediteur: expediteurAffiche,
+      avatar: groupeTitre ? groupePhoto : (senderProfile ? senderProfile.getString('avatar_url') : ''),
     }, 'sendMessagePush');
     pushBlocked = r.blocked || 0;
     pushMode = r.mode || pushMode;

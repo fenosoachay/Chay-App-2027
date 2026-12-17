@@ -58,7 +58,10 @@ test("natif : bulle Android 11+ avec repli conversation (photo, nom, réponse ra
 
 test("serveur : push d'un message en style conversation (nom, photo https), priorité haute ; anciennes APK inchangées", () => {
   const notif = brut("pocketbase/pb_hooks/lib/notifications.js");
-  assert.match(notif, /style: 'conversation', expediteur: expediteurAffiche, avatar:/);
+  assert.match(notif, /style: 'conversation', expediteur: expediteurAffiche,\s*avatar:/);
+  // 1.4.31 : message de groupe -> la bulle porte la photo du groupe, pas celle de l'expéditeur.
+  assert.equal((notif.match(/avatar: groupeTitre \? groupePhoto :/g) || []).length, 2);
+  assert.match(brut("android/app/src/main/java/io/chay/app/ConversationNotifier.java"), /avatar\(data\.getString\("avatar"\), nomBulle\)/);
   // 1.4.29 : message de groupe -> « Jean a écrit dans Nom du groupe ».
   assert.match(notif, /groupeTitre \? `\$\{senderName\} a écrit dans \$\{groupeTitre\}`/);
   const push = brut("pocketbase/pb_hooks/lib/push.js");
