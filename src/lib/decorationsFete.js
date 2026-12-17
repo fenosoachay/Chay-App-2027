@@ -29,6 +29,10 @@ export function nettoyerDecorations(liste) {
 const BASE = { neige: 30, confettis: 30, paillettes: 34, etoiles: 24, lucioles: 14, pluieor: 28, petales: 16, feuilles: 12, coeurs: 10, bulles: 12, ballons: 6, lanternes: 7, papillons: 5, colombes: 3, serpentins: 8, boules: 6 };
 const PAL = ["#4A6CFE", "#8A56E2", "#FF57B2", "#FFC21A", "#22C55E", "#38BDF8"];
 const R = (a, b) => a + Math.random() * (b - a);
+// 1.4.29 : mode clair : neige, paillettes, étoiles, pluie d'or… étaient blanches ou jaune pâle, presque invisibles
+// sur fond clair. En mode clair, les mêmes formes sont dessinées en teintes plus soutenues (relu toutes les secondes).
+let clair = false;
+const estClair = () => typeof document !== "undefined" && !document.documentElement.classList.contains("dark");
 
 function couche(type, W, H, k) {
   const aire = Math.min(3, Math.max(0.5, (W * H) / (360 * 640)));
@@ -132,8 +136,8 @@ function dessiner(L, x, W, H, t, sp) {
     switch (L.type) {
       case "neige":
         q.y += q.v * 0.55 * sp; q.x += Math.sin(t / 40 + q.k) * 0.35; if (q.y > H + 8) { q.y = -8; q.x = R(0, W); }
-        if (q.s > 0.85) { x.strokeStyle = "rgba(255,255,255,.9)"; x.lineWidth = 0.9; cristal(x, q.x, q.y, 4 + q.s * 2, t / 90 + q.k); } else {
-          const g = x.createRadialGradient(q.x, q.y, 0, q.x, q.y, 2.6 * q.s + 1); g.addColorStop(0, "rgba(255,255,255,.95)"); g.addColorStop(1, "rgba(255,255,255,0)");
+        if (q.s > 0.85) { x.strokeStyle = clair ? "rgba(96,130,196,.95)" : "rgba(255,255,255,.9)"; x.lineWidth = clair ? 1.2 : 0.9; cristal(x, q.x, q.y, 4 + q.s * 2, t / 90 + q.k); } else {
+          const g = x.createRadialGradient(q.x, q.y, 0, q.x, q.y, 2.6 * q.s + 1); g.addColorStop(0, clair ? "rgba(110,145,210,.95)" : "rgba(255,255,255,.95)"); g.addColorStop(1, clair ? "rgba(110,145,210,0)" : "rgba(255,255,255,0)");
           x.fillStyle = g; x.beginPath(); x.arc(q.x, q.y, 2.6 * q.s + 1, 0, 7); x.fill();
         }
         break;
@@ -145,26 +149,26 @@ function dessiner(L, x, W, H, t, sp) {
       }
       case "paillettes": {
         q.y += q.v * 0.35 * sp; if (q.y > H) q.y = -4; const al = Math.pow(Math.abs(Math.sin(t / 10 + q.k)), 3);
-        x.fillStyle = `rgba(255,215,90,${0.25 + 0.75 * al})`; etoile4(x, q.x, q.y, 1.2 + al * 3.2);
+        x.fillStyle = clair ? `rgba(205,140,0,${0.4 + 0.6 * al})` : `rgba(255,215,90,${0.25 + 0.75 * al})`; etoile4(x, q.x, q.y, 1.2 + al * 3.2);
         break;
       }
       case "etoiles": {
         const a = 0.15 + 0.85 * Math.pow(Math.abs(Math.sin(t / 32 + q.k)), 2);
-        x.fillStyle = `rgba(255,240,190,${a})`; etoile4(x, q.x, ((q.y % H) + H) % H, 2 + q.s * 3.5 * a);
+        x.fillStyle = clair ? `rgba(200,138,0,${Math.min(1, a + 0.2)})` : `rgba(255,240,190,${a})`; etoile4(x, q.x, ((q.y % H) + H) % H, 2 + q.s * 3.5 * a);
         break;
       }
       case "lucioles": {
         q.x += Math.cos(t / 50 + q.k) * 0.45 * sp; q.y += Math.sin(t / 60 + q.k) * 0.35 * sp;
         const a = Math.pow(Math.abs(Math.sin(t / 28 + q.k)), 2), xx = ((q.x % W) + W) % W, yy = ((q.y % H) + H) % H;
-        const g = x.createRadialGradient(xx, yy, 0, xx, yy, 8); g.addColorStop(0, `rgba(230,255,140,${a})`); g.addColorStop(0.3, `rgba(200,255,90,${a * 0.5})`); g.addColorStop(1, "rgba(200,255,90,0)");
+        const g = x.createRadialGradient(xx, yy, 0, xx, yy, 8); g.addColorStop(0, clair ? `rgba(120,170,0,${a})` : `rgba(230,255,140,${a})`); g.addColorStop(0.3, clair ? `rgba(120,170,0,${a * 0.5})` : `rgba(200,255,90,${a * 0.5})`); g.addColorStop(1, "rgba(200,255,90,0)");
         x.fillStyle = g; x.beginPath(); x.arc(xx, yy, 8, 0, 7); x.fill();
         break;
       }
       case "pluieor": {
         q.y += (1.6 + q.v * 2) * sp; if (q.y > H) q.y = -12;
-        const g = x.createLinearGradient(q.x, q.y, q.x, q.y + 10); g.addColorStop(0, "rgba(255,194,26,0)"); g.addColorStop(1, `rgba(255,214,90,${0.4 + q.s * 0.6})`);
+        const g = x.createLinearGradient(q.x, q.y, q.x, q.y + 10); g.addColorStop(0, "rgba(255,194,26,0)"); g.addColorStop(1, clair ? `rgba(200,135,0,${0.55 + q.s * 0.45})` : `rgba(255,214,90,${0.4 + q.s * 0.6})`);
         x.strokeStyle = g; x.lineWidth = 1.2; x.beginPath(); x.moveTo(q.x, q.y); x.lineTo(q.x, q.y + 10); x.stroke();
-        x.fillStyle = "rgba(255,236,160,.9)"; x.beginPath(); x.arc(q.x, q.y + 10, 0.9, 0, 7); x.fill();
+        x.fillStyle = clair ? "rgba(190,125,0,.95)" : "rgba(255,236,160,.9)"; x.beginPath(); x.arc(q.x, q.y + 10, 0.9, 0, 7); x.fill();
         break;
       }
       case "petales":
@@ -222,7 +226,7 @@ function dessiner(L, x, W, H, t, sp) {
       case "boules": {
         const n = L.p.length, bxx = ((q.i + 0.5) * W) / n, len = 18 + (q.i % 3) * 14, sw = Math.sin(t / 35 + q.i) * 0.16;
         const ex = bxx + Math.sin(sw) * len, ey = Math.cos(sw) * len, col = ["#DC2626", "#F59E0B", "#16A34A", "#2563EB", "#DB2777", "#7C3AED"][q.i % 6];
-        x.strokeStyle = "rgba(255,230,170,.55)"; x.lineWidth = 0.8; x.beginPath(); x.moveTo(bxx, 0); x.lineTo(ex, ey); x.stroke();
+        x.strokeStyle = clair ? "rgba(140,100,30,.75)" : "rgba(255,230,170,.55)"; x.lineWidth = 0.8; x.beginPath(); x.moveTo(bxx, 0); x.lineTo(ex, ey); x.stroke();
         x.fillStyle = "#d4af37"; x.fillRect(ex - 2, ey, 4, 3);
         const g = x.createRadialGradient(ex - 2, ey + 5, 0.5, ex, ey + 7, 7); g.addColorStop(0, "#fff"); g.addColorStop(0.3, col); g.addColorStop(1, "#111");
         x.fillStyle = g; x.beginPath(); x.arc(ex, ey + 8, 6, 0, 7); x.fill();
@@ -242,26 +246,26 @@ function dessiner(L, x, W, H, t, sp) {
       x.fillStyle = "#555"; x.fillRect(gx - 1.5, gy - 1, 3, 3);
       const hg = x.createRadialGradient(gx, gy + 6, 0, gx, gy + 6, 10); hg.addColorStop(0, cc); hg.addColorStop(1, "rgba(0,0,0,0)");
       x.globalAlpha = on * 0.6; x.fillStyle = hg; x.beginPath(); x.arc(gx, gy + 6, 10, 0, 7); x.fill();
-      x.globalAlpha = 0.4 + 0.6 * on; x.fillStyle = cc; x.beginPath(); x.ellipse(gx, gy + 6, 2.6, 4, 0, 0, 7); x.fill();
+      x.globalAlpha = clair ? 0.75 + 0.25 * on : 0.4 + 0.6 * on; x.fillStyle = cc; x.beginPath(); x.ellipse(gx, gy + 6, 2.6, 4, 0, 0, 7); x.fill();
       x.fillStyle = `rgba(255,255,255,${0.6 * on})`; x.beginPath(); x.ellipse(gx - 0.8, gy + 4.5, 0.7, 1.4, 0, 0, 7); x.fill();
       x.globalAlpha = 1;
     }
   }
   if (L.type === "filante") {
     const ph = t % 170;
-    for (let s = 0; s < 14; s++) { x.fillStyle = `rgba(255,255,255,${0.2 + 0.5 * Math.abs(Math.sin(t / 40 + s))})`; x.fillRect((s * 37 + 11) % W, (s * 29 + 7) % H, 1.3, 1.3); }
+    for (let s = 0; s < 14; s++) { x.fillStyle = clair ? `rgba(90,100,170,${0.35 + 0.5 * Math.abs(Math.sin(t / 40 + s))})` : `rgba(255,255,255,${0.2 + 0.5 * Math.abs(Math.sin(t / 40 + s))})`; x.fillRect((s * 37 + 11) % W, (s * 29 + 7) % H, 1.3, 1.3); }
     if (ph < 50) {
       const sx = W * 0.95 - ph * 3.4 * (W / 360), sy = 8 + ph * 1.3;
-      const g = x.createLinearGradient(sx, sy, sx + 60, sy - 24); g.addColorStop(0, "rgba(255,248,220,1)"); g.addColorStop(1, "rgba(160,180,255,0)");
+      const g = x.createLinearGradient(sx, sy, sx + 60, sy - 24); g.addColorStop(0, clair ? "rgba(210,150,20,1)" : "rgba(255,248,220,1)"); g.addColorStop(1, "rgba(160,180,255,0)");
       x.strokeStyle = g; x.lineWidth = 2.2; x.lineCap = "round"; x.beginPath(); x.moveTo(sx, sy); x.lineTo(sx + 60, sy - 24); x.stroke();
-      x.fillStyle = "#fff"; x.beginPath(); x.arc(sx, sy, 2, 0, 7); x.fill();
+      x.fillStyle = clair ? "#d49a00" : "#fff"; x.beginPath(); x.arc(sx, sy, 2, 0, 7); x.fill();
     }
   }
   if (L.type === "rayons") {
-    x.save(); x.translate(W / 2, -14); x.rotate(Math.sin(t / 140) * 0.12); x.globalCompositeOperation = "lighter";
+    x.save(); x.translate(W / 2, -14); x.rotate(Math.sin(t / 140) * 0.12); x.globalCompositeOperation = clair ? "source-over" : "lighter";
     for (let r = -5; r <= 5; r++) {
       const w = 0.035 + (r % 2 ? 0 : 0.02), a = 0.14 + 0.08 * Math.sin(t / 50 + r);
-      const g = x.createLinearGradient(0, 0, 0, H * 1.3); g.addColorStop(0, `rgba(255,222,140,${a})`); g.addColorStop(1, "rgba(255,222,140,0)");
+      const g = x.createLinearGradient(0, 0, 0, H * 1.3); g.addColorStop(0, clair ? `rgba(235,170,40,${a * 0.9})` : `rgba(255,222,140,${a})`); g.addColorStop(1, "rgba(255,222,140,0)");
       x.fillStyle = g; x.beginPath(); x.moveTo(0, 0); x.lineTo(Math.tan(r * 0.16 - w) * H * 1.3, H * 1.3); x.lineTo(Math.tan(r * 0.16 + w) * H * 1.3, H * 1.3); x.fill();
     }
     x.restore();
@@ -275,7 +279,7 @@ function dessiner(L, x, W, H, t, sp) {
       for (let a = 0; a < f.n; a++) {
         const an = (a / f.n) * 6.28, px = f.x + Math.cos(an) * rr, py = f.y + Math.sin(an) * rr + f.t * f.t * 0.006;
         x.globalAlpha = al; x.strokeStyle = f.c; x.lineWidth = 1.4; x.beginPath(); x.moveTo(f.x + Math.cos(an) * rr * 0.6, f.y + Math.sin(an) * rr * 0.6); x.lineTo(px, py); x.stroke();
-        x.fillStyle = "#fff"; x.beginPath(); x.arc(px, py, 1.1, 0, 7); x.fill();
+        x.fillStyle = clair ? f.c : "#fff"; x.beginPath(); x.arc(px, py, 1.1, 0, 7); x.fill();
       }
       x.globalAlpha = 1;
     }
@@ -308,6 +312,7 @@ export function demarrerDecorations(canvas, { types = [], intensite = "moyenne",
     dimensionner();
     if (!W) return;
     t += 1;
+    if (t === 1 || t % 60 === 0) clair = estClair();
     x.clearRect(0, 0, W, H);
     for (const L of couches) dessiner(L, x, W, H, t, sp);
   };
