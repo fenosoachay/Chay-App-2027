@@ -9,6 +9,16 @@ export const debutAudioAppel = (hautParleur) => (audioNatif() ? ChayAppelAudio.d
 export const hautParleurAppel = (actif) => (audioNatif() ? ChayAppelAudio.hautParleur({ actif }).catch(() => null) : Promise.resolve(null));
 export const finAudioAppel = () => (audioNatif() ? ChayAppelAudio.fin().catch(() => null) : Promise.resolve(null));
 
+// 1.4.29 : panneau « Son » de l'appel (téléphone, tablette) : volume de l'appel et sortie du son.
+// Ancienne APK sans ces fonctions : null / [] (le panneau garde le réglage du navigateur).
+export const volumeAppel = (niveau) => (audioNatif()
+  ? ChayAppelAudio.volume(niveau == null ? {} : { niveau }).then((r) => (typeof r?.niveau === "number" ? r.niveau : null)).catch(() => null)
+  : Promise.resolve(null));
+export const sortiesAppel = () => (audioNatif()
+  ? ChayAppelAudio.sorties().then((r) => ({ sorties: Array.isArray(r?.sorties) ? r.sorties : [], actuelle: r?.actuelle || null })).catch(() => ({ sorties: [], actuelle: null }))
+  : Promise.resolve({ sorties: [], actuelle: null }));
+export const choisirSortieAppel = (type) => (audioNatif() ? ChayAppelAudio.choisirSortie({ type }).then((r) => Boolean(r?.ok)).catch(() => false) : Promise.resolve(false));
+
 // Appel reçu app fermée (notification plein écran, AppelNotifier) : action choisie dans la notification.
 export const actionAppelEnAttente = () => (audioNatif() ? ChayAppelAudio.actionEnAttente().catch(() => ({})) : Promise.resolve({}));
 export const fermerNotificationAppel = (appelId) => (audioNatif() && appelId ? ChayAppelAudio.fermerNotification({ appel_id: appelId }).catch(() => null) : Promise.resolve(null));

@@ -1,8 +1,11 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ChevronLeft, Eye, Heart, Pause, Volume2, VolumeX } from "lucide-react";
+import { ChevronLeft, Heart, Pause, Share2 } from "lucide-react";
+import { partagerTexte } from "@/lib/partage";
+import { SITE } from "@/lib/enLigne";
+import { toast } from "@/components/ui/use-toast";
 import { subscribeMediaControl } from "@/lib/mediaControl";
 import { useBackHandler } from "@/hooks/useBackHandler";
-import { compterVue, useCompteur } from "@/hooks/useCompteurVues";
+import { compterVue } from "@/hooks/useCompteurVues";
 import { useJaimes } from "@/hooks/useJaimes";
 import Description from "@/components/media/Description";
 import { infosConnues } from "@/lib/infosVideo";
@@ -33,14 +36,13 @@ function Action({ label, valeur, onClick, children, actif = false }) {
   );
 }
 
-function Vues({ item }) {
-  const n = useCompteur({ type: "piste", id: item.track_id }, item.listen_count);
-  return (
-    <div className="flex w-14 flex-col items-center gap-1" aria-label={`${n || 0} vues`}>
-      <span className={CARRE}><Eye className="h-6 w-6" /></span>
-      <span className="max-w-full truncate text-[11px] font-bold drop-shadow">{compact(Math.max(0, Math.floor(Number(n) || 0)))}</span>
-    </div>
-  );
+// 1.4.29 : lien de la vidéo (site des membres ; l'app l'ouvre si elle est installée).
+function lienVideo(r) {
+  const q = (v) => encodeURIComponent(String(v));
+  let cat = "films";
+  try { cat = new URLSearchParams(window.location.search).get("cat") || cat; } catch { /* adresse illisible */ }
+  if (!/^[a-z_-]{1,30}$/.test(cat)) cat = "films";
+  return `${SITE}/media?cat=${cat}${r.playlist_id ? `&playlist=${q(r.playlist_id)}` : ""}&track=${q(r.track_id || r.id)}`;
 }
 
 export default function DefilementVertical({ items, depart = 0, titre, onClose }) {
@@ -109,7 +111,8 @@ export default function DefilementVertical({ items, depart = 0, titre, onClose }
         v.muted = muet;
         if (!enPause) {
           v.play().catch(() => {
-            // Navigateur qui refuse le son sans geste : on relance en muet (le bouton son permet de le remettre).
+            // Navigateur qui refuse le son sans geste : on relance en muet ; 1.4.29 : le premier toucher remet le son
+            // (plus de bouton son : chaque vidéo démarre avec le son).
             v.muted = true;
             setMuet(true);
             v.play().catch(() => {});
@@ -127,9 +130,10 @@ export default function DefilementVertical({ items, depart = 0, titre, onClose }
   const basculerPause = useCallback(() => {
     const v = videosRef.current[actif];
     if (!v) return;
+    if (muet) { setMuet(false); v.muted = false; if (v.paused) { setEnPause(false); v.play().catch(() => {}); } return; }
     if (v.paused) { setEnPause(false); v.play().catch(() => {}); }
     else { setEnPause(true); v.pause(); }
-  }, [actif]);
+  }, [actif, muet]);
 
   // Toucher la barre : la vidéo saute à cet endroit.
   const allerA = (e) => {
@@ -203,8 +207,8 @@ export default function DefilementVertical({ items, depart = 0, titre, onClose }
               </div>
             )}
 
-            {/* Colonne de droite, comme TikTok (sans bouton Partager, retiré à la demande). */}
-            <div className="absolute right-2 bottom-[max(6rem,calc(var(--sa-bottom)+5rem))] z-10 flex flex-col items-end gap-4">
+            {/* Colonne de droite : 1.4.29 : seulement Réaction et Partager, bien espacés (plus de son ni de vues). */}
+            <div className="absolute right-2 bottom-[max(7rem,calc(var(--sa-bottom)+6rem))] z-10 flex flex-col items-end gap-7">
               <div className="relative">
                 <Action
                   label={jaimes.maReaction(r.track_id) ? "Changer ou retirer ma réaction" : "Réagir"}
@@ -233,10 +237,16 @@ export default function DefilementVertical({ items, depart = 0, titre, onClose }
                   </div>
                 )}
               </div>
-              <Action label={muet ? "Activer le son" : "Couper le son"} onClick={() => setMuet((m) => !m)}>
-                {muet ? <VolumeX className="h-6 w-6" /> : <Volume2 className="h-6 w-6" />}
+              <Action
+                label="Partager"
+                valeur="Partager"
+                onClick={async () => {
+                  const res = await partagerTexte({ titre: "Partager la vidéo", texte: `${r.title || "Vidéo de l'Église Chay"}\n\n${lienVideo(r)}` });
+                  if (res === "copie") toast({ title: "Lien copié" });
+                }}
+              >
+                <Share2 className="h-6 w-6" />
               </Action>
-              <Vues item={r} />
             </div>
 
             {(r.title || r.description) && (

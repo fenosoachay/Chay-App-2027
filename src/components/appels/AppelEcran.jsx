@@ -14,7 +14,8 @@ import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { DisconnectReason, Room, RoomEvent, Track, VideoPresets } from "livekit-client";
 import { Capacitor } from "@capacitor/core";
-import { ChevronDown, Check, UserPlus, Mic, MicOff, PhoneOff, RefreshCw, SwitchCamera, Video, VideoOff, Volume2, VolumeX, Phone, MessageCircle, X } from "lucide-react";
+import { ChevronDown, Check, UserPlus, Mic, MicOff, PhoneOff, RefreshCw, SwitchCamera, Video, VideoOff, Volume2, Phone, MessageCircle, X } from "lucide-react";
+import SonAppel from "@/components/appels/SonAppel";
 import Avatar from "@/components/messages/Avatar";
 import useMemberDirectory from "@/hooks/useMemberDirectory";
 import { useBackHandler } from "@/hooks/useBackHandler";
@@ -120,6 +121,9 @@ function useVoixDistantes(room, surBlocage) {
       if (!track || track.kind !== Track.Kind.Audio || els.has(track.sid)) return;
       const el = track.attach();
       el.autoplay = true;
+      // 1.4.29 : volume choisi dans le panneau « Son » (navigateur).
+      const vol = Number(boite.dataset.volume);
+      if (Number.isFinite(vol) && vol >= 0 && vol <= 1) el.volume = vol;
       el.setAttribute("playsinline", "");
       boite.appendChild(el);
       els.set(track.sid, el);
@@ -179,6 +183,7 @@ export default function AppelEcran({ session, user, attente, onRepondreAttente, 
   const [camera, setCamera] = useState(appel.type === "video");
   const [face, setFace] = useState("user");
   const [hp, setHp] = useState(appel.type === "video");
+  const [sonOuvert, setSonOuvert] = useState(false); // 1.4.29 : panneau « Son » (volume, sortie, micro)
   const [debut, setDebut] = useState(null);
   const [reconnexion, setReconnexion] = useState(false);
   const [moiEnGrand, setMoiEnGrand] = useState(false); // 1.4.27 : toucher la vignette échange les deux vidéos
@@ -440,7 +445,6 @@ export default function AppelEcran({ session, user, attente, onRepondreAttente, 
     const pub = room.localParticipant.getTrackPublication(Track.Source.Camera);
     try { await pub?.track?.restartTrack({ facingMode: suivant }); setFace(suivant); } catch { /* une seule caméra */ }
   };
-  const basculerHp = () => { const v = !hp; setHp(v); hautParleurAppel(v); };
 
   const autres = [...room.remoteParticipants.values()];
   const nomDe = (p) => nameOf(p.identity, p.name);
@@ -648,9 +652,10 @@ export default function AppelEcran({ session, user, attente, onRepondreAttente, 
         ) : !fin ? (
           <div className="mx-auto flex max-w-sm items-start justify-between gap-1 rounded-[2rem] bg-black/25 px-3 py-3 backdrop-blur-md">
             <Rond onClick={basculerCamera} actif={camera} label={camera ? "Caméra" : "Caméra"}>{camera ? <Video className="h-6 w-6" /> : <VideoOff className="h-6 w-6" />}</Rond>
-            {camera
-              ? <Rond onClick={retourner} label="Retourner"><SwitchCamera className="h-6 w-6" /></Rond>
-              : audioNatif() && <Rond onClick={basculerHp} actif={!hp} label="Haut-parleur">{hp ? <Volume2 className="h-6 w-6" /> : <VolumeX className="h-6 w-6" />}</Rond>}
+            {camera && <Rond onClick={retourner} label="Retourner"><SwitchCamera className="h-6 w-6" /></Rond>}
+            {/* 1.4.29 : « Son » remplace le bouton haut-parleur : volume, sortie (haut-parleur, oreille, casque,
+                Bluetooth, haut-parleurs de l'ordinateur) et micro — téléphone, tablette et ordinateur. */}
+            <Rond onClick={() => setSonOuvert(true)} label="Son"><Volume2 className="h-6 w-6" /></Rond>
             <Rond onClick={basculerMicro} actif={micro} label={micro ? "Micro" : "Muet"}>{micro ? <Mic className="h-6 w-6" /> : <MicOff className="h-6 w-6" />}</Rond>
             <Rond rouge onClick={raccrocher} label="Raccrocher"><PhoneOff className="h-6 w-6" /></Rond>
           </div>
@@ -661,6 +666,7 @@ export default function AppelEcran({ session, user, attente, onRepondreAttente, 
         )}
         {reconnexion && !fin && <div className="mt-2 flex items-center justify-center gap-1.5 text-xs text-white/75"><RefreshCw className="h-3.5 w-3.5 animate-spin" /> Reconnexion…</div>}
       </div>
+      {sonOuvert && !fin && <SonAppel room={room} onFermer={() => setSonOuvert(false)} onSortie={(t) => setHp(t === "hautparleur")} />}
       {ajout && !fin && (() => {
         const connectes = new Set([user.id, ...autres.map((p) => p.identity)]);
         const invites = new Set((appel.invites || []).filter((x) => x && Date.now() - Number(x.at || 0) < 60000).map((x) => x.id));

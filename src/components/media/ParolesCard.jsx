@@ -86,7 +86,7 @@ export default function ParolesCard({ texte, variante = "carte" }) {
         {/* 1.4.28 : hauteur fixe (avant : la fenêtre se recentrait — elle « bougeait » — dès que son contenu changeait :
             musique chargée, notes affichées) ; titre à gauche avec la place de la croix ; boutons Écouter / Notes
             en dessous (avant : collés sous la croix de fermeture). */}
-        <DialogContent className={`max-w-2xl h-[88dvh] max-h-[88dvh] content-start overflow-y-auto sm:rounded-3xl ${depuisNotif ? "chay-brille" : ""}`}>
+        <DialogContent className={`max-w-2xl h-[88dvh] max-h-[88dvh] content-start grid-cols-[minmax(0,1fr)] overflow-y-auto overflow-x-hidden [overflow-wrap:anywhere] sm:rounded-3xl ${depuisNotif ? "chay-brille" : ""}`}>
           <div>
             {depuisNotif && <BadgeNotification className="mb-3" />}
             <DialogHeader className="space-y-0 px-10">

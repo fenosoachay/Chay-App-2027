@@ -191,7 +191,14 @@ function messagePush(messageRecord) {
   // 1.4.26 : texte du message en entier (avant : coupé à 60 caractères), jusqu'à la limite des notifications (300).
   const texteEntier = (t) => { const s = String(t || '').trim(); return s.length > 300 ? `${s.slice(0, 299)}…` : s; };
   const preview = isImageOnly ? '📷 Photo' : apercuPj || (m.text ? texteEntier(m.text) : '');
-  const title = isImageOnly ? 'Vous avez reçu une photo' : `${senderName} vous a envoyé un message`;
+  // 1.4.29 : message de groupe -> « Jean → Nom du groupe » (titre et nom affiché), pour le distinguer d'un message privé.
+  let groupeTitre = '';
+  try {
+    const convG = fn.findById('Conversation', m.conversation_id);
+    if (convG && convG.getString('type') === 'group') groupeTitre = String(convG.getString('name') || '').trim() || 'Groupe';
+  } catch (_) { /* message privé */ }
+  const expediteurAffiche = groupeTitre ? `${senderName} → ${groupeTitre}`.slice(0, 80) : senderName;
+  const title = groupeTitre ? expediteurAffiche : (isImageOnly ? 'Vous avez reçu une photo' : `${senderName} vous a envoyé un message`);
   const notifBody = isImageOnly ? `${senderName} vous a envoyé une photo` : apercuPj || (m.text ? texteEntier(m.text) : '');
 
   // Compteurs gardés pour le bilan (lib/bilan-push.js) : plus aucune notification de cloche pour un message.
@@ -289,7 +296,7 @@ Pas encore l'application ? ${APK_URL}`)) {
       try {
         const rs = push.sendToUsers([uid], {
           title: titresSpeciaux[uid], body: preview || notifBody, target_type: 'message', target_id: m.conversation_id,
-          style: 'conversation', expediteur: senderName, avatar: senderProfileS ? senderProfileS.getString('avatar_url') : '',
+          style: 'conversation', expediteur: expediteurAffiche, avatar: senderProfileS ? senderProfileS.getString('avatar_url') : '',
         }, 'sendMessagePush');
         pushSent += (rs.sent || 0) + ((rs.webPush && rs.webPush.sent) || 0);
       } catch (_) { /* compté comme non envoyé */ }
@@ -301,7 +308,7 @@ Pas encore l'application ? ${APK_URL}`)) {
     const senderProfile = fn.findOne($app, 'MemberProfile', 'created_by_id = {:u}', '-base44_created_date,-created', { u: senderId });
     const r = push.sendToUsers(normaux, {
       title, body: preview || notifBody, target_type: 'message', target_id: m.conversation_id,
-      style: 'conversation', expediteur: senderName, avatar: senderProfile ? senderProfile.getString('avatar_url') : '',
+      style: 'conversation', expediteur: expediteurAffiche, avatar: senderProfile ? senderProfile.getString('avatar_url') : '',
     }, 'sendMessagePush');
     pushBlocked = r.blocked || 0;
     pushMode = r.mode || pushMode;

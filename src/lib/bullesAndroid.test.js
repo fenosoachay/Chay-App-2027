@@ -58,7 +58,9 @@ test("natif : bulle Android 11+ avec repli conversation (photo, nom, réponse ra
 
 test("serveur : push d'un message en style conversation (nom, photo https), priorité haute ; anciennes APK inchangées", () => {
   const notif = brut("pocketbase/pb_hooks/lib/notifications.js");
-  assert.match(notif, /style: 'conversation', expediteur: senderName, avatar:/);
+  assert.match(notif, /style: 'conversation', expediteur: expediteurAffiche, avatar:/);
+  // 1.4.29 : message de groupe -> « Jean → Nom du groupe ».
+  assert.match(notif, /groupeTitre \? `\$\{senderName\} → \$\{groupeTitre\}`/);
   const push = brut("pocketbase/pb_hooks/lib/push.js");
   assert.match(push, /out\.target_type === 'message' && n\.style === 'conversation'/);
   const side = brut("pocketbase/sidecar-push/serveur.mjs");

@@ -7,7 +7,11 @@ import {
   Bell,
   Trash2,
   MoreVertical,
+  MessageCircle,
 } from "lucide-react";
+import { Capacitor } from "@capacitor/core";
+import { ChayConversation } from "@/lib/chayConversation";
+import { toast } from "@/components/ui/use-toast";
 import Avatar from "@/components/messages/Avatar";
 import { base44 } from "@/api/base44Client";
 import { relTime } from "@/hooks/usePresence";
@@ -76,8 +80,8 @@ export default function ConversationItem({
 
   const openAt = (x, y) => {
     setMenu({
-      x: Math.min(x ?? window.innerWidth - 210, window.innerWidth - 210),
-      y: Math.min(y ?? 80, window.innerHeight - 260),
+      x: Math.max(8, Math.min(x ?? window.innerWidth - 250, window.innerWidth - 250)),
+      y: Math.max(8, Math.min(y ?? 80, window.innerHeight - 310)),
     });
   };
 
@@ -86,6 +90,24 @@ export default function ConversationItem({
     longTimer.current = setTimeout(() => openAt(t?.clientX, t?.clientY), 500);
   };
   const cancelLong = () => clearTimeout(longTimer.current);
+
+  // 1.4.29 : appui long › « Ouvrir la bulle de discussion » (Android 11+) : la conversation flotte par-dessus
+  // les autres applications.
+  const bulleDispo = Capacitor.getPlatform?.() === "android";
+  const ouvrirBulle = async () => {
+    setMenu(null);
+    try {
+      const r = await ChayConversation.ouvrirBulle({ conversation: conv.id, nom: title || "Discussion", avatar: typeof avatar === "string" ? avatar : "", route: `/messages?c=${conv.id}` });
+      const res = r?.resultat;
+      if (res === "ok") return;
+      if (res === "version") toast({ title: "Bulle indisponible", description: "Les bulles de discussion demandent Android 11 ou plus récent." });
+      else if (res === "reglages") toast({ title: "Autorisez les bulles", description: "Choisissez « Toutes les conversations » pour Chay, puis réessayez." });
+      else if (res === "notifications") toast({ title: "Notifications désactivées", description: "Autorisez les notifications de Chay pour ouvrir une bulle." });
+      else toast({ title: "Bulle impossible", description: "Réessayez dans un instant.", variant: "destructive" });
+    } catch {
+      toast({ title: "Bulle indisponible", description: "Mettez l'application à jour pour utiliser les bulles.", variant: "destructive" });
+    }
+  };
 
   const togglePin = async () => {
     const arr = conv.pinned_by || [];
@@ -243,10 +265,11 @@ export default function ConversationItem({
         <>
           <div className="fixed inset-0 z-40" onClick={() => setMenu(null)} />
           <div
-            className="fixed z-50 w-52 rounded-2xl border border-border bg-popover shadow-xl overflow-hidden"
+            className="fixed z-50 w-60 rounded-2xl border border-border bg-popover shadow-xl overflow-hidden"
             style={{ left: menu.x, top: menu.y }}
             role="menu"
           >
+            {bulleDispo && <MenuItem icon={MessageCircle} label="Ouvrir la bulle de discussion" onClick={ouvrirBulle} />}
             <MenuItem
               icon={pinned ? PinOff : Pin}
               label={pinned ? "Désépingler" : "Épingler"}

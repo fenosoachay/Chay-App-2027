@@ -426,7 +426,7 @@ export default function GalleryViewer({ items = [], index, onClose, onItemUpdate
           )}
 
           {/* Commentaires : bandeau sous la photo */}
-          {/* 1.4.28 : J'aime 👍, Cœur ❤️, Haha 😂 et Commentaires, chacun dans un carré aux coins arrondis.
+          {/* 1.4.28 : J'aime 👍, Cœur ❤️, Haha 😂 et Commentaires (1.4.29 : icône seule), chacun dans un carré aux coins arrondis.
               Toucher une réaction la choisit ; toucher de nouveau la même la retire ; une autre la remplace. */}
           {!showComments && !sansCommentaires && !pleinEcran && (
             <div className="absolute bottom-[calc(var(--sa-bottom)+1rem)] left-1/2 z-20 flex -translate-x-1/2 items-start gap-2 text-white">
@@ -451,11 +451,14 @@ export default function GalleryViewer({ items = [], index, onClose, onItemUpdate
               })}
               <button
                 onClick={(e) => { e.stopPropagation(); setShowComments(true); }}
-                aria-label="Voir les commentaires"
-                className="flex h-11 items-center gap-1.5 rounded-[13px] border border-white/25 bg-white/10 px-3 text-xs font-semibold text-white transition active:scale-95"
+                aria-label={comments.length > 0 ? `Voir les ${comments.length} commentaires` : "Commenter"}
+                title="Commentaires"
+                className="flex w-12 flex-col items-center gap-1"
               >
-                <MessageCircle className="h-4 w-4" />
-                Commentaires{comments.length > 0 ? ` (${comments.length})` : ""}
+                <span className="grid h-11 w-11 place-items-center rounded-[13px] border border-white/25 bg-white/10 transition active:scale-90">
+                  <MessageCircle className="h-5 w-5" />
+                </span>
+                <span className="h-4 text-[11px] font-bold leading-4 drop-shadow">{comments.length || ""}</span>
               </button>
             </div>
           )}

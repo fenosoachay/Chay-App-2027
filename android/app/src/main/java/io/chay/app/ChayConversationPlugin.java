@@ -61,6 +61,20 @@ public class ChayConversationPlugin extends Plugin {
         call.resolve();
     }
 
+    /** 1.4.29 : ouvrirBulle({ conversation, nom, avatar, route }) -> { resultat: ok | version | reglages | … }. */
+    @PluginMethod
+    public void ouvrirBulle(PluginCall call) {
+        final String conversation = call.getString("conversation");
+        final String nom = call.getString("nom", "");
+        final String avatar = call.getString("avatar", "");
+        final String route = call.getString("route", "");
+        new Thread(() -> {
+            JSObject res = new JSObject();
+            res.put("resultat", ConversationNotifier.ouvrirBulle(getContext(), conversation, nom, avatar, route));
+            call.resolve(res);
+        }, "chay-bulle").start();
+    }
+
     /** 1.4.15 : bulles de conversation facultatives (désactivées par défaut). { actif } pour changer ; renvoie l'état. */
     @PluginMethod
     public void bulles(PluginCall call) {

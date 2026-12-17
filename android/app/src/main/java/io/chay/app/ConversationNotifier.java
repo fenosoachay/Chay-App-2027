@@ -147,7 +147,9 @@ final class ConversationNotifier {
 
         // Bulle (Android 11+) : la conversation s'ouvre dans BubbleActivity, une fenêtre flottante.
         // 1.4.15 : seulement si l'utilisateur l'a choisi dans Réglages › Notifications (désactivé par défaut).
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && bullesActives(ctx)) {
+        // 1.4.29 : ou si la bulle de cette conversation a été ouverte à la main (appui long › « Ouvrir la bulle ») :
+        // un nouveau message ne doit pas la faire disparaître.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && (bullesActives(ctx) || bulleAffichee(ctx, code))) {
             Intent bulle = intentionOuvrir(ctx, BubbleActivity.class, conversation, route);
             PendingIntent piBulle = PendingIntent.getActivity(ctx, code + 2, bulle, PendingIntent.FLAG_UPDATE_CURRENT | mutable);
             b.setBubbleMetadata(new NotificationCompat.BubbleMetadata.Builder(piBulle, icone)
@@ -163,6 +165,108 @@ final class ConversationNotifier {
         } catch (SecurityException refus) {
             return false; // autorisation POST_NOTIFICATIONS refusée
         }
+    }
+
+    /** 1.4.29 : la notification de cette conversation porte-t-elle déjà une bulle ? */
+    private static boolean bulleAffichee(Context ctx, int code) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return false;
+        NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm == null) return false;
+        try {
+            for (android.service.notification.StatusBarNotification sbn : nm.getActiveNotifications()) {
+                if (sbn.getId() == code && TAG.equals(sbn.getTag()) && sbn.getNotification().getBubbleMetadata() != null) return true;
+            }
+        } catch (RuntimeException ignored) {
+            return false;
+        }
+        return false;
+    }
+
+    /**
+     * 1.4.29 : appui long sur une conversation › « Ouvrir la bulle de discussion » : la bulle s'ouvre tout de suite
+     * (sans notification visible). Renvoie "ok", "version" (Android 10 ou moins) ou "reglages" (bulles refusées
+     * dans les réglages du téléphone : la page des réglages des bulles de Chay est ouverte).
+     */
+    static String ouvrirBulle(Context ctx, String conversation, String nom, String avatarUrl, String route) {
+        if (!idValide(conversation)) return "invalide";
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return "version";
+        nom = texte(nom, "Discussion");
+        if (route == null || !route.startsWith("/") || route.startsWith("//")) route = "/messages?c=" + conversation;
+        creerCanal(ctx);
+        NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+        String raccourci = "conv_" + conversation;
+        if (!bullesPermises(nm, raccourci)) {
+            try {
+                Intent reglages = new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_BUBBLE_SETTINGS)
+                    .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, ctx.getPackageName())
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                ctx.startActivity(reglages);
+            } catch (RuntimeException ignored) {
+                // réglage introuvable sur ce téléphone
+            }
+            return "reglages";
+        }
+        IconCompat icone = IconCompat.createWithAdaptiveBitmap(avatar(avatarUrl, nom));
+        Person moi = new Person.Builder().setName("Vous").setKey("moi").build();
+        Person lui = new Person.Builder().setName(nom).setKey("u_" + conversation).setIcon(icone).setImportant(true).build();
+        Intent ouvrirRaccourci = intentionOuvrir(ctx, MainActivity.class, conversation, route).setAction(Intent.ACTION_VIEW);
+        ShortcutInfoCompat sc = new ShortcutInfoCompat.Builder(ctx, raccourci)
+            .setLongLived(true)
+            .setShortLabel(nom)
+            .setIcon(icone)
+            .setPerson(lui)
+            .setLocusId(new LocusIdCompat(raccourci))
+            .setIntent(ouvrirRaccourci)
+            .build();
+        try {
+            ShortcutManagerCompat.pushDynamicShortcut(ctx, sc);
+        } catch (RuntimeException e) {
+            return "erreur";
+        }
+        int code = notificationId(conversation);
+        int mutable = PendingIntent.FLAG_MUTABLE;
+        NotificationCompat.MessagingStyle style = new NotificationCompat.MessagingStyle(moi);
+        style.addMessage(nom, System.currentTimeMillis(), lui);
+        PendingIntent ouvrir = PendingIntent.getActivity(ctx, code,
+            intentionOuvrir(ctx, MainActivity.class, conversation, route),
+            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        PendingIntent piBulle = PendingIntent.getActivity(ctx, code + 2,
+            intentionOuvrir(ctx, BubbleActivity.class, conversation, route), PendingIntent.FLAG_UPDATE_CURRENT | mutable);
+        NotificationCompat.Builder b = new NotificationCompat.Builder(ctx, CANAL)
+            .setSmallIcon(R.drawable.ic_stat_chay)
+            .setContentTitle(nom)
+            .setStyle(style)
+            .setShortcutId(raccourci)
+            .setLocusId(new LocusIdCompat(raccourci))
+            .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+            .setContentIntent(ouvrir)
+            .setSilent(true)
+            .setOnlyAlertOnce(true)
+            .addPerson(lui)
+            .setBubbleMetadata(new NotificationCompat.BubbleMetadata.Builder(piBulle, icone)
+                .setDesiredHeight(640)
+                .setAutoExpandBubble(true)
+                .setSuppressNotification(true)
+                .build());
+        try {
+            NotificationManagerCompat.from(ctx).notify(TAG, code, b.build());
+            return "ok";
+        } catch (SecurityException refus) {
+            return "notifications"; // autorisation des notifications refusée
+        }
+    }
+
+    /** Bulles autorisées pour Chay (toutes) ou pour cette conversation (bulles « sélectionnées »). */
+    private static boolean bullesPermises(NotificationManager nm, String raccourci) {
+        if (nm == null) return false;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            int pref = nm.getBubblePreference();
+            if (pref == NotificationManager.BUBBLE_PREFERENCE_ALL) return true;
+            if (pref == NotificationManager.BUBBLE_PREFERENCE_NONE) return false;
+            NotificationChannel conv = nm.getNotificationChannel(CANAL, raccourci);
+            return conv != null && conv.canBubble();
+        }
+        return nm.areBubblesAllowed();
     }
 
     /** Retire la notification d'une conversation (après une réponse rapide, ou conversation ouverte). */

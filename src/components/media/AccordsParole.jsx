@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { FileText, X } from "lucide-react";
 import { NOTATIONS, doigteGuitare, ecrireAccord, lignePartition, lireChordPro, nomNote, notesAccord, tonaliteDepart, tonaliteEnBemols } from "@/lib/accords";
 
@@ -103,7 +103,9 @@ export default function AccordsParole({ texte }) {
 
       {/* 1.4.21 : disposition « partition » : police à chasse fixe, chaque accord au-dessus de la lettre où il
           tombe (crochets ou ligne d'accords), même écart partout, une seule petite marge entre les parties. */}
-      <div className="overflow-x-auto pb-1 font-mono text-[15px] leading-[1.4] text-foreground">
+      {/* 1.4.29 : plus de défilement de côté : la taille du texte s'ajuste pour que la ligne la plus longue tienne
+          dans la largeur (les accords restent alignés sur leurs syllabes). */}
+      <PartitionAjustee lignes={lignes} afficher={afficher}>
         {lignes.map((l, i) => {
           if (l.type === "vide") return i === 0 || lignes[i - 1]?.type === "vide" || lignes[i - 1]?.type === "titre" ? null : <div key={i} className="h-2" aria-hidden="true" />;
           if (l.type === "titre") return <p key={i} className="mb-1 mt-3 font-sans text-xs font-extrabold uppercase tracking-[0.15em] text-[#c47f00] dark:text-[#F5B93A]">{l.texte}</p>;
@@ -124,7 +126,47 @@ export default function AccordsParole({ texte }) {
             </div>
           );
         })}
-      </div>
+      </PartitionAjustee>
+    </div>
+  );
+}
+
+// Police à chasse fixe : un caractère ≈ 0,6 fois la taille du texte. Taille entre 9 et 15 px.
+const LARGEUR_CAR = 0.6;
+function PartitionAjustee({ lignes, afficher, children }) {
+  const boite = useRef(null);
+  const [largeur, setLargeur] = useState(0);
+  const plusLongue = useMemo(() => {
+    let max = 0;
+    for (const l of lignes) {
+      if (l.type !== "ligne") continue;
+      const { accords, paroles } = lignePartition(l.morceaux, afficher);
+      const finAccords = accords.reduce((m, a) => Math.max(m, a.col + a.nom.length), 0);
+      max = Math.max(max, finAccords, String(paroles || "").length);
+    }
+    return max;
+  }, [lignes, afficher]);
+  useEffect(() => {
+    const el = boite.current;
+    if (!el) return undefined;
+    const mesurer = () => setLargeur(el.clientWidth);
+    mesurer();
+    const RO = globalThis.ResizeObserver;
+    if (!RO) {
+      window.addEventListener("resize", mesurer);
+      return () => window.removeEventListener("resize", mesurer);
+    }
+    const ro = new RO(mesurer);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const ideale = largeur > 0 && plusLongue > 0 ? Math.floor((largeur / (plusLongue * LARGEUR_CAR)) * 10) / 10 : 15;
+  const taille = Math.max(9, Math.min(15, ideale));
+  // Ligne trop longue même à 9 px (rare) : elle passe à la ligne plutôt que d'être coupée ou de faire défiler.
+  const serree = ideale < 9;
+  return (
+    <div ref={boite} className={`overflow-hidden pb-1 font-mono leading-[1.4] text-foreground ${serree ? "[&>div]:whitespace-pre-wrap [&>div]:break-all" : ""}`} style={{ fontSize: `${taille}px` }}>
+      {children}
     </div>
   );
 }

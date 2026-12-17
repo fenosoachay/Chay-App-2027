@@ -24,6 +24,13 @@ const nAdmin = (cat, titre, texte = "") => ({ cat, titre, texte, admin: true });
 /** Historique, la version la plus récente en premier. */
 export const NOUVEAUTES = [
   {
+    version: "1.4.29",
+    date: "déc. 2026",
+    items: [
+      n("application", "Amélioration continue"),
+    ],
+  },
+  {
     version: "1.4.28",
     date: "déc. 2026",
     // À partir de la 1.4.28 : « Quoi de neuf » affiche seulement « Amélioration continue » (le détail reste dans git).

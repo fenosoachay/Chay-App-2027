@@ -129,6 +129,14 @@ public class MainActivity extends BridgeActivity {
         view.post(() -> view.evaluateJavascript(js.toString(), null));
     }
 
+    // 1.4.29 : pendant un appel, les boutons de volume règlent toujours le son de l'appel (certaines tablettes
+    // réglaient un autre volume : il fallait passer par les paramètres).
+    @Override
+    public boolean dispatchKeyEvent(android.view.KeyEvent event) {
+        if (ChayAppelAudioPlugin.toucheVolume(this, event)) return true;
+        return super.dispatchKeyEvent(event);
+    }
+
     // Rotation, clavier, barre de navigation affichée ou masquée (Samsung) : on remesure.
     @Override
     public void onConfigurationChanged(Configuration nouvelle) {
