@@ -198,9 +198,11 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <!-- Fonds d'écran : enregistrement dans la galerie sur Android 5 à 9 seulement (Android 10+ : MediaStore, sans permission). -->
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
-    <!-- 1.4.30 : galerie intégrée aux messages (grille des photos/vidéos du téléphone, Android 13+). -->
+    <!-- 1.4.30/1.4.31 : galerie intégrée aux messages (grille des photos/vidéos du téléphone, Android 10+). -->
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
     <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
     <!-- 1.4.13 : lecture à voix haute (assistant biblique) : Android 11+ doit voir le moteur de synthèse vocale. -->
     <queries>
         <intent>

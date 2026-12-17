@@ -187,7 +187,7 @@ export default function GroupeMembres({ conversation, user, profiles, peutGerer,
           const estAdmin = uid === conversation?.admin_id;
           return (
             <div key={uid} className="flex items-center gap-3 bg-card px-3 py-2.5">
-              <Avatar name={p?.display_name || "?"} src={p?.avatar_url} size={40} online={isOnline(p?.last_seen_at)} />
+              <Avatar name={p?.display_name || "?"} src={p?.avatar_url} size={40} online={isOnline(p?.last_seen_at)} userId={uid} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-semibold">{nom}</span>
                 {estAdmin && <span className="text-xs font-bold text-primary">Admin du groupe</span>}

@@ -84,6 +84,44 @@ function ecrire(app, conv, evenements, nomDe) {
   return n;
 }
 
+/**
+ * 1.4.31 : « Prénom a supprimé un message », à la place du message supprimé (même date, donc même position dans la
+ * conversation). Signé par le compte système, déjà lu par tout le monde, sans notification.
+ */
+function ecrireSuppression(app, conv, acteur, quand) {
+  const systeme = require(`${__hooks}/lib/signalements.js`).compteSysteme(app);
+  const fn = require(`${__hooks}/lib/fn.js`);
+  const membres = ids(conv.get('participant_ids'));
+  if (acteur && membres.indexOf(acteur) === -1) membres.push(acteur);
+  const valeurs = {
+    conversation_id: conv.id,
+    participant_ids: membres,
+    sender_id: systeme.id,
+    sender_name: 'Chay',
+    text: `${prenomMembre(app, acteur) || 'Un membre'} a supprimé un message`,
+    image_url: '',
+    reply_to_id: '',
+    read_by: [systeme.id].concat(membres),
+    created_by_id: systeme.id,
+    evenement: { action: 'message_supprime', acteur, at: new Date().toISOString() },
+  };
+  if (quand) valeurs.base44_created_date = quand;
+  const rec = fn.newRecord(app, 'Message', valeurs);
+  app.save(rec);
+  return rec;
+}
+
+/** Prénom d'un membre (sinon son nom affiché). */
+function prenomMembre(app, id) {
+  if (!id) return '';
+  try {
+    const u = app.findRecordById('users', id);
+    return u.getString('first_name').trim() || nomMembre(app, id);
+  } catch (_) {
+    return '';
+  }
+}
+
 /** Nom affiché d'un membre (prénom + nom, sinon « Membre »). */
 function nomMembre(app, id) {
   if (!id) return '';
@@ -107,4 +145,4 @@ function masquer(masques, uid, quand) {
   return m;
 }
 
-module.exports = { ACTIONS, changements, texte, ecrire, nomMembre, successeur, masquer };
+module.exports = { ACTIONS, changements, texte, ecrire, ecrireSuppression, prenomMembre, nomMembre, successeur, masquer };

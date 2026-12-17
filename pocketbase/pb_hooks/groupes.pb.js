@@ -82,7 +82,19 @@ onRecordDeleteRequest((e) => {
     ev = require(`${__hooks}/lib/messagerieSecurite.js`).lireJson(e.record, 'evenement', null);
     if (ev) throw new ForbiddenError('Les événements du groupe ne peuvent pas être supprimés.');
   }
+  // 1.4.31 : à la place du message supprimé, « Prénom a supprimé un message » (même date, même position).
+  const cid = e.record.getString('conversation_id');
+  const quand = e.record.getString('base44_created_date');
+  const acteur = e.auth && e.auth.collection().name === 'users' ? e.auth.id : '';
   e.next();
+  if (superuser || !cid || !acteur) return;
+  try {
+    let c = null;
+    try { c = $app.findRecordById('Conversation', cid); } catch (_) { c = null; }
+    if (c) require(`${__hooks}/lib/journalGroupe.js`).ecrireSuppression($app, c, acteur, quand);
+  } catch (_) {
+    $app.logger().warn('[messages] suppression non notée');
+  }
 }, 'Message');
 
 routerAdd('POST', '/api/fn/groupeQuitter', (e) => {

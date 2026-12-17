@@ -97,6 +97,13 @@ export default function ConversationView({
   const navigate = useNavigate(); // 1.4.30 : ouvrir le profil au toucher de la photo
   const [galerieOuverte, setGalerieOuverte] = useState(false); // 1.4.30 : grille des photos du téléphone
   const galerieRepli = useRef(null); // 1.4.30 : sélecteur système si la grille native n'est pas disponible
+  // 1.4.31 : la grille s'ouvre sous la barre de saisie (façon Messenger) ; le clavier et les autres panneaux se ferment.
+  const ouvrirGalerie = () => {
+    setMenuPlus(false);
+    setShowEmoji(false);
+    champRef.current?.blur?.();
+    setGalerieOuverte(true);
+  };
   // 1.4.22 (lot 4) : sélection de plusieurs messages, transfert, repère « Nouveaux messages ».
   const [selection, setSelection] = useState(null); // null (désactivée) ou liste d'ids
   const [transfert, setTransfert] = useState(null); // ids à transférer
@@ -654,7 +661,7 @@ image_url: uploadedUrl,
         >
           <ChevronLeft className="h-5 w-5" />
         </button>
-        <Avatar name={title} src={avatarUrl} size={40} online={online} />
+        <Avatar name={title} src={avatarUrl} size={40} online={online} userId={!isGroup && !automatique && !courriel ? otherId : undefined} />
         <div className="flex-1 min-w-0">
           <div className="font-bold truncate leading-tight">
             {otherId ? <MemberName userId={otherId} fallback={title} /> : title}
@@ -788,6 +795,7 @@ image_url: uploadedUrl,
               60000;
           const isLastOfGroup = !nextSame;
           const peutGlisser = !selection && editing?.id !== m.id && !groupeSupprime && !automatique;
+          const avecActions = !selection && !automatique && !infoAppel && !m.sondage && editing?.id !== m.id;
           return (
             <div
               key={m.id}
@@ -852,8 +860,8 @@ image_url: uploadedUrl,
                     </div>
                   </div>
                 )}
-                {/* 1.4.30 : bulle + les deux boutons (réagir, transférer) côte à côte. */}
-                <div className={`flex items-end gap-1.5 ${mine ? "flex-row-reverse" : ""}`}>
+                {/* 1.4.31 : les deux boutons (réagir, transférer) accrochés sous le coin de la bulle, façon Messenger. */}
+                <div className={`relative w-fit max-w-full ${mine ? "ml-auto" : ""} ${avecActions ? "mb-5" : ""}`}>
                 <div
                   onPointerDown={(e) => { if (!selection) onPointerDownMenu(e, m); }}
                   onPointerUp={cancelPress}
@@ -919,7 +927,7 @@ image_url: uploadedUrl,
                   {/* 1.4.13 : « En service » : la personne choisit si les membres peuvent la contacter. */}
                   {automatique && !mine && estDemandeService(m.text) && <CarteService />}
                 </div>
-                {!selection && !automatique && !infoAppel && !m.sondage && editing?.id !== m.id && (
+                {avecActions && (
                   <ActionsMessage
                     mine={mine}
                     maReaction={reactionsDe(m)[user.id]}
@@ -933,7 +941,7 @@ image_url: uploadedUrl,
                   const rs = resumeReactions(reactionsDe(m));
                   if (!rs.total) return null;
                   return (
-                    <div className={`relative z-[1] -mt-2 flex ${mine ? "justify-end pr-2" : "justify-start pl-2"}`}>
+                    <div className={`relative z-[1] ${avecActions ? "-mt-1" : "-mt-2"} flex ${mine ? "justify-end pr-2" : "justify-start pl-2"}`}>
                       <motion.button
                         key={`${rs.emojis.join("")}-${rs.total}`}
                         type="button"
@@ -1076,15 +1084,8 @@ image_url: uploadedUrl,
           onChange={(e) => { const l = Array.from(e.target.files || []); e.target.value = ""; if (l.length) surFichiers(l, "medias"); }}
         />
         <MenuPlus ouvert={menuPlus} onFermer={() => setMenuPlus(false)} onFichiers={surFichiers} onPosition={envoyerPosition}
-          onGalerie={galerieNativePossible() ? () => setGalerieOuverte(true) : undefined}
+          onGalerie={galerieNativePossible() ? ouvrirGalerie : undefined}
           onSondage={isGroup && !groupeSupprime && !courriel ? () => setCreerSondage(true) : undefined} />
-        {galerieOuverte && (
-          <GalerieMessages
-            onFermer={() => setGalerieOuverte(false)}
-            onEnvoyer={(fichiers) => { setGalerieOuverte(false); surFichiers(fichiers, "medias"); }}
-            onReplier={() => { setGalerieOuverte(false); galerieRepli.current?.click(); }}
-          />
-        )}
         {creerSondage && <CreerSondage conversationId={conversation.id} onFermer={() => setCreerSondage(false)} onCree={onRefresh} />}
         {courriel && signatureOuverte && <SignatureCourriel onFermer={() => setSignatureOuverte(false)} />}
         {courriel && (
@@ -1100,7 +1101,7 @@ image_url: uploadedUrl,
           {!enr.actif && !courriel && (
             <motion.button
               type="button"
-              onClick={() => { setShowEmoji(false); setMenuPlus((o) => !o); }}
+              onClick={() => { setShowEmoji(false); setGalerieOuverte(false); setMenuPlus((o) => !o); }}
               animate={{ scale: menuPlus ? 1.08 : 1 }}
               whileTap={{ scale: 0.88 }}
               transition={{ type: "spring", stiffness: 500, damping: 26 }}
@@ -1131,9 +1132,10 @@ image_url: uploadedUrl,
                   <Camera className="h-5 w-5" />
                 </button>
                 <button
-                  onClick={() => fileRef.current?.click()}
-                  className="h-10 w-10 shrink-0 grid place-items-center rounded-full hover:bg-muted text-foreground/60"
-                  aria-label="Image"
+                  onClick={() => (galerieNativePossible() ? (galerieOuverte ? setGalerieOuverte(false) : ouvrirGalerie()) : fileRef.current?.click())}
+                  className={`h-10 w-10 shrink-0 grid place-items-center rounded-full hover:bg-muted ${galerieOuverte ? "text-primary bg-muted" : "text-foreground/60"}`}
+                  aria-label="Photos et vidéos"
+                  aria-expanded={galerieNativePossible() ? galerieOuverte : undefined}
                 >
                   <ImageIcon className="h-5 w-5" />
                 </button>
@@ -1160,7 +1162,7 @@ image_url: uploadedUrl,
                 el.style.height = "auto";
                 el.style.height = `${Math.min(el.scrollHeight, 144)}px`;
               }}
-              onFocus={() => setMenuPlus(false)}
+              onFocus={() => { setMenuPlus(false); setGalerieOuverte(false); }}
               onPaste={surColler}
               rows={1}
               enterKeyHint="enter"
@@ -1175,7 +1177,7 @@ image_url: uploadedUrl,
             <>
               {/* Emoji, à côté de J'aime / Envoyer (1.3.35) */}
               <button
-                onClick={() => { setMenuPlus(false); setShowEmoji((s) => !s); }}
+                onClick={() => { setMenuPlus(false); setGalerieOuverte(false); setShowEmoji((s) => !s); }}
                 className={`h-10 w-10 shrink-0 grid place-items-center rounded-full hover:bg-muted transition ${
                   showEmoji ? "text-primary bg-muted" : "text-foreground/60"
                 }`}
@@ -1220,6 +1222,13 @@ image_url: uploadedUrl,
             </>
           )}
         </div>
+        {galerieOuverte && (
+          <GalerieMessages
+            onFermer={() => setGalerieOuverte(false)}
+            onEnvoyer={(fichiers) => { setGalerieOuverte(false); surFichiers(fichiers, "medias"); }}
+            onReplier={() => { setGalerieOuverte(false); galerieRepli.current?.click(); }}
+          />
+        )}
       </div>
       </>
       )}

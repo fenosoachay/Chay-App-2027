@@ -194,7 +194,13 @@ export default function ConversationItem({
         }}
         aria-label={`Conversation ${title}${unread ? `, ${unread} non lu${unread > 1 ? "s" : ""}` : ""}`}
       >
-        <Avatar name={title} src={avatar} size={48} online={online} />
+        <Avatar
+          name={title}
+          src={avatar}
+          size={48}
+          online={online}
+          userId={conv.type !== "group" && !conv.courriel ? (conv.participant_ids || []).find((id) => id !== user?.id) : undefined}
+        />
         <div className="flex-1 min-w-0">
           <div className="flex items-center justify-between gap-2">
             <span

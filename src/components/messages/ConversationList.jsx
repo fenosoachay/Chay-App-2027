@@ -136,7 +136,7 @@ export default function ConversationList({
             </Link>
             <button
               onClick={onNew}
-              className="h-11 w-11 rounded-full brand-gradient text-white grid place-items-center shadow-sm hover:scale-105 transition"
+              className="h-11 w-11 rounded-full border border-border bg-card text-primary grid place-items-center hover:scale-105 transition"
               aria-label="Nouvelle conversation"
             >
               <PenSquare className="h-5 w-5" />

@@ -141,7 +141,7 @@ export default function GroupSettingsSheet({
             <div className="space-y-1">
               {members.map((m) => (
                 <div key={m.id} className="flex items-center gap-3 px-2 py-2 rounded-2xl hover:bg-muted">
-                  <Avatar name={m.display_name} src={m.avatar_url} size={36} online={isOnline(m.last_seen_at)} />
+                  <Avatar name={m.display_name} src={m.avatar_url} size={36} online={isOnline(m.last_seen_at)} userId={m.created_by_id} />
                   <span className="flex-1 font-semibold truncate">
                     {m.display_name}
                     {m.created_by_id === conversation?.admin_id ? " (admin)" : ""}

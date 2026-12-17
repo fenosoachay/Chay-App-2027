@@ -4,6 +4,7 @@ import android.Manifest;
 import android.content.ContentResolver;
 import android.content.ContentUris;
 import android.content.ContentValues;
+import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -47,7 +48,12 @@ import java.util.Locale;
     permissions = {
         @Permission(strings = { Manifest.permission.WRITE_EXTERNAL_STORAGE }, alias = "stockage"),
         // 1.4.30 : lecture des photos/vidéos du téléphone (grille intégrée aux messages, Android 13+).
-        @Permission(strings = { "android.permission.READ_MEDIA_IMAGES", "android.permission.READ_MEDIA_VIDEO" }, alias = "medias")
+        @Permission(strings = { "android.permission.READ_MEDIA_IMAGES", "android.permission.READ_MEDIA_VIDEO" }, alias = "medias"),
+        @Permission(
+            strings = { "android.permission.READ_MEDIA_IMAGES", "android.permission.READ_MEDIA_VIDEO", "android.permission.READ_MEDIA_VISUAL_USER_SELECTED" },
+            alias = "medias34"
+        ),
+        @Permission(strings = { "android.permission.READ_EXTERNAL_STORAGE" }, alias = "mediasAncien")
     }
 )
 public class ChayGaleriePlugin extends Plugin {
@@ -214,28 +220,49 @@ public class ChayGaleriePlugin extends Plugin {
     }
 
     // ── 1.4.30 : galerie intégrée aux messages (lister les médias récents, préparer l'envoi) ──────────────
-    // Grille native réservée à Android 13+ (API 33, permissions READ_MEDIA_*). Ailleurs : disponible=false,
-    // l'app garde le sélecteur de fichiers du système.
+    // 1.4.31 : grille native dès Android 10 (API 29). Android 10 à 12 : READ_EXTERNAL_STORAGE ; Android 13 :
+    // READ_MEDIA_* ; Android 14+ : aussi l'accès partiel (« Sélectionner des photos »). Avant Android 10 :
+    // disponible=false, l'app garde le sélecteur de fichiers du système.
 
     /** listerRecents({ limite?, decalage? }) -> { disponible, refuse?, medias:[{ id, uri, type, duree, apercu }] }. */
     @PluginMethod
     public void listerRecents(PluginCall call) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
             JSObject r = new JSObject();
             r.put("disponible", false);
             call.resolve(r);
             return;
         }
-        if (getPermissionState("medias") != PermissionState.GRANTED) {
-            requestPermissionForAlias("medias", call, "apresMedias");
+        if (!accesMedias()) {
+            requestPermissionForAlias(aliasMedias(), call, "apresMedias");
             return;
         }
         lister(call);
     }
 
+    private static String aliasMedias() {
+        if (Build.VERSION.SDK_INT >= 34) return "medias34";
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) return "medias";
+        return "mediasAncien";
+    }
+
+    private boolean autorise(String permission) {
+        return getContext().checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    /** Accès aux photos/vidéos (total, ou partiel sur Android 14+). */
+    private boolean accesMedias() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            return autorise("android.permission.READ_MEDIA_IMAGES")
+                || autorise("android.permission.READ_MEDIA_VIDEO")
+                || (Build.VERSION.SDK_INT >= 34 && autorise("android.permission.READ_MEDIA_VISUAL_USER_SELECTED"));
+        }
+        return autorise(Manifest.permission.READ_EXTERNAL_STORAGE);
+    }
+
     @PermissionCallback
     private void apresMedias(PluginCall call) {
-        if (getPermissionState("medias") != PermissionState.GRANTED) {
+        if (!accesMedias()) {
             JSObject r = new JSObject();
             r.put("disponible", true);
             r.put("refuse", true);
@@ -257,19 +284,28 @@ public class ChayGaleriePlugin extends Plugin {
                     MediaStore.Files.FileColumns.MEDIA_TYPE,
                     MediaStore.Files.FileColumns.DURATION,
                 };
-                Bundle args = new Bundle();
-                args.putString(ContentResolver.QUERY_ARG_SQL_SELECTION,
-                    MediaStore.Files.FileColumns.MEDIA_TYPE + "=? OR " + MediaStore.Files.FileColumns.MEDIA_TYPE + "=?");
-                args.putStringArray(ContentResolver.QUERY_ARG_SQL_SELECTION_ARGS, new String[] {
+                String selection = MediaStore.Files.FileColumns.MEDIA_TYPE + "=? OR " + MediaStore.Files.FileColumns.MEDIA_TYPE + "=?";
+                String[] selArgs = new String[] {
                     String.valueOf(MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE),
                     String.valueOf(MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO),
-                });
-                args.putStringArray(ContentResolver.QUERY_ARG_SORT_COLUMNS, new String[] { MediaStore.Files.FileColumns.DATE_ADDED });
-                args.putInt(ContentResolver.QUERY_ARG_SORT_DIRECTION, ContentResolver.QUERY_SORT_DIRECTION_DESCENDING);
-                args.putInt(ContentResolver.QUERY_ARG_LIMIT, limite);
-                args.putInt(ContentResolver.QUERY_ARG_OFFSET, decalage);
+                };
                 JSArray medias = new JSArray();
-                try (Cursor c = cr.query(coll, proj, args, null)) {
+                Cursor curseur;
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    Bundle args = new Bundle();
+                    args.putString(ContentResolver.QUERY_ARG_SQL_SELECTION, selection);
+                    args.putStringArray(ContentResolver.QUERY_ARG_SQL_SELECTION_ARGS, selArgs);
+                    args.putStringArray(ContentResolver.QUERY_ARG_SORT_COLUMNS, new String[] { MediaStore.Files.FileColumns.DATE_ADDED });
+                    args.putInt(ContentResolver.QUERY_ARG_SORT_DIRECTION, ContentResolver.QUERY_SORT_DIRECTION_DESCENDING);
+                    args.putInt(ContentResolver.QUERY_ARG_LIMIT, limite);
+                    args.putInt(ContentResolver.QUERY_ARG_OFFSET, decalage);
+                    curseur = cr.query(coll, proj, args, null);
+                } else {
+                    // Android 10 : LIMIT/OFFSET dans l'ordre de tri (refusé à partir d'Android 11, d'où le Bundle ci-dessus).
+                    curseur = cr.query(coll, proj, selection, selArgs,
+                        MediaStore.Files.FileColumns.DATE_ADDED + " DESC LIMIT " + limite + " OFFSET " + decalage);
+                }
+                try (Cursor c = curseur) {
                     if (c != null) {
                         int iId = c.getColumnIndexOrThrow(MediaStore.Files.FileColumns._ID);
                         int iType = c.getColumnIndexOrThrow(MediaStore.Files.FileColumns.MEDIA_TYPE);
@@ -281,7 +317,7 @@ public class ChayGaleriePlugin extends Plugin {
                                 video ? MediaStore.Video.Media.EXTERNAL_CONTENT_URI : MediaStore.Images.Media.EXTERNAL_CONTENT_URI, id);
                             String apercu = "";
                             try {
-                                Bitmap b = cr.loadThumbnail(u, new Size(256, 256), null);
+                                Bitmap b = cr.loadThumbnail(u, new Size(200, 200), null);
                                 apercu = "data:image/jpeg;base64," + jpegBase64(b, 60);
                                 b.recycle();
                             } catch (Exception ignore) {

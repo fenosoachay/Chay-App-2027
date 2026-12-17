@@ -4,11 +4,25 @@
 // carrés blancs ou gris qui clignotent, grand rectangle blanc, écran flou pendant un changement de page.
 const CLE = "chay_rendu_leger";
 
-/** Téléphone modeste ? (4 Go de mémoire ou moins, ou 4 cœurs ou moins) — fonction pure, testée. */
+/**
+ * Téléphone modeste ? (4 Go de mémoire ou moins, ou 4 cœurs ou moins) — fonction pure, testée.
+ * 1.4.31 : aussi Android 9 ou plus ancien, et les Huawei / Honor (moteur graphique qui clignote sur l'accueil et
+ * partout, même avec 6 Go et 8 cœurs : ces téléphones-là n'étaient pas reconnus comme modestes).
+ */
 export function appareilModeste(nav) {
   const memoire = nav?.deviceMemory;
   const coeurs = nav?.hardwareConcurrency;
-  return (typeof memoire === "number" && memoire > 0 && memoire <= 4) || (typeof coeurs === "number" && coeurs > 0 && coeurs <= 4);
+  const ua = String(nav?.userAgent || "");
+  const android = /Android (\d+)/i.exec(ua);
+  return (typeof memoire === "number" && memoire > 0 && memoire <= 4)
+    || (typeof coeurs === "number" && coeurs > 0 && coeurs <= 4)
+    || (android != null && Number(android[1]) <= 9)
+    || /HUAWEI|HONOR/i.test(ua);
+}
+
+/** Le rendu allégé est-il actif ? (les décorations animées s'en servent pour ne pas démarrer) */
+export function renduLegerActif() {
+  try { return document.documentElement.classList.contains("rendu-leger"); } catch { return false; }
 }
 
 function appliquer(actif) {

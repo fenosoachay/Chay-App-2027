@@ -114,7 +114,7 @@ export default function Appels() {
         <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/50 sm:items-center" onClick={() => setDetail(null)} role="presentation">
           <div role="dialog" aria-label="Détails de l'appel" className="w-full max-w-md rounded-t-[1.75rem] bg-card p-5 shadow-2xl sm:rounded-[1.75rem]" style={{ paddingBottom: "calc(var(--sa-bottom, 0px) + 1.25rem)" }} onClick={(e) => e.stopPropagation()}>
             <div className="flex items-start gap-3">
-              <Avatar name={nom(detail)} src={photo(detail)} size={56} />
+              <Avatar name={nom(detail)} src={photo(detail)} size={56} userId={detail.groupe ? undefined : detail.autreId} />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-lg font-extrabold">{nom(detail)}</p>
                 <p className={`text-sm ${detail.rouge ? "text-red-500" : "text-foreground/60"}`}>{detail.sortant ? "Appel sortant" : "Appel entrant"} · {detail.video ? "vidéo" : "vocal"}</p>

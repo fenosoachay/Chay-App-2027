@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Reply, Copy, Trash2, Pencil, Forward, CheckSquare, Pin, PinOff } from "lucide-react";
 import { motion } from "framer-motion";
 import { useBackHandler } from "@/hooks/useBackHandler";
@@ -45,8 +45,24 @@ export default function MessageActionMenu({
   }, []);
   const fermerSiPret = () => { if (pret.current) onClose(); };
   // 1.3.36 : la barre des 6 réactions (comme Messenger) au-dessus du menu : un peu plus large.
-  const left = Math.max(8, Math.min(position.x - 40, window.innerWidth - 300));
-  const top = Math.max(8, Math.min(position.y - 64, window.innerHeight - 300));
+  // 1.4.31 : la place se calcule sur la VRAIE taille du menu (grande police, 7 actions…) : sur les derniers
+  // messages, il remonte au lieu de sortir sous l'écran / sous la barre de navigation du téléphone.
+  const boite = useRef(null);
+  const [place, setPlace] = useState(null);
+  useLayoutEffect(() => {
+    const el = boite.current;
+    if (!el) return;
+    const { width: w, height: h } = el.getBoundingClientRect();
+    const vw = window.innerWidth;
+    const vh = window.visualViewport?.height || window.innerHeight;
+    const bas = Math.max(8, parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--sa-bottom")) || 0) + 8;
+    const haut = 8;
+    const left = Math.max(8, Math.min(position.x - 40, vw - w - 8));
+    let top = Math.min(position.y - 64, vh - bas - h);
+    top = Math.max(haut, top);
+    const maxHeight = h > vh - bas - haut ? vh - bas - haut : undefined;
+    setPlace({ left, top, maxHeight });
+  }, [position.x, position.y]);
 
   return (
     <div
@@ -58,8 +74,11 @@ export default function MessageActionMenu({
       }}
     >
       <div
-        className="absolute"
-        style={{ left, top }}
+        ref={boite}
+        className="absolute overflow-y-auto"
+        style={place
+          ? { left: place.left, top: place.top, maxHeight: place.maxHeight }
+          : { left: 8, top: 8, visibility: "hidden" }}
         onClick={(e) => e.stopPropagation()}
         // Le clic du doigt qui se lève après l'appui long ne choisit rien par accident.
         onClickCapture={(e) => { if (!pret.current) { e.preventDefault(); e.stopPropagation(); } }}

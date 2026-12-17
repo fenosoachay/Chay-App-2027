@@ -22,4 +22,10 @@ test("rendu allégé sur les téléphones modestes", async () => {
   assert.equal(appareilModeste({ deviceMemory: 8, hardwareConcurrency: 8 }), false);
   assert.equal(appareilModeste({}), false);
   assert.equal(appareilModeste(undefined), false);
+  // 1.4.31 : Android 9 ou plus ancien, Huawei / Honor -> rendu allégé, même avec beaucoup de mémoire.
+  const fort = { deviceMemory: 8, hardwareConcurrency: 8 };
+  assert.equal(appareilModeste({ ...fort, userAgent: "Mozilla/5.0 (Linux; Android 9; ELE-L29 Build/HUAWEIELE-L29; wv)" }), true);
+  assert.equal(appareilModeste({ ...fort, userAgent: "Mozilla/5.0 (Linux; Android 12; ANY-LX1 Build/HONORANY-L01; wv)" }), true);
+  assert.equal(appareilModeste({ ...fort, userAgent: "Mozilla/5.0 (Linux; Android 8.1.0; SM-J530F; wv)" }), true);
+  assert.equal(appareilModeste({ ...fort, userAgent: "Mozilla/5.0 (Linux; Android 14; Pixel 8; wv)" }), false);
 });

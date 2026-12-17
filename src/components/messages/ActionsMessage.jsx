@@ -1,39 +1,62 @@
-import React, { useState } from "react";
-import { Forward } from "lucide-react";
+import React, { useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { Forward, SmilePlus } from "lucide-react";
 import { NOMS_REACTIONS, REACTIONS } from "@/lib/reactionsMessages";
 
-// 1.4.30 : deux boutons à côté de chaque message (toujours visibles, mêmes style et couleur) :
-//  - 🙂 Réagir : un simple toucher ouvre le choix des réactions (plus besoin de maintenir le message) ;
-//  - ↪ Transférer : ouvre la feuille de transfert.
-// `mine` : message de l'utilisateur (les boutons passent à gauche). `maReaction` : réaction déjà posée.
+// 1.4.30 : deux boutons sur chaque message (toujours visibles) :
+//  - Réagir : un simple toucher ouvre le choix des réactions (plus besoin de maintenir le message) ;
+//  - Transférer : ouvre la feuille de transfert.
+// 1.4.31 : façon Messenger — accrochés sous le coin de la bulle (à droite pour les messages reçus, à gauche pour
+// les miens), de la même couleur que la bulle de discussion. Le choix des réactions s'affiche au-dessus de tout
+// (portail) et reste dans l'écran.
+// `mine` : message de l'utilisateur. `maReaction` : réaction déjà posée.
+const LARGEUR_CHOIX = 6 * 40 + 12;
+
 export default function ActionsMessage({ mine, maReaction, onReact, onForward }) {
   const [ouvert, setOuvert] = useState(false);
-  const bouton = "grid h-[30px] w-[30px] shrink-0 place-items-center rounded-full border border-border bg-muted text-foreground/70 transition active:scale-90";
+  const [pos, setPos] = useState(null);
+  const ancre = useRef(null);
+
+  useLayoutEffect(() => {
+    if (!ouvert || !ancre.current) return;
+    const r = ancre.current.getBoundingClientRect();
+    const larg = window.innerWidth;
+    const left = Math.max(8, Math.min(r.left + r.width / 2 - LARGEUR_CHOIX / 2, larg - LARGEUR_CHOIX - 8));
+    const top = r.top - 56 < 64 ? r.bottom + 8 : r.top - 56;
+    setPos({ left, top });
+  }, [ouvert]);
+
+  const pastille = "grid h-[26px] min-w-[34px] shrink-0 place-items-center rounded-full border border-border bg-card px-2 text-foreground/70 ring-2 ring-background transition active:scale-90";
   return (
-    <div className="relative flex shrink-0 items-end gap-1.5 pb-0.5">
+    <div
+      ref={ancre}
+      className={`absolute -bottom-[18px] z-[2] flex gap-1 ${mine ? "-left-1 flex-row-reverse" : "-right-1"}`}
+    >
       <button
         type="button"
         aria-label={maReaction ? "Changer ou retirer ma réaction" : "Réagir"}
         aria-haspopup="true"
         aria-expanded={ouvert}
         onClick={() => setOuvert((o) => !o)}
-        className={`${bouton} text-[15px] leading-none ${maReaction ? "border-primary/50 bg-primary/10" : ""}`}
+        className={`${pastille} ${maReaction ? "border-primary/50" : ""}`}
       >
-        <span aria-hidden="true">{maReaction || "🙂"}</span>
+        {maReaction
+          ? <span aria-hidden="true" className="text-[14px] leading-none">{maReaction}</span>
+          : <SmilePlus className="h-4 w-4" aria-hidden="true" />}
       </button>
       {onForward && (
-        <button type="button" aria-label="Transférer" onClick={onForward} className={bouton}>
-          <Forward className="h-4 w-4" />
+        <button type="button" aria-label="Transférer" onClick={onForward} className={pastille}>
+          <Forward className="h-4 w-4" aria-hidden="true" />
         </button>
       )}
-      {ouvert && (
+      {ouvert && createPortal(
         <>
           <div className="fixed inset-0 z-40" onClick={() => setOuvert(false)} aria-hidden="true" />
           <div
             role="group"
             aria-label="Choisir une réaction"
-            className="absolute bottom-full z-50 mb-2 flex items-center gap-1 rounded-full border border-border bg-popover p-1.5 shadow-xl"
-            style={mine ? { right: 0 } : { left: 0 }}
+            className="fixed z-50 flex items-center gap-1 rounded-full border border-border bg-popover p-1.5 shadow-xl"
+            style={pos ? { left: pos.left, top: pos.top } : { visibility: "hidden" }}
           >
             {REACTIONS.map((e) => (
               <button
@@ -48,7 +71,8 @@ export default function ActionsMessage({ mine, maReaction, onReact, onForward })
               </button>
             ))}
           </div>
-        </>
+        </>,
+        document.body,
       )}
     </div>
   );
