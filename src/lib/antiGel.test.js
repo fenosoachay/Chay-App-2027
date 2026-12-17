@@ -29,3 +29,12 @@ test("rendu allégé sur les téléphones modestes", async () => {
   assert.equal(appareilModeste({ ...fort, userAgent: "Mozilla/5.0 (Linux; Android 8.1.0; SM-J530F; wv)" }), true);
   assert.equal(appareilModeste({ ...fort, userAgent: "Mozilla/5.0 (Linux; Android 14; Pixel 8; wv)" }), false);
 });
+
+test("1.4.31 : décorations coupées seulement sur les écrans qui clignotaient", async () => {
+  const { ecranFragile } = await import("./renduLeger.js");
+  assert.equal(ecranFragile({ userAgent: "Mozilla/5.0 (Linux; Android 9; ELE-L29 Build/HUAWEIELE-L29; wv)" }), true);
+  assert.equal(ecranFragile({ userAgent: "Mozilla/5.0 (Linux; Android 8.1.0; SM-J530F; wv)" }), true);
+  // Un PC ou un téléphone récent modeste (4 cœurs) garde les décorations.
+  assert.equal(ecranFragile({ userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64)", hardwareConcurrency: 4 }), false);
+  assert.equal(ecranFragile({ userAgent: "Mozilla/5.0 (Linux; Android 13; SM-A135F; wv)" }), false);
+});

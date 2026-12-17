@@ -20,9 +20,14 @@ export function appareilModeste(nav) {
     || /HUAWEI|HONOR/i.test(ua);
 }
 
-/** Le rendu allégé est-il actif ? (les décorations animées s'en servent pour ne pas démarrer) */
-export function renduLegerActif() {
-  try { return document.documentElement.classList.contains("rendu-leger"); } catch { return false; }
+/**
+ * 1.4.31 : écran qui clignote avec une animation plein écran (Huawei / Honor, Android 9 ou plus ancien) :
+ * seuls ces téléphones-là n'affichent pas les décorations de fête. Fonction pure, testée.
+ */
+export function ecranFragile(nav) {
+  const ua = String(nav?.userAgent || "");
+  const android = /Android (\d+)/i.exec(ua);
+  return (android != null && Number(android[1]) <= 9) || /HUAWEI|HONOR/i.test(ua);
 }
 
 function appliquer(actif) {
