@@ -85,6 +85,32 @@ Un téléphone ne suit qu'un circuit (signatures différentes) : les deux doiven
 Seul décalage restant : la validation de Google (quelques heures à quelques jours). La version Play ne propose sa mise
 à jour qu'une fois validée par Google ; la version APK, dès `publier-membres`.
 
+## Mises à jour à chaud (OTA) — PRÉVU POUR LA 1.4.32, PAS ENCORE EN PLACE
+
+Décidé le 18 décembre 2026. But : la plupart des mises à jour arrivent chez les membres **à la prochaine ouverture
+de l'app**, sans nouvelle APK ni passage par Google Play.
+
+**Principe** : plugin open source `@capawesome/capacitor-live-update` (licence MIT), **auto-hébergé sur OVH** (pas de
+Capawesome Cloud). À chaque déploiement, un paquet `.zip` de l'interface (le `dist` de l'app) est déposé sur OVH
+avec son numéro de version, son empreinte SHA-256 et **la version d'APK minimale** dont il a besoin. À l'ouverture,
+l'app vérifie, télécharge en arrière-plan et applique au lancement suivant ; si le nouveau paquet plante au démarrage,
+l'app revient seule au précédent. Pas de « l'app charge directement le site » (plus d'usage sans connexion, lenteur).
+
+**Deux circuits selon ce qui a changé** :
+
+| Ce qui a changé | Circuit |
+| --- | --- |
+| Écrans, textes, design, fonctionnement en JavaScript (messages, galerie, réactions, menus, couleurs…) : la majorité | **Circuit 1 — à chaud** : commit → `deployer-site.ps1` (site **et** paquet OTA). Les membres l'ont à la prochaine ouverture. Plus d'APK test, de `publier-membres`, ni de `.aab`. |
+| Natif : `android/`, permissions, plugins natifs (grille photos, bulles, appels, notifications…), `capacitor.config`, dépendances natives de `package.json`, version de Capacitor | **Circuit 2 — complet** : la procédure « Publier une version Android » ci-dessus (APK test, `publier-membres`, `.aab`). Le paquet OTA de ce lot exige cette nouvelle APK : les téléphones qui ne l'ont pas encore gardent la version précédente, sans planter. |
+
+**Garde-fou prévu** : `deployer-site.ps1` comparera ce qui a changé depuis la dernière APK (dossiers et fichiers
+natifs ci-dessus). Rien de natif → il publie le paquet OTA et affiche `MAJ_A_CHAUD_OK`. Du natif → il s'arrête sur
+`APK_NECESSAIRE` avec la liste des fichiers, et on passe au circuit 2.
+
+**Pour démarrer** : une dernière fois le circuit complet, en 1.4.32 (version qui contient le plugin). Avant d'activer
+l'OTA sur la version Google Play et sur iPhone, revérifier les règles en vigueur de Google et d'Apple (en général
+tolérées pour le seul contenu web, sans changer la nature de l'app). Aucune contrainte pour l'APK des membres.
+
 ## Publish Your Changes
 
 After pushing your changes to git, open the Base44 dashboard and publish the app:
