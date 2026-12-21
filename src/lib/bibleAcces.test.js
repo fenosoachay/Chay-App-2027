@@ -31,11 +31,11 @@ test("Louis Segond toujours visible ; valeurs inconnues = tous ; sans réglage =
   assert.deepEqual(lireAcces("pas du json"), {});
 });
 
-test("1.4.18 : hors connexion ou déconnecté, seulement Louis Segond et malgache", async () => {
+test("1.4.18 : déconnecté, seulement Louis Segond et malgache ; 1.4.31 : connecté, toutes, même sans Internet", async () => {
   const { versionProposee } = await import("./bibleAccesRegles.js");
   for (const id of ["fra_lsg", "mg"]) assert.equal(versionProposee(id, { enLigne: false, connecte: false }), true);
   for (const id of ["fra_darby", "eng_kjv"]) {
-    assert.equal(versionProposee(id, { enLigne: false, connecte: true }), false);
+    assert.equal(versionProposee(id, { enLigne: false, connecte: true }), true);
     assert.equal(versionProposee(id, { enLigne: true, connecte: false }), false);
     assert.equal(versionProposee(id, { enLigne: true, connecte: true }), true);
   }

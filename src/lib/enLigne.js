@@ -1,4 +1,4 @@
-// 1.4.17 : fichiers lus seulement avec Internet (Bibles Darby, Martin, Ostervald, Perret-Gentil, données Strong).
+// 1.4.17 : fichiers lus seulement avec Internet (1.4.31 : seulement les données Strong ; les Bibles sont dans l'app).
 // Sur le site : même adresse que le site. Dans l'app Android / iPhone (fichiers retirés par scripts/alleger-app.mjs) :
 // membres.chay.fr, par le client HTTP natif de Capacitor (pas de blocage CORS entre l'app et le site).
 import { Capacitor, CapacitorHttp } from "@capacitor/core";

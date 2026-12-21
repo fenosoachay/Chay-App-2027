@@ -37,10 +37,10 @@ export const LOCAL_BIBLES = {
   fr_pgr: { file: "perret_gentil_fr.json", label: "Bible Perret-Gentil et Rilliet" },
 };
 
-// 1.4.17 : versions lues seulement avec Internet (retirées de l'app Android / iPhone par scripts/alleger-app.mjs,
-// chargées depuis membres.chay.fr, jamais gardées pour le hors-ligne). Hors ligne : Louis Segond et malgache
-// (plus l'anglais et l'espagnol, pour l'assistant biblique).
-export const VERSIONS_EN_LIGNE = new Set(["fr_darby", "fr_martin", "fr_ostervald", "fr_pgr"]);
+// 1.4.17 : versions lues seulement avec Internet (chargées depuis membres.chay.fr, jamais gardées hors ligne).
+// 1.4.31 : plus aucune : toutes les Bibles sont dans l'app (le chargement par Internet était trop lent) et se
+// lisent aussi sans connexion.
+export const VERSIONS_EN_LIGNE = new Set();
 export const versionHorsLigne = (lang) => !VERSIONS_EN_LIGNE.has(lang);
 
 const FETCH_CACHE_KEY = "bible-local-json-v3"; // versionné : invalide tout au rechargement (v3 : clé « alliance », 1.4.18)

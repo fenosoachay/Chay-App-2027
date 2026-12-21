@@ -1,14 +1,13 @@
 #!/usr/bin/env node
 // 1.4.17 : après chaque « cap copy / cap sync » (crochet capacitor:copy:after de package.json), retire de l'app
-// Android ou iPhone les Bibles qui se lisent seulement avec Internet (Darby, Martin, Ostervald, Perret-Gentil) et
-// les données Strong. Hors ligne, l'app garde Louis Segond et malgache (plus l'anglais et l'espagnol de
-// l'assistant biblique). Le site (dist/) les garde : l'app les charge depuis membres.chay.fr.
+// Android ou iPhone les fichiers lus seulement avec Internet ; le site (dist/) les garde : l'app les charge depuis
+// membres.chay.fr. 1.4.31 : toutes les Bibles restent DANS l'app (Darby, Martin, Ostervald, Perret-Gentil se
+// chargeaient trop lentement par Internet) ; seules les données Strong restent en ligne.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const EN_LIGNE = ['data/bibles/darby1885_fr.json', 'data/bibles/martin1744_fr.json', 'data/bibles/ostervald_fr.json',
-  'data/bibles/perret_gentil_fr.json', 'data/strong'];
+export const EN_LIGNE = ['data/strong'];
 
 export function dossierApp(racine, plateforme) {
   if (plateforme === 'android') return path.join(racine, 'android', 'app', 'src', 'main', 'assets', 'public');
