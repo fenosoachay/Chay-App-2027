@@ -464,7 +464,13 @@ function dailyVerse(nowMs, fromCron) {
     }
     return devotions[dateStr];
   };
+  // 1.4.32 : le verset revenait plusieurs fois dans la journée chez qui effaçait sa notification (cloche) : la
+  // tâche ne trouvait plus de trace et le renvoyait au passage suivant (toutes les 5 minutes, pendant 6 h). Les
+  // envois sont aussi notés en mémoire du serveur : la notification effacée n'est plus une raison de renvoyer.
+  const store = $app.store();
+  const cle = (dateStr, uid) => `verset_envoye:${dateStr}:${uid}`;
   const dejaRecu = (dateStr, uid) => {
+    if (store.has(cle(dateStr, uid))) return true;
     if (!recus[dateStr]) {
       recus[dateStr] = {};
       for (const n of $app.findRecordsByFilter('UserNotification', 'notification_id = {:n}', '', 0, 0, { n: `verse_${dateStr}` })) {
@@ -504,6 +510,7 @@ function dailyVerse(nowMs, fromCron) {
       user_id: uid, notification_id: `verse_${dateStr}`, type: 'daily_verse', content_id: d.id, content_type: 'devotional',
       title, message, thumbnail_url: d.image_url || '', is_read: false,
     })), 'notifyDailyVerse');
+    for (const uid of targets) store.set(cle(dateStr, uid), true);
     bilanJour.recipients += targets.length;
     bilanJour.dates.push(dateStr);
     if (pushTargets.length) {

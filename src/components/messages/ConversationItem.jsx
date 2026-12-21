@@ -14,6 +14,7 @@ import { ChayConversation } from "@/lib/chayConversation";
 import { toast } from "@/components/ui/use-toast";
 import Avatar from "@/components/messages/Avatar";
 import { base44 } from "@/api/base44Client";
+import { marquerConversationLue } from "@/lib/messagesLus";
 import { relTime } from "@/hooks/usePresence";
 import { isRenderableMessage } from "@/lib/messageNotifications";
 
@@ -131,11 +132,7 @@ export default function ConversationItem({
     const targets = (messages || []).filter(
       (m) => m.sender_id !== user.id && !(m.read_by || []).includes(user.id)
     );
-    if (targets.length) {
-      await base44.entities.Message.bulkUpdate(
-        targets.map((m) => ({ id: m.id, read_by: [...(m.read_by || []), user.id] }))
-      ).catch(() => {});
-    }
+    await marquerConversationLue(conv.id, targets, user.id);
     setMenu(null);
     onRefresh?.();
   };

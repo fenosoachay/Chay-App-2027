@@ -96,7 +96,10 @@ function collectTargets(userIds) {
   for (const uid of Object.keys(web.reduce((o, w) => { o[w.user] = true; return o; }, {}))) {
     try { admins[uid] = $app.findRecordById('users', uid).getString('role') === 'admin'; } catch (_) { admins[uid] = false; }
   }
-  return { ids, fcm, web: web.filter((w) => admins[w.user]) };
+  // 1.4.32 : un même téléphone (ou navigateur) enregistré deux fois ne reçoit qu'une notification.
+  const uniques = (l, cle) => { const vus = {}; return l.filter((t) => (vus[t[cle]] ? false : (vus[t[cle]] = true))); };
+  const cibles = { ids, fcm, web: web.filter((w) => admins[w.user]) };
+  return { ids, fcm: uniques(cibles.fcm, 'token'), web: uniques(cibles.web, 'endpoint') };
 }
 
 /** Appel du sidecar ; { ok, data } ou { ok: false, reason }. */

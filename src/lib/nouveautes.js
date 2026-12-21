@@ -26,8 +26,9 @@ export const NOUVEAUTES = [
   {
     version: "1.4.31",
     date: "déc. 2026",
+    // Exception à la règle d'une ligne (demande de l'équipe) : les numéros Strong traduits en français.
     items: [
-      n("application", "Amélioration continue"),
+      n("bible", "Dictionnaire Strong en français", "Touchez un mot de la Bible Darby : sa définition et son origine sont maintenant en français, avec les mots que la Darby emploie pour le traduire."),
     ],
   },
   {

@@ -10,6 +10,7 @@ import { createPortal } from "react-dom";
 import { App as CapacitorApp } from "@capacitor/app";
 import { createActiveConversationSync } from "@/lib/activeConversationSync";
 import { base44 } from "@/api/base44Client";
+import { marquerConversationLue } from "@/lib/messagesLus";
 import { envoyerPieceJointe, uploadToBase44, SEUIL_UPLOAD_DIRECT } from "@/lib/upload";
 import { AnimatePresence, motion } from "framer-motion";
 import { useToast } from "@/components/ui/use-toast";
@@ -231,16 +232,17 @@ export default function ConversationView({
   // eslint-disable-next-line react-hooks/exhaustive-deps -- volontaire : relancé seulement sur ces valeurs
   }, [messages.length, user?.id]);
 
-  // Mark incoming unread messages as read
+  // Messages reçus marqués lus. 1.4.32 : par le serveur (marquerLus), toute la conversation d'un coup, y compris les
+  // anciens messages non chargés, sans jamais effacer les autres lecteurs (avant : deux lecteurs presque en même
+  // temps dans un groupe -> mise à jour refusée, message non lu pour toujours). À l'ouverture, puis à chaque
+  // nouveau message reçu non lu.
+  const marqueOuverture = useRef(null);
   useEffect(() => {
-    if (!conversation || !user) return;
-    messages.forEach((m) => {
-      if (m.sender_id === user.id) return;
-      if ((m.read_by || []).includes(user.id)) return;
-      base44.entities.Message
-        .update(m.id, { read_by: [...(m.read_by || []), user.id] })
-        .catch(() => {});
-    });
+    if (!conversation?.id || !user?.id) return;
+    const aLire = messages.filter((m) => m.sender_id !== user.id && !(m.read_by || []).includes(user.id));
+    if (marqueOuverture.current === conversation.id && !aLire.length) return;
+    marqueOuverture.current = conversation.id;
+    marquerConversationLue(conversation.id, aLire, user.id);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- volontaire : relancé seulement sur ces valeurs
   }, [conversation?.id, messages.length, user?.id]);
 
