@@ -5,6 +5,7 @@ import { chargerLexique, chargerVersetsStrong, decouperStrong, occurrences } fro
 
 // 1.4.15 : fiche d'un numéro Strong (mot touché dans la Bible Darby) : mot d'origine, prononciation, définition
 // de Strong (traduite en français), mots de la Darby qui le rendent, et les versets où il paraît (toucher : y aller).
+// Mots de la Darby dans le champ « e » (pas « k ») : les anciennes APK affichaient « k » sous « Traduit en anglais par ».
 export default function FicheStrong({ strong, mot, onOpenChange, books, onAller }) {
   const [entree, setEntree] = useState(null);
   const [liste, setListe] = useState(null);
@@ -40,7 +41,7 @@ export default function FicheStrong({ strong, mot, onOpenChange, books, onAller 
               <p className="text-3xl font-bold leading-tight" dir={hebreu ? "rtl" : "ltr"} lang={hebreu ? "he" : "grc"}>{entree.l}</p>
               <p className="mt-1 text-sm text-foreground/70">{entree.t}{entree.p ? ` · se prononce « ${entree.p} »` : ""}</p>
               {entree.d && <p className="mt-3 text-sm"><span className="font-bold">Définition : </span>{entree.d}</p>}
-              {entree.k && <p className="mt-2 text-sm text-foreground/75"><span className="font-bold">Employé dans la Darby : </span>{entree.k}</p>}
+              {entree.e && <p className="mt-2 text-sm text-foreground/75"><span className="font-bold">Employé dans la Darby : </span>{entree.e}</p>}
               {entree.o && <p className="mt-2 text-xs text-foreground/60">Origine : {entree.o}</p>}
             </div>
           )}
