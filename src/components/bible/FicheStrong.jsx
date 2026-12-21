@@ -4,7 +4,7 @@ import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerDescription } f
 import { chargerLexique, chargerVersetsStrong, decouperStrong, occurrences } from "@/lib/strong";
 
 // 1.4.15 : fiche d'un numéro Strong (mot touché dans la Bible Darby) : mot d'origine, prononciation, définition
-// de Strong (en anglais), et les versets de la Darby où il paraît (toucher : y aller).
+// de Strong (traduite en français), mots de la Darby qui le rendent, et les versets où il paraît (toucher : y aller).
 export default function FicheStrong({ strong, mot, onOpenChange, books, onAller }) {
   const [entree, setEntree] = useState(null);
   const [liste, setListe] = useState(null);
@@ -39,8 +39,8 @@ export default function FicheStrong({ strong, mot, onOpenChange, books, onAller 
             <div className="rounded-2xl border border-border p-4">
               <p className="text-3xl font-bold leading-tight" dir={hebreu ? "rtl" : "ltr"} lang={hebreu ? "he" : "grc"}>{entree.l}</p>
               <p className="mt-1 text-sm text-foreground/70">{entree.t}{entree.p ? ` · se prononce « ${entree.p} »` : ""}</p>
-              {entree.d && <p className="mt-3 text-sm"><span className="font-bold">Définition (Strong, en anglais) : </span>{entree.d}</p>}
-              {entree.k && <p className="mt-2 text-sm text-foreground/75"><span className="font-bold">Traduit en anglais par : </span>{entree.k}</p>}
+              {entree.d && <p className="mt-3 text-sm"><span className="font-bold">Définition : </span>{entree.d}</p>}
+              {entree.k && <p className="mt-2 text-sm text-foreground/75"><span className="font-bold">Employé dans la Darby : </span>{entree.k}</p>}
               {entree.o && <p className="mt-2 text-xs text-foreground/60">Origine : {entree.o}</p>}
             </div>
           )}
@@ -57,7 +57,7 @@ export default function FicheStrong({ strong, mot, onOpenChange, books, onAller 
               ))}
             </ul>
           </div>
-          <p className="text-[0.7rem] text-foreground/50">Dictionnaire de Strong (1890, domaine public), données Open Scriptures (CC BY-SA).</p>
+          <p className="text-[0.7rem] text-foreground/50">Dictionnaire de Strong (1890, domaine public), données Open Scriptures (CC BY-SA), traduit en français.</p>
         </div>
       </DrawerContent>
     </Drawer>
