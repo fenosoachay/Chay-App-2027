@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
-import { Film, Pause, Play, Radio, SkipBack, SkipForward, Square, X, Loader2, Maximize, Minimize, RotateCcw, RotateCw } from "lucide-react";
+import { Film, Pause, Play, Radio, SkipBack, SkipForward, Square, X, Loader2, Maximize, Minimize, RotateCcw, RotateCw, MessageCircle } from "lucide-react";
+import CommentairesVideo, { useNombreCommentaires } from "@/components/media/CommentairesVideo";
 import BoutonTv from "@/components/tv/BoutonTv";
 import { Image } from "@/components/ui/image";
 import { useBackHandler } from "@/hooks/useBackHandler";
@@ -434,6 +435,11 @@ const playVideo = (source) => {
 
   const isVideo = control?.type === "video";
   const isYouTube = control?.type === "youtube";
+  // 1.4.32 : commentaires du film (playlist « Avec commentaires ») : petite icône en bas du lecteur.
+  const cleCommentaires = isVideo && typeof control?.commentaires === "string" ? control.commentaires : null;
+  const [commentairesOuverts, setCommentairesOuverts] = useState(false);
+  const [nbCommentaires, setNbCommentaires] = useNombreCommentaires(cleCommentaires, Boolean(cleCommentaires));
+  useEffect(() => { if (!cleCommentaires || !isFullPlayer) setCommentairesOuverts(false); }, [cleCommentaires, isFullPlayer]);
   const isRadio = control?.type === "radio";
 
   // ── Plein écran vidéo (téléphone Android) : paysage, commandes du lecteur Android. ──
@@ -966,12 +972,21 @@ const playVideo = (source) => {
                 <button type="button" onClick={() => basculerPleinEcran(true)} aria-label="Plein écran" className="grid h-12 w-12 place-items-center rounded-full hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"><Maximize /></button>
               </>
             )}
+            {cleCommentaires && (
+              <button type="button" onClick={() => setCommentairesOuverts(true)} aria-label="Commentaires" title="Commentaires" className="relative grid h-12 w-12 place-items-center rounded-full hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
+                <MessageCircle className="h-5 w-5" />
+                {nbCommentaires > 0 && <span className="absolute right-0.5 top-0.5 min-w-[1.1rem] rounded-full bg-white px-1 text-[0.6875rem] font-bold leading-[1.1rem] text-black">{nbCommentaires > 99 ? "99+" : nbCommentaires}</span>}
+              </button>
+            )}
             {/* Arrêter : coupe la vidéo ET son téléchargement (économise les données mobiles). */}
             {!isRadio && typeof control.stop === "function" && (
               <button type="button" onClick={() => control.stop()} aria-label="Arrêter la lecture" title="Arrêter la lecture" className="grid h-12 w-12 place-items-center rounded-full hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"><Square fill="currentColor" className="h-5 w-5" /></button>
             )}
             {/* 1.3.34 : plus de seconde croix ici ; « Réduire » reste en haut à droite. */}
           </div>
+          {cleCommentaires && (
+            <CommentairesVideo cle={cleCommentaires} ouvert={commentairesOuverts} onFermer={() => setCommentairesOuverts(false)} onCompte={setNbCommentaires} />
+          )}
         </>
       )}
     </motion.div>

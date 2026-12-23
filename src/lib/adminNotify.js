@@ -45,7 +45,7 @@ export async function notifyAdminUpload({
       resourceType = "Sermon";
       break;
     case "film":
-      message = `Le film « ${title} » a été ajouté dans « ${playlist || "une playlist"} ».`;
+      message = `La vidéo « ${title} » a été ajoutée.`; // 1.4.32 : « vidéo » (plus « film »), sans la playlist
       linkPath = `/media?cat=films`;
       contentType = "video";
       resourceType = "Video";

@@ -8,7 +8,10 @@ import {
   Lock,
   Unlock,
   Headphones,
+  Search,
+  X,
 } from "lucide-react";
+import { chercherMedia } from "@/lib/rechercheMedia";
 import AffichesFilms from "@/components/media/AffichesFilms";
 import PlaylistCover from "@/components/media/PlaylistCover";
 import ClassementMusique from "@/components/media/ClassementMusique";
@@ -96,6 +99,16 @@ export default function PlaylistCategoryView({
     () => (category === "music" ? classerMusiques(playlists, playlistTracks) : []),
     [category, playlists, playlistTracks]
   );
+
+  // 1.4.32 : barre de recherche (Musique, Prédication) : playlists et titres.
+  const avecRecherche = category === "music" || category === "sermons";
+  const [recherche, setRecherche] = useState("");
+  const resultats = useMemo(
+    // Seulement les playlists de cette section (la liste reçue contient aussi celles des autres sections).
+    () => (avecRecherche ? chercherMedia(recherche, playlists.filter((p) => (p.category || "music") === category), playlistTracks) : null),
+    [avecRecherche, category, recherche, playlists, playlistTracks]
+  );
+  const rechercheActive = avecRecherche && recherche.trim().length > 0;
 
   /* États locaux ordonnables */
   const [orderedPlaylists, setOrderedPlaylists] = useState([]);
@@ -274,6 +287,23 @@ export default function PlaylistCategoryView({
     if ((p.sous || []).length) setParent(p);
     else setOpen(p);
   };
+  // Résultat de recherche : un titre ouvre sa playlist et y est mis en avant (même chemin qu'un lien partagé).
+  const ouvrirResultat = (t) => {
+    setRecherche("");
+    const next = new URLSearchParams(searchParams);
+    next.set("playlist", t.playlist_id);
+    next.set("track", t.track_id);
+    setSearchParams(next, { replace: true });
+  };
+  const ouvrirPlaylistTrouvee = (p) => {
+    setRecherche("");
+    const avecSous = orderedPlaylists.find((x) => x.id === p.id);
+    if (avecSous) ouvrirPlaylist(avecSous);
+    else {
+      setParent(p.parent_id ? playlists.find((x) => x.id === p.parent_id) || null : null);
+      setOpen(p);
+    }
+  };
 
   const favItem = (t) => ({
     id: t.track_id,
@@ -367,9 +397,9 @@ export default function PlaylistCategoryView({
             )}
           />
         ) : tracks.length && isVideo && estVerticale(open) ? ( /* défilement façon TikTok (Drôle, Mindset…) */
-          <VideosVerticales pistes={tracks} descriptions={descriptions} titre={open.name} cibleId={targetTrackId} />
+          <VideosVerticales pistes={tracks} descriptions={descriptions} titre={open.name} cibleId={targetTrackId} avecCommentaires={category === "films" && !open.sans_reactions} />
         ) : tracks.length && isVideo ? ( /* liste de films : affiches ; chaque vidéo se lit à son format */
-          <AffichesFilms pistes={tracks} descriptions={descriptions} titre={open.name} cibleId={targetTrackId} />
+          <AffichesFilms pistes={tracks} descriptions={descriptions} titre={open.name} cibleId={targetTrackId} avecCommentaires={category === "films" && !open.sans_reactions} />
         ) : tracks.length ? (
           <div className="space-y-3">
             {tracks.map((t) => (
@@ -453,6 +483,61 @@ export default function PlaylistCategoryView({
           Ce contenu n'est plus disponible dans cette playlist.
         </p>
       )}
+      {avecRecherche && (
+        <label className="mb-4 flex items-center gap-2 rounded-full border border-border bg-card px-4 py-2.5 focus-within:ring-2 focus-within:ring-primary">
+          <Search className="h-4 w-4 shrink-0 text-foreground/50" aria-hidden="true" />
+          <input
+            type="search"
+            value={recherche}
+            onChange={(e) => setRecherche(e.target.value)}
+            placeholder={category === "music" ? "Rechercher un titre, un artiste…" : "Rechercher une prédication, un prédicateur…"}
+            aria-label={category === "music" ? "Rechercher dans la musique" : "Rechercher dans les prédications"}
+            className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-foreground/45 [&::-webkit-search-cancel-button]:hidden"
+          />
+          {recherche && (
+            <button type="button" onClick={() => setRecherche("")} aria-label="Effacer la recherche" className="grid h-6 w-6 place-items-center rounded-full text-foreground/60 hover:bg-muted">
+              <X className="h-4 w-4" />
+            </button>
+          )}
+        </label>
+      )}
+      {rechercheActive ? (
+        <div className="space-y-5">
+          {resultats.playlists.length > 0 && (
+            <div>
+              <p className="mb-2 text-xs font-bold uppercase tracking-wide text-foreground/50">Playlists</p>
+              <div className="space-y-1">
+                {resultats.playlists.map((p) => (
+                  <button key={p.id} type="button" onClick={() => ouvrirPlaylistTrouvee(p)} className="flex w-full items-center gap-3 rounded-xl p-2 text-left hover:bg-muted">
+                    <PlaylistCover playlist={p} className="h-11 w-11 shrink-0 rounded-[10px]" />
+                    <span className="min-w-0 flex-1 truncate text-sm font-bold">{p.name}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          {resultats.pistes.length > 0 && (
+            <div>
+              <p className="mb-2 text-xs font-bold uppercase tracking-wide text-foreground/50">Titres</p>
+              <div className="space-y-1">
+                {resultats.pistes.map((t) => (
+                  <button key={t.id} type="button" onClick={() => ouvrirResultat(t)} className="flex w-full items-center gap-3 rounded-xl p-2 text-left hover:bg-muted">
+                    <PlaylistCover playlist={{ cover_url: t.cover_url, name: t.title }} className="h-11 w-11 shrink-0 rounded-[10px]" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-bold">{t.title || "Sans titre"}</span>
+                      <span className="block truncate text-xs text-foreground/55">{[t.artist, t.playlist_name].filter(Boolean).join(" · ")}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          {!resultats.playlists.length && !resultats.pistes.length && (
+            <p className="text-sm text-foreground/55">Aucun résultat pour « {recherche.trim()} ».</p>
+          )}
+        </div>
+      ) : (
+      <>
       <div className={`flex items-center gap-3 ${intro ? "mb-5 justify-between" : "mb-3 justify-end"}`}>
         {intro && <p className="text-sm text-foreground/55">{intro}</p>}
         {isAdmin && cats.length > 1 && (
@@ -482,6 +567,8 @@ export default function PlaylistCategoryView({
 
       {category === "music" && (
         <ClassementMusique pistes={classement} currentTrack={currentTrack} isPlaying={isPlaying} playQueue={playQueue} toggle={toggle} />
+      )}
+      </>
       )}
     </div>
   );

@@ -38,6 +38,7 @@ export function lancerFilm({ src, poster, title = "Film", queue = [], currentInd
         stop,
         onHalfway, // ← 2. AJOUTÉ : On la transmet au contrôleur média global
         vue: item?.vue || null, // compteur de vues (useCompteurVues) : +1 à la moitié
+        commentaires: item?.commentaires || null, // 1.4.32 : « video:<track_id> » -> icône commentaires en bas
       }, "video");
     };
     startAt(currentIndex);

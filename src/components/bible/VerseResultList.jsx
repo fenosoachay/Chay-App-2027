@@ -13,7 +13,7 @@ export default function VerseResultList({ entries, books, query, lang, onSelect 
           <li key={`${r.bookIdx}-${r.chapter}-${r.verse}`}>
             <button
               onClick={() => onSelect(r)}
-              className="block w-full rounded-xl px-3 py-2 text-left text-xs transition hover:bg-muted focus-visible:ring-2 focus-visible:ring-primary"
+              className="block w-full rounded-xl px-3 py-2 text-left text-[1.25rem] leading-[1.6] transition hover:bg-muted focus-visible:ring-2 focus-visible:ring-primary"
             >
               <span className="font-bold text-primary">
                 {book?.name} {r.chapter}:{r.verse}

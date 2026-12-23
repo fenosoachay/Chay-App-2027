@@ -6,7 +6,7 @@ export function getHomeContentMessage(item) {
     case "predication":
       return `La prédication "${title}" a été ajoutée récemment.`;
     case "video":
-      return `Le film "${title}" a été ajouté récemment.`;
+      return `La vidéo "${title}" a été ajoutée récemment.`;
     case "youtube":
       return `La vidéo YouTube "${title}" a été ajoutée récemment.`;
     case "article":

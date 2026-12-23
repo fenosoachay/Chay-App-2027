@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ChevronLeft, Heart, Pause, Share2 } from "lucide-react";
+import { ChevronLeft, Heart, MessageCircle, Pause, Share2 } from "lucide-react";
 import { partagerTexte } from "@/lib/partage";
 import { SITE } from "@/lib/enLigne";
 import { toast } from "@/components/ui/use-toast";
@@ -11,6 +11,7 @@ import Description from "@/components/media/Description";
 import { infosConnues } from "@/lib/infosVideo";
 import { IMAGE_ATTENTE } from "@/lib/attenteMedia";
 import { REACTIONS, emojiDe } from "@/lib/reactions";
+import CommentairesVideo, { cleCommentairesVideo, useNombreCommentaires } from "@/components/media/CommentairesVideo";
 
 // Vidéos verticales façon TikTok, à partir de la vidéo touchée (`depart`) jusqu'à la dernière :
 //  - chaque vidéo remplit tout l'écran (bords coupés si elle n'est pas exactement 9:16) ;
@@ -20,6 +21,7 @@ import { REACTIONS, emojiDe } from "@/lib/reactions";
 //  - une vue est comptée à la moitié de la vidéo (comme les autres vidéos) ;
 //  - retour (bouton ou geste du téléphone) : revient à la grille.
 // items : [{ id, track_id, playlist_id, video_url, cover_url, title, description, listen_count }]
+// 1.4.32 : avecCommentaires (playlist « Avec commentaires ») : bulle de commentaires juste sous « J'aime ».
 
 const compact = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1).replace(".0", "")} M` : n >= 1000 ? `${(n / 1000).toFixed(1).replace(".0", "")} k` : String(n));
 
@@ -45,8 +47,11 @@ function lienVideo(r) {
   return `${SITE}/media?cat=${cat}${r.playlist_id ? `&playlist=${q(r.playlist_id)}` : ""}&track=${q(r.track_id || r.id)}`;
 }
 
-export default function DefilementVertical({ items, depart = 0, titre, onClose }) {
+export default function DefilementVertical({ items, depart = 0, titre, onClose, avecCommentaires = false }) {
   const [actif, setActif] = useState(depart);
+  const [commentairesOuverts, setCommentairesOuverts] = useState(false);
+  const cleActive = avecCommentaires ? cleCommentairesVideo(items[actif]?.track_id) : null;
+  const [nbCommentaires, setNbCommentaires] = useNombreCommentaires(cleActive, avecCommentaires);
   const [muet, setMuet] = useState(false);
   const [enPause, setEnPause] = useState(false);
   const [progression, setProgression] = useState(0); // 0 à 1, vidéo à l'écran
@@ -237,6 +242,15 @@ export default function DefilementVertical({ items, depart = 0, titre, onClose }
                   </div>
                 )}
               </div>
+              {avecCommentaires && (
+                <Action
+                  label="Commentaires"
+                  valeur={i === actif && nbCommentaires ? compact(nbCommentaires) : "Commenter"}
+                  onClick={() => { if (i !== actif) setActif(i); setCommentairesOuverts(true); }}
+                >
+                  <MessageCircle className="h-6 w-6" />
+                </Action>
+              )}
               <Action
                 label="Partager"
                 valeur="Partager"
@@ -275,6 +289,9 @@ export default function DefilementVertical({ items, depart = 0, titre, onClose }
           </section>
         ))}
       </div>
+      {avecCommentaires && (
+        <CommentairesVideo cle={cleActive} ouvert={commentairesOuverts} onFermer={() => setCommentairesOuverts(false)} onCompte={setNbCommentaires} />
+      )}
     </div>
   );
 }

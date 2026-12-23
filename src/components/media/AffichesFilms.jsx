@@ -57,7 +57,9 @@ function Affiche({ v, cible, chargement, onOuvrir, refNoeud }) {
   );
 }
 
-export default function AffichesFilms({ pistes, descriptions, titre, cibleId }) {
+// 1.4.32 : avecCommentaires (playlist « Avec commentaires ») : commentaires sous « J'aime » (vertical) ou petite
+// icône en bas du lecteur film.
+export default function AffichesFilms({ pistes, descriptions, titre, cibleId, avecCommentaires = false }) {
   const [vertical, setVertical] = useState(null); // { items, depart }
   const [chargement, setChargement] = useState(null); // id de l'affiche en cours d'ouverture
   const noeuds = useRef(new Map());
@@ -112,6 +114,7 @@ export default function AffichesFilms({ pistes, descriptions, titre, cibleId }) 
         poster: x.cover_url,
         description: x.description || "", // 1.4.15 : affichée en haut du lecteur
         vue: { type: "piste", id: x.track_id }, // compteur de vues : +1 au démarrage (useCompteurVues)
+        commentaires: avecCommentaires ? `video:${x.track_id}` : null, // 1.4.32 : icône en bas du lecteur
       })),
       currentIndex: films.findIndex((x) => x.id === v.id),
     });
@@ -139,7 +142,7 @@ export default function AffichesFilms({ pistes, descriptions, titre, cibleId }) 
         ))}
       </div>
       {vertical && (
-        <DefilementVertical items={vertical.items} depart={vertical.depart} titre={titre} onClose={() => setVertical(null)} />
+        <DefilementVertical items={vertical.items} depart={vertical.depart} titre={titre} onClose={() => setVertical(null)} avecCommentaires={avecCommentaires} />
       )}
     </>
   );

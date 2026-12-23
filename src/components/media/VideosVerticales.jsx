@@ -9,7 +9,7 @@ import { faireBrillerEcran } from "@/lib/ecranBrille";
 // toucher une vidéo l'ouvre en plein écran façon TikTok, et on fait défiler jusqu'à la dernière.
 // pistes : PlaylistTrack de la playlist (ordre de l'admin) ; descriptions : Map track_id -> description ;
 // cibleId : contenu visé par un lien partagé (track_id) -> ouvert directement en plein écran.
-export default function VideosVerticales({ pistes, descriptions, titre, cibleId }) {
+export default function VideosVerticales({ pistes, descriptions, titre, cibleId, avecCommentaires = false }) {
   const [depart, setDepart] = useState(null);
   const items = useMemo(
     () => (pistes || [])
@@ -66,7 +66,7 @@ export default function VideosVerticales({ pistes, descriptions, titre, cibleId 
         ))}
       </div>
       {depart !== null && (
-        <DefilementVertical items={items} depart={depart} titre={titre} onClose={() => setDepart(null)} />
+        <DefilementVertical items={items} depart={depart} titre={titre} onClose={() => setDepart(null)} avecCommentaires={avecCommentaires} />
       )}
     </>
   );
