@@ -24,6 +24,13 @@ const nAdmin = (cat, titre, texte = "") => ({ cat, titre, texte, admin: true });
 /** Historique, la version la plus récente en premier. */
 export const NOUVEAUTES = [
   {
+    version: "1.4.32",
+    date: "déc. 2026",
+    items: [
+      n("application", "Amélioration continue"),
+    ],
+  },
+  {
     version: "1.4.31",
     date: "déc. 2026",
     // Exception à la règle d'une ligne (demande de l'équipe) : les numéros Strong traduits en français.
