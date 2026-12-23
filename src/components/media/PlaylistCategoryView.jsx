@@ -10,6 +10,7 @@ import {
   Headphones,
   Search,
   X,
+  Music,
 } from "lucide-react";
 import { chercherMedia } from "@/lib/rechercheMedia";
 import AffichesFilms from "@/components/media/AffichesFilms";
@@ -63,6 +64,20 @@ function LockToggle({ locked, onToggle }) {
     >
       {locked ? <Lock className="h-3.5 w-3.5" /> : <Unlock className="h-3.5 w-3.5" />}
     </button>
+  );
+}
+
+// 1.4.32 : miniature d'un résultat de recherche ; sans image (ou image cassée) : note de musique sur le dégradé de
+// l'app, pas « Image indisponible ».
+function MiniatureResultat({ url }) {
+  const [cassee, setCassee] = useState(false);
+  useEffect(() => setCassee(false), [url]);
+  return (
+    <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-[10px] bg-muted">
+      {url && !cassee
+        ? <img src={url} alt="" loading="lazy" onError={() => setCassee(true)} className="h-full w-full object-cover" />
+        : <span className="grid h-full w-full place-items-center brand-gradient"><Music className="h-5 w-5 text-white/90" /></span>}
+    </span>
   );
 }
 
@@ -509,7 +524,7 @@ export default function PlaylistCategoryView({
               <div className="space-y-1">
                 {resultats.playlists.map((p) => (
                   <button key={p.id} type="button" onClick={() => ouvrirPlaylistTrouvee(p)} className="flex w-full items-center gap-3 rounded-xl p-2 text-left hover:bg-muted">
-                    <PlaylistCover playlist={p} className="h-11 w-11 shrink-0 rounded-[10px]" />
+                    <MiniatureResultat url={p.cover_url} />
                     <span className="min-w-0 flex-1 truncate text-sm font-bold">{p.name}</span>
                   </button>
                 ))}
@@ -522,7 +537,7 @@ export default function PlaylistCategoryView({
               <div className="space-y-1">
                 {resultats.pistes.map((t) => (
                   <button key={t.id} type="button" onClick={() => ouvrirResultat(t)} className="flex w-full items-center gap-3 rounded-xl p-2 text-left hover:bg-muted">
-                    <PlaylistCover playlist={{ cover_url: t.cover_url, name: t.title }} className="h-11 w-11 shrink-0 rounded-[10px]" />
+                    <MiniatureResultat url={t.cover_url} />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-bold">{t.title || "Sans titre"}</span>
                       <span className="block truncate text-xs text-foreground/55">{[t.artist, t.playlist_name].filter(Boolean).join(" · ")}</span>

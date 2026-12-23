@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { chercherMedia } from "./rechercheMedia.js";
 
-const playlists = [{ id: "p1", name: "Louange Noël" }, { id: "p2", name: "Prédications du dimanche" }];
+const playlists = [{ id: "p1", name: "Louange Noël", cover_url: "https://x/p1.jpg" }, { id: "p2", name: "Prédications du dimanche" }];
 const pistes = [
   { id: "a", track_id: "t1", playlist_id: "p1", title: "Grâce infinie", artist: "Chorale Chay" },
   { id: "b", track_id: "t1", playlist_id: "p2", title: "Grâce infinie", artist: "Chorale Chay" },
@@ -14,6 +14,7 @@ test("accents et majuscules ignorés, titre en double une seule fois, playlist i
   const r = chercherMedia("GRACE", playlists, pistes);
   assert.deepEqual(r.pistes.map((t) => t.id), ["a"]);
   assert.equal(r.pistes[0].playlist_name, "Louange Noël");
+  assert.equal(r.pistes[0].cover_url, "https://x/p1.jpg", "sans miniature : celle de la playlist");
 });
 
 test("artiste, prédicateur et nom de playlist ; tous les mots", () => {
