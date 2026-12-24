@@ -71,9 +71,11 @@ cronAdd('conversion_video', '* * * * *', () => {
     const cle = `${cfg.prefix}/messages-convertis/${r.id}-${$security.randomString(10)}.mp4`;
     const urlEnvoi = sigv4.presign({
       method: 'PUT', protocol: cfg.protocol, host: cfg.host, path: `/${cfg.bucket}/${cle}`, expires: 1800,
+      headers: cfg.acl ? { 'x-amz-acl': cfg.acl } : {}, // OVHcloud : vidéo convertie lisible publiquement (R2_ACL)
       accessKeyId: cfg.accessKeyId, secretAccessKey: cfg.secretAccessKey, region: cfg.region, service: 's3',
     });
-    executer('curl', ['-sS', '--fail', '--max-time', '1800', '-X', 'PUT', '-T', sortie, '-H', 'Content-Type: video/mp4', urlEnvoi]);
+    executer('curl', ['-sS', '--fail', '--max-time', '1800', '-X', 'PUT', '-T', sortie, '-H', 'Content-Type: video/mp4',
+      ...(cfg.acl ? ['-H', `x-amz-acl: ${cfg.acl}`] : []), urlEnvoi]);
     const frais = $app.findRecordById('Message', r.id); // le message a pu changer (réaction, lu…)
     enregistrer(frais, cv.apresConversion(lirePj(frais) || pj, lib.objectUrl(cfg, cle)));
     log.info('[conversionVideo] convertie', 'message', r.id, 'raison', a.raison);

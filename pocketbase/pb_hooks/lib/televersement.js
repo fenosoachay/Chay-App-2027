@@ -10,6 +10,11 @@
 //   R2_REGION            auto (R2)
 //   R2_PUBLIC_BASE_URL   adresse publique de lecture (domaine du bucket), sans « / » final
 //   R2_PREFIX            préfixe des clés (défaut : videos)
+//   R2_ACL               ACL posée sur chaque nouvel objet (vide pour R2) ; « public-read » pour l'Object Storage
+//                        OVHcloud (S3), où les objets sont privés par défaut et où les « bucket policies » n'existent pas
+//                        encore : sans elle, les membres ne pourraient pas lire les vidéos.
+//   Object Storage OVHcloud : R2_ENDPOINT https://s3.gra.io.cloud.ovh.net, R2_REGION gra,
+//                        R2_PUBLIC_BASE_URL https://<bucket>.s3.gra.io.cloud.ovh.net, R2_ACL public-read.
 // Adresse publique de PocketBase pour les fichiers assemblés : CHAY_PUBLIC_URL (sinon l'hôte de la requête).
 
 const fnLib = require(`${__hooks}/lib/fn.js`);
@@ -92,6 +97,8 @@ function r2Config() {
     region: $os.getenv('R2_REGION') || 'auto',
     publicBaseUrl: String($os.getenv('R2_PUBLIC_BASE_URL') || '').replace(/\/+$/, ''),
     prefix: String($os.getenv('R2_PREFIX') || 'videos').replace(/^\/+|\/+$/g, ''),
+    // ACL « prédéfinie » S3 seulement (lettres et tirets) ; vide : aucune en-tête envoyée (R2).
+    acl: /^[a-z-]{1,40}$/.test(String($os.getenv('R2_ACL') || '')) ? String($os.getenv('R2_ACL')) : '',
   };
   const m = /^(https?:)\/\/([^/]+)$/.exec(endpoint);
   if (!m || !cfg.bucket || !cfg.accessKeyId || !cfg.secretAccessKey || !cfg.publicBaseUrl) return null;
@@ -158,7 +165,9 @@ function s3Fail(what, res) {
 }
 
 function createMultipart(cfg, key, contentType) {
-  const res = s3(cfg, 'POST', key, { uploads: '' }, '', contentType ? { 'content-type': contentType } : {});
+  const headers = contentType ? { 'content-type': contentType } : {};
+  if (cfg.acl) headers['x-amz-acl'] = cfg.acl; // OVHcloud : objet lisible publiquement (voir R2_ACL)
+  const res = s3(cfg, 'POST', key, { uploads: '' }, '', headers);
   const uploadId = xmlUnescape(xmlValue(res.text, 'UploadId'));
   if (res.status !== 200 || !uploadId) throw s3Fail('CreateMultipartUpload', res);
   return uploadId;
