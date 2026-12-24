@@ -411,6 +411,7 @@ export default function EntityCrud({
 
       let createdItem;
       let precedent = null;
+      let avertiChampManquant = false;
       if (editing) {
         createdItem = await base44.entities[entity].update(editing.id, rest);
         precedent = await detachFromPlaylists(editing.id);
@@ -450,10 +451,9 @@ export default function EntityCrud({
             ),
             variant: "destructive",
           });
-          setOpen(false);
-          await load();
-          await loadPlaylists();
-          return;
+          // 1.4.33 : on continue quand même : le contenu est rangé dans sa playlist (avant : il restait « Non rangé »,
+          // ex. film envoyé avec une couverture). La couverture reste visible dans la playlist (PlaylistTrack).
+          avertiChampManquant = true;
         }
       }
 
@@ -485,7 +485,7 @@ export default function EntityCrud({
         notifyPlaylistUpload(createdItem, playlist_id);
       }
 
-      if (playlistAttached) {
+      if (playlistAttached && !avertiChampManquant) {
         toast({
           title: editing ? "Mis à jour" : playlist_id ? "Créé et ajouté à la playlist" : "Créé",
         });

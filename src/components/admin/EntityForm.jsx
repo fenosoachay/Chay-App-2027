@@ -28,6 +28,15 @@ export default function EntityForm({
   const [pending, setPending] = useState(false);
   const [missing, setMissing] = useState("");
 
+  // 1.4.33 : plusieurs envois en même temps (vidéo + couverture) : on attend qu'ils soient TOUS finis (avant, la fin
+  // de la couverture faisait croire que tout était envoyé alors que la vidéo l'était encore).
+  const envoisEnCours = React.useRef(new Set());
+  const marquerEnvoi = (name) => (v) => {
+    if (v) envoisEnCours.current.add(name);
+    else envoisEnCours.current.delete(name);
+    setUploading(envoisEnCours.current.size > 0);
+  };
+
   const set = (name) => (v) => {
     dataRef.current = { ...dataRef.current, [name]: v };
     setData(dataRef.current);
@@ -82,7 +91,7 @@ export default function EntityForm({
             onChange={set(f.name)}
             onChangeChamp={(nom, v) => set(nom)(v)}
             donnees={data}
-            onUploadingChange={f.type === "file" || f.type === "images" || f.type === "images_format" ? setUploading : undefined}
+            onUploadingChange={f.type === "file" || f.type === "images" || f.type === "images_format" ? marquerEnvoi(f.name) : undefined}
           />
           {f.help && <p className="mt-1 text-xs text-muted-foreground">{f.help}</p>}
         </div>
