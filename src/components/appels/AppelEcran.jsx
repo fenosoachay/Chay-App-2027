@@ -30,6 +30,7 @@ import { Rond } from "@/components/appels/BoutonAppel";
 import BulleAppel from "@/components/appels/BulleAppel";
 import { useDeplacable } from "@/components/appels/deplacable";
 import { callkitConnecte, callkitDebut, callkitFin, ecouterCallKit } from "@/lib/callkit";
+import { nouvelEtatParole, ordonnerAppel, suivreParole } from "@/lib/ordreAppel";
 
 const EVENEMENTS = [
   RoomEvent.ParticipantConnected, RoomEvent.ParticipantDisconnected, RoomEvent.TrackSubscribed,
@@ -40,7 +41,8 @@ const FINS_SANS_REPONSE = { manque: "Pas de réponse", refuse: "n'est pas dispon
 // 1.4.25 (lot B) : après ces fins, l'appelant peut laisser un message vocal.
 const FINS_MESSAGE = ["manque", "refuse", "occupe"];
 
-function Tuile({ p, local, grand, miroir, nom, photo, pause = false, remplir = false }) {
+// 1.4.33 : vedette = grande vignette du haut en appel de groupe (appelant), badge = étiquette en haut à gauche.
+function Tuile({ p, local, grand, miroir, nom, photo, pause = false, remplir = false, vedette = false, badge = "" }) {
   const ref = useRef(null);
   const cam = p.getTrackPublication(Track.Source.Camera);
   const video = cam && !cam.isMuted ? cam.track : null;
@@ -53,14 +55,17 @@ function Tuile({ p, local, grand, miroir, nom, photo, pause = false, remplir = f
     return () => { video.detach(el); };
   }, [video]);
   return (
-    <div className={`relative overflow-hidden bg-neutral-800/80 ${grand || remplir ? "h-full w-full" : "aspect-[3/4] rounded-2xl"} ${p.isSpeaking && !grand && !remplir ? "ring-2 ring-emerald-400" : ""}`}>
+    <div className={`relative overflow-hidden bg-neutral-800/80 ${vedette ? "h-full w-full rounded-2xl" : grand || remplir ? "h-full w-full" : "aspect-[3/4] rounded-2xl"} ${p.isSpeaking && !grand && !remplir ? "ring-2 ring-emerald-400" : ""}`}>
       {video ? (
         <video ref={ref} autoPlay playsInline muted className={`h-full w-full object-cover ${miroir ? "-scale-x-100" : ""}`} />
       ) : (
         <div className="flex h-full w-full flex-col items-center justify-center gap-1.5">
-          <Avatar name={nom} src={photo} size={grand ? 96 : 60} />
+          <Avatar name={nom} src={photo} size={grand || vedette ? 96 : 60} />
           {pause && <span className="inline-flex items-center gap-1 rounded-full bg-black/45 px-2 py-0.5 text-[0.6875rem] font-semibold text-white"><VideoOff className="h-3 w-3" /> Caméra en pause</span>}
         </div>
+      )}
+      {badge && (
+        <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-[#F5C451] px-2 py-0.5 text-[0.6875rem] font-bold text-[#412402]"><Phone className="h-3 w-3" /> {badge}</span>
       )}
       {!grand && !remplir && (
         <div className="absolute bottom-1.5 left-1.5 right-1.5 flex items-center gap-1 text-[0.6875rem] font-semibold text-white">
@@ -199,6 +204,7 @@ export default function AppelEcran({ session, user, attente, onRepondreAttente, 
   const [pip, setPip] = useState(false); // Android : fenêtre « image dans l'image »
   const [pauses, setPauses] = useState({}); // identité -> caméra en pause (son app est passée en arrière-plan)
   const camPausee = useRef(false);
+  const parole = useRef(nouvelEtatParole()); // 1.4.33 : qui a parlé en dernier (ordre des vignettes en groupe)
   const [ajout, setAjout] = useState(false); // 1.4.22 (lot 2) : inviter des membres (appel de groupe)
   const [choix, setChoix] = useState([]);
   const [envoiInvit, setEnvoiInvit] = useState("");
@@ -428,6 +434,16 @@ export default function AppelEcran({ session, user, attente, onRepondreAttente, 
     return () => stops.forEach((f) => f());
   }, []);
 
+  // 1.4.33 : suivi de la parole (au moins 1 s d'affilée) pour remonter la personne qui parle, en appel de groupe.
+  useEffect(() => {
+    const id = setInterval(() => {
+      if (room.state !== "connected") return;
+      const ids = (room.activeSpeakers || []).map((p) => p.identity);
+      if (suivreParole(parole.current, ids, Date.now())) setVersion((v) => v + 1);
+    }, 250);
+    return () => clearInterval(id);
+  }, [room]);
+
   // Tout toucher débloque le son si le téléphone l'avait bloqué (lecture automatique refusée).
   const debloquer = () => {
     rejouerVoix();
@@ -531,6 +547,20 @@ export default function AppelEcran({ session, user, attente, onRepondreAttente, 
     );
   }
 
+  // 1.4.33 : appel de groupe : l'appelant en grand en haut, puis les micros ouverts (dernière parole d'abord), puis
+  // les micros coupés. Voir src/lib/ordreAppel.js.
+  const tous = [...autres, moi];
+  const parId = new Map(tous.map((p) => [p.identity, p]));
+  const ordreIds = ordonnerAppel({
+    participants: tous.map((p) => { const m = p.getTrackPublication(Track.Source.Microphone); return { id: p.identity, micOuvert: Boolean(m && !m.isMuted) }; }),
+    initiateurId: appel.initiateur_id, moiId: moi.identity, derniereParole: parole.current.derniereParole,
+  });
+  const vedette = ordreIds.haut ? parId.get(ordreIds.haut) : null;
+  const ordre = { reste: ordreIds.reste.map((id) => parId.get(id)).filter(Boolean) };
+  const tuileGroupe = (p, enHaut) => (p === moi
+    ? <Tuile key={p.identity} p={p} local miroir={face === "user"} nom="Moi" vedette={enHaut} />
+    : <Tuile key={p.identity} p={p} nom={nomDe(p)} photo={photoDe(p)} pause={Boolean(pauses[p.identity])} vedette={enHaut} badge={enHaut && p.identity === appel.initiateur_id ? "Appelant" : ""} />);
+
   let centre;
   if (fin && fin !== "termine") {
     const texte = fin === "manque" || fin === "echec" ? FINS_SANS_REPONSE[fin] : `${nomAutre} ${FINS_SANS_REPONSE[fin]}`;
@@ -577,9 +607,9 @@ export default function AppelEcran({ session, user, attente, onRepondreAttente, 
   } else {
     centre = (
       <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3 pt-2">
+        {vedette && <div className="mb-2 h-[34vh] min-h-[180px]">{tuileGroupe(vedette, true)}</div>}
         <div className="grid grid-cols-2 gap-2">
-          {autres.map((p) => <Tuile key={p.identity} p={p} nom={nomDe(p)} photo={photoDe(p)} pause={Boolean(pauses[p.identity])} />)}
-          <Tuile p={moi} local miroir={face === "user"} nom="Moi" />
+          {ordre.reste.map((p) => tuileGroupe(p, false))}
         </div>
       </div>
     );
