@@ -2,7 +2,7 @@
 // Actions : rappeler, ouvrir la conversation, détails, supprimer de MON historique (les autres le gardent).
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowDownLeft, ArrowLeft, ArrowUpRight, Loader2, MessageCircle, Phone, PhoneMissed, Trash2, Users, Video, X } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, Loader2, MessageCircle, Phone, PhoneMissed, Trash2, Users, Video, X } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { useToast } from "@/components/ui/use-toast";
@@ -66,9 +66,6 @@ export default function Appels() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-4 md:px-6 md:py-8">
       <div className="mb-4 flex items-center gap-3">
-        <button type="button" onClick={() => navigate("/messages")} aria-label="Retour aux messages" className="grid h-10 w-10 place-items-center rounded-full border border-border bg-card">
-          <ArrowLeft className="h-5 w-5" />
-        </button>
         <h1 className="font-display text-3xl font-extrabold brand-gradient-text">Appels</h1>
       </div>
       <div className="mb-4 flex gap-2">

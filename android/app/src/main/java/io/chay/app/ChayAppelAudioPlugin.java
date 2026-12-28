@@ -5,7 +5,9 @@ import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.provider.Settings;
+import android.media.AudioAttributes;
 import android.media.AudioDeviceInfo;
+import android.media.AudioFocusRequest;
 import android.media.AudioManager;
 import android.os.Build;
 import com.getcapacitor.JSObject;
@@ -35,6 +37,9 @@ import java.util.List;
 )
 public class ChayAppelAudioPlugin extends Plugin {
     private int modeAvant = AudioManager.MODE_NORMAL;
+    // 1.4.33 : priorité du son pendant l'appel (« focus audio ») : la musique et les vidéos s'arrêtent, et Android
+    // ne coupe plus la voix au hasard ; rendue à la fin de l'appel.
+    private AudioFocusRequest focus = null;
     // Action choisie dans la notification d'appel, gardée jusqu'à ce que l'app la lise (MainActivity).
     static String appelEnAttente = null;
     // 1.4.22 (lot 1) : événements natifs vers l'app (raccrocher depuis la notification, revenir, image dans l'image).
@@ -298,6 +303,43 @@ public class ChayAppelAudioPlugin extends Plugin {
         call.resolve(r);
     }
 
+    @SuppressWarnings("deprecation")
+    private void prendreFocus(AudioManager am) {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                if (focus == null) {
+                    AudioAttributes attr = new AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                        .build();
+                    focus = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+                        .setAudioAttributes(attr)
+                        .setAcceptsDelayedFocusGain(false)
+                        .setOnAudioFocusChangeListener(c -> { })
+                        .build();
+                }
+                am.requestAudioFocus(focus);
+            } else {
+                am.requestAudioFocus(null, AudioManager.STREAM_VOICE_CALL, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT);
+            }
+        } catch (Exception ignored) {
+            // sans focus, l'appel continue (comportement d'avant)
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    private void rendreFocus(AudioManager am) {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                if (focus != null) am.abandonAudioFocusRequest(focus);
+            } else {
+                am.abandonAudioFocus(null);
+            }
+        } catch (Exception ignored) {
+            // rien à rendre
+        }
+    }
+
     private AudioManager am() {
         return (AudioManager) getContext().getSystemService(Context.AUDIO_SERVICE);
     }
@@ -336,6 +378,7 @@ public class ChayAppelAudioPlugin extends Plugin {
             if (!enCours) modeAvant = am.getMode();
             enCours = true;
             am.setMode(AudioManager.MODE_IN_COMMUNICATION);
+            prendreFocus(am);
             appelActif = true;
             // 1.4.29 : tablettes : la voix peut passer par le volume MÉDIA ; il est remonté s'il est trop bas.
             int maxM = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
@@ -377,6 +420,7 @@ public class ChayAppelAudioPlugin extends Plugin {
             AudioManager am = am();
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) am.clearCommunicationDevice();
             else am.setSpeakerphoneOn(false);
+            rendreFocus(am);
             am.setMode(enCours ? modeAvant : AudioManager.MODE_NORMAL);
             Activity a = getActivity();
             if (a != null) a.runOnUiThread(() -> a.setVolumeControlStream(AudioManager.USE_DEFAULT_STREAM_TYPE));

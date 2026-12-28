@@ -68,6 +68,8 @@ const Contact = lazy(() => import("@/pages/Contact"));
 const Requests = lazy(() => import("@/pages/Requests"));
 const Admin = lazy(() => import("@/pages/Admin"));
 const Messages = lazy(() => import("@/pages/Messages"));
+const MessagesContacts = lazy(() => import("@/pages/MessagesContacts")); // 1.4.33
+const MessagesReglages = lazy(() => import("@/pages/MessagesReglages")); // 1.4.33
 const Appels = lazy(() => import("@/pages/Appels")); // 1.4.22 (lot 2) : historique des appels
 import AppLoader from '@/components/AppLoader';
 import ErrorBoundary from '@/components/ErrorBoundary';
@@ -179,6 +181,8 @@ const AuthenticatedApp = () => {
           <Route path="/requests" element={<Requests />} />
           <Route path="/admin/*" element={<Admin />} />
           <Route path="/messages" element={<RequiresOnline><Messages /></RequiresOnline>} />
+          <Route path="/messages/contacts" element={<RequiresOnline><MessagesContacts /></RequiresOnline>} />
+          <Route path="/messages/reglages" element={<MessagesReglages />} />
           <Route path="/appels" element={<RequiresOnline><Appels /></RequiresOnline>} />
           <Route path="/settings" element={<Settings />} />
           <Route path="/notifications" element={<Notifications />} />

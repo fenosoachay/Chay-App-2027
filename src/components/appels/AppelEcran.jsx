@@ -113,6 +113,8 @@ function MiniatureMoi({ children, onToucher, label = "Ma caméra (déplaçable)"
 // Un lecteur en pause est relancé (toutes les 3 s, et au retour dans l'app) ; si Android refuse, « Activer le son ».
 function useVoixDistantes(room, surBlocage) {
   const elements = useRef(new Map()); // sid de la piste -> <audio>
+  const pistes = useRef(new Map()); // sid -> piste (pour rebrancher)
+  const rebrancherRef = useRef(() => {});
   const alerter = useRef(surBlocage);
   alerter.current = surBlocage;
   useEffect(() => {
@@ -121,6 +123,7 @@ function useVoixDistantes(room, surBlocage) {
     boite.setAttribute("data-chay-voix", "");
     document.body.appendChild(boite);
     const els = elements.current;
+    const pis = pistes.current;
     const jouer = (el) => el.play?.()?.catch?.(() => alerter.current?.());
     const brancher = (track) => {
       if (!track || track.kind !== Track.Kind.Audio || els.has(track.sid)) return;
@@ -132,6 +135,7 @@ function useVoixDistantes(room, surBlocage) {
       el.setAttribute("playsinline", "");
       boite.appendChild(el);
       els.set(track.sid, el);
+      pis.set(track.sid, track);
       jouer(el);
     };
     const debrancher = (track) => {
@@ -140,6 +144,11 @@ function useVoixDistantes(room, surBlocage) {
       try { track.detach(el); } catch { /* déjà détachée */ }
       el.remove();
       els.delete(track.sid);
+      pis.delete(track.sid);
+    };
+    // 1.4.33 : refait chaque lecteur (nouvelle sortie son choisie par le téléphone en mode appel).
+    rebrancherRef.current = () => {
+      [...pis.values()].forEach((t) => { debrancher(t); brancher(t); });
     };
     room.remoteParticipants.forEach((p) => p.trackPublications.forEach((pub) => brancher(pub.track)));
     room.on(RoomEvent.TrackSubscribed, brancher);
@@ -155,11 +164,16 @@ function useVoixDistantes(room, surBlocage) {
       room.off(RoomEvent.TrackUnsubscribed, debrancher);
       els.forEach((el) => { el.pause?.(); el.srcObject = null; el.remove(); });
       els.clear();
+      pis.clear();
+      rebrancherRef.current = () => {};
       boite.remove();
     };
   }, [room]);
-  // Après un toucher (« Activer le son ») : relance de tous les lecteurs.
-  return () => elements.current.forEach((el) => el.play?.()?.catch?.(() => {}));
+  // Après un toucher (« Activer le son ») : relance de tous les lecteurs ; rebrancher : lecteurs refaits.
+  return {
+    rejouer: () => elements.current.forEach((el) => el.play?.()?.catch?.(() => {})),
+    rebrancher: () => rebrancherRef.current(),
+  };
 }
 
 function Ondes({ actives, children, taille = 120 }) {
@@ -197,7 +211,7 @@ export default function AppelEcran({ session, user, attente, onRepondreAttente, 
   const minuteurRetour = useRef(0);
   const minuteurSonnerie = useRef(0);
   const [sonBloque, setSonBloque] = useState(false);
-  const rejouerVoix = useVoixDistantes(room, () => setSonBloque(true));
+  const { rejouer: rejouerVoix, rebrancher: rebrancherVoix } = useVoixDistantes(room, () => setSonBloque(true));
   const [reduit, setReduit] = useState(false);
   const [fin, setFin] = useState(null); // null | "termine" | "manque" | "refuse" | "occupe"
   const [bloque, setBloque] = useState(null); // autorisations refusées : { micro, camera }
@@ -265,7 +279,11 @@ export default function AppelEcran({ session, user, attente, onRepondreAttente, 
         if (!fini.current && room.remoteParticipants.size === 0) raccrocherRef.current();
       }, ATTENTE_RETOUR_MS);
     });
-    room.on(RoomEvent.AudioPlaybackStatusChanged, () => setSonBloque(!room.canPlaybackAudio));
+    // 1.4.33 : son refusé par le téléphone : nouvel essai tout seul (avant : il fallait toucher l'écran).
+    room.on(RoomEvent.AudioPlaybackStatusChanged, () => {
+      setSonBloque(!room.canPlaybackAudio);
+      if (!room.canPlaybackAudio) setTimeout(() => { room.startAudio().then(() => setSonBloque(!room.canPlaybackAudio)).catch(() => {}); }, 500);
+    });
     // Caméra mise en pause par l'app de l'autre (arrière-plan) : « Caméra en pause » au lieu d'une image figée.
     room.on(RoomEvent.DataReceived, (payload, participant, _kind, topic) => {
       if (topic !== "chay-camera" || !participant) return;
@@ -300,6 +318,9 @@ export default function AppelEcran({ session, user, attente, onRepondreAttente, 
         setCamera(false);
         setErreur(a.camera === "refuse" ? "Caméra refusée : appel sans vidéo. Vous pouvez l'autoriser dans les réglages." : "Caméra indisponible (absente ou utilisée par une autre application) : appel sans vidéo.");
       }
+      // 1.4.33 : téléphone passé en « mode appel » (et priorité du son) AVANT la connexion : la voix de l'autre
+      // arrive déjà sur la bonne sortie (avant : selon qui était le plus rapide, le son marchait ou pas).
+      await debutAudioAppel(appel.type === "video");
       try {
         await room.connect(session.url, session.token);
         connecte = true;
@@ -310,7 +331,6 @@ export default function AppelEcran({ session, user, attente, onRepondreAttente, 
         return;
       }
       connecteAppel(appel.id); // décroché seulement maintenant (durée exacte)
-      await debutAudioAppel(appel.type === "video");
       // 1.4.26 : si le micro refuse les réglages avancés (isolation de la voix…), on réessaie avec les réglages simples.
       let erreurMicro = null;
       try {
@@ -331,6 +351,7 @@ export default function AppelEcran({ session, user, attente, onRepondreAttente, 
         try { await room.localParticipant.setCameraEnabled(true, { facingMode: "user" }); } catch { setCamera(false); }
       }
       await room.startAudio().catch(() => {});
+      rebrancherVoix(); // 1.4.33 : lecteurs refaits une fois le son du téléphone réglé
       setSonBloque(!room.canPlaybackAudio);
       if (room.remoteParticipants.size > 0) { aEuQuelquUn.current = true; setDebut(Date.now()); sonConnecte(); }
       else if (session.sortant) {

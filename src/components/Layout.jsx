@@ -27,6 +27,7 @@ import AppelsGestionnaire from "@/components/appels/AppelsGestionnaire";
 import PartageEntrantGestion from "@/components/partage/PartageEntrantGestion";
 import { FeteDecorations } from "@/components/fete/Fete";
 import MenuEglise from "@/components/MenuEglise";
+import BarreMessages, { estEspaceMessages } from "@/components/messages/BarreMessages";
 import { useOuvrirDepuisLecture } from "@/hooks/useOuvrirDepuisLecture";
 import { useCompteurVues } from "@/hooks/useCompteurVues";
 import { useMediaSessionSync } from "@/hooks/useMediaSessionSync";
@@ -63,7 +64,18 @@ export default function Layout() {
   const navigate = useNavigate();
   usePushNotifications(navigate);
   const webPushSynced = useRef(false);
+  // 1.4.33 : espace Messages à part (Discussions, Appels, Contacts, Réglages) : sa propre barre du bas ; la flèche
+  // retour ramène à la page de l'appli d'où l'on venait (pas d'onglet en onglet).
+  const espaceMessages = estEspaceMessages(location.pathname);
+  const dernierHorsMessages = useRef("/");
+  useEffect(() => {
+    if (!espaceMessages) dernierHorsMessages.current = `${location.pathname}${location.search}`;
+  }, [espaceMessages, location.pathname, location.search]);
   const goBack = () => {
+    if (espaceMessages && !hasOpenOverlay()) {
+      navigate(dernierHorsMessages.current || "/");
+      return;
+    }
     const action = getBackAction({
       hasOverlay: hasOpenOverlay(),
       hasHistory: hasInAppHistory(window.history.state),
@@ -115,7 +127,7 @@ export default function Layout() {
     [navigate]
   );
 
-  const showBack = !ROOT_TABS.includes(location.pathname);
+  const showBack = espaceMessages || !ROOT_TABS.includes(location.pathname);
 
   // Preserve per-tab sub-view params (?cat=, ?c=, ?game=) so switching tabs restores them
   useEffect(() => {
@@ -296,14 +308,15 @@ export default function Layout() {
       {/* 1.3.43 : plus de z-index sur <main> : il enfermait les fenêtres plein écran des pages (visionneuse de photos,
           lecteur, profil…) SOUS la barre du haut et la barre du bas (boutons du haut inactifs). Le contenu reste
           au-dessus du fond animé (même plan, et placé après lui). */}
-      <main className={`relative pb-[calc(5rem_+_var(--sa-bottom))] md:pb-[calc(3rem_+_var(--sa-bottom))] ${fondForce ? "dark text-foreground" : ""}`}>
+      <main className={`relative ${espaceMessages ? "pb-[calc(5.5rem_+_var(--sa-bottom))]" : "pb-[calc(5rem_+_var(--sa-bottom))] md:pb-[calc(3rem_+_var(--sa-bottom))]"} ${fondForce ? "dark text-foreground" : ""}`}>
         <AnimatedOutlet />
         {/* Notification « Nouvelle version » : « À propos », hors des pages (jamais remonté). */}
         <AProposDepuisNotification />
         <PetiteHistoirePopup user={user} />
       </main>
 
-      {/* Mobile bottom nav */}
+      {/* Mobile bottom nav ; 1.4.33 : barre des Messages dans l'espace Messages (téléphone et ordinateur). */}
+      {espaceMessages ? <BarreMessages nonLus={unread} /> : (
       <nav aria-label="Navigation principale" className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-background px-3" style={{ paddingBottom: "var(--sa-bottom)" }}>
         <div data-barre-icones className="mx-auto max-w-md flex items-center justify-around rounded-full border border-border bg-background/90 backdrop-blur-xl px-1.5 py-1.5 glow-soft">
           {NAV.map((item) => {
@@ -329,10 +342,11 @@ export default function Layout() {
           })}
         </div>
       </nav>
+      )}
 
       <PullDownMediaBar />
       <AutoOpenAudioPlayer />
       <UniversalMediaSurface />
       </div>
   );
-}
+}
