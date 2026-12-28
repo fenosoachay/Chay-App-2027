@@ -1,5 +1,6 @@
 // 1.4.33 — Messages › Contacts : mes contacts (personnes avec qui j'ai une conversation), ceux en ligne d'abord ;
-// recherche de tout membre (2 lettres au moins, comme « Nouvelle conversation » ; liste complète pour les admins).
+// recherche de tout membre (2 lettres au moins, comme « Nouvelle conversation » ; 1 lettre suffit aux admins).
+// Sans recherche : seulement mes contacts, pour tout le monde (admins compris).
 // Boutons : écrire, appeler.
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -39,7 +40,7 @@ export default function MessagesContacts() {
       const ok = autres.filter((p) => sansAccents(p.display_name).includes(termes));
       l = estAdmin ? ok : termes.length < 2 ? [] : ok.slice(0, 30);
     } else {
-      l = estAdmin ? autres : autres.filter((p) => contacts?.has(p.created_by_id));
+      l = autres.filter((p) => contacts?.has(p.created_by_id));
     }
     return [...l].sort((a, b) => Number(isOnline(b.last_seen_at)) - Number(isOnline(a.last_seen_at))
       || String(a.display_name || "").localeCompare(String(b.display_name || ""), "fr"));
@@ -99,7 +100,7 @@ export default function MessagesContacts() {
           )}
           {horsLigne.length > 0 && (
             <section>
-              <h2 className="mb-1 px-2 text-xs font-bold uppercase tracking-wide text-foreground/50">{termes ? "Résultats" : estAdmin ? "Tous les membres" : "Mes contacts"}</h2>
+              <h2 className="mb-1 px-2 text-xs font-bold uppercase tracking-wide text-foreground/50">{termes ? "Résultats" : "Mes contacts"}</h2>
               <ul>{horsLigne.map(Ligne)}</ul>
             </section>
           )}
