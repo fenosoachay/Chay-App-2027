@@ -8,9 +8,9 @@
 
 const JEUX = {
   adulte: ['trivia', 'scramble', 'emoji', 'motscroises', 'enigmes', 'ouvastu', 'fronde', 'david'], // 1.3.31 : Mots croisés ; 1.3.32 : Énigmes, Où vas-tu ?, Chay Fronde
-  enfant: ['memory', 'puzzle', 'brique', 'voiture'], // 1.3.29 : Brique ; 1.3.30 : Libère la voiture
+  enfant: ['memory', 'puzzle', 'brique', 'voiture', 'labyrinthe', 'points', 'relier', 'differences'], // 1.3.29 : Brique ; 1.3.30 : Libère la voiture ; 1.4.33 : 4 jeux à 9 niveaux
 };
-const JEUX_CLIENT = ['emoji', 'brique', 'puzzle', 'memory', 'voiture', 'motscroises', 'enigmes', 'ouvastu', 'fronde', 'david']; // scores envoyés par l'app (bornés ici)
+const JEUX_CLIENT = ['emoji', 'brique', 'puzzle', 'memory', 'voiture', 'labyrinthe', 'points', 'relier', 'differences', 'motscroises', 'enigmes', 'ouvastu', 'fronde', 'david']; // scores envoyés par l'app (bornés ici)
 const MULT = { easy: 1, medium: 2, hard: 3, ultra_hard: 4, facile: 1, moyen: 2, difficile: 3 };
 const PLAFOND = 1000;
 const AVATARS = ['🦁', '🐑', '🕊️', '🐟', '🐘', '🦒', '🐻', '🐰', '🦊', '🐢', '🐝', '🦋', '🐳', '🐧', '🦉', '🐞'];
@@ -76,6 +76,13 @@ function pointsVoiture(niveau, etoiles) {
   if (n < 1 || n > 30 || e < 1 || e > 3) return 0;
   return (10 + 2 * n) * e;
 }
+/** Jeux enfants à 9 niveaux (1.4.33 : Labyrinthe, Points, Relie, Différences) : (5 + 2 × niveau) × étoiles. Même calcul : src/lib/jeuxNiveaux.js. */
+const JEUX_9_NIVEAUX = ['labyrinthe', 'points', 'relier', 'differences'];
+function pointsNiveaux9(niveau, etoiles) {
+  const n = entier(niveau);
+  const e = entier(etoiles);
+  return n >= 1 && n <= 9 && e >= 1 && e <= 3 ? (5 + 2 * n) * e : 0;
+}
 function pointsEmoji(score) { return borne(score); }
 function pointsPuzzle(pieces) {
   const p = entier(pieces);
@@ -92,6 +99,7 @@ function pointsClient(jeu, b) {
   if (jeu === 'puzzle') return pointsPuzzle(d.pieces);
   if (jeu === 'memory') return pointsMemory(d.etoiles, d.niveau);
   if (jeu === 'voiture') return pointsVoiture(d.niveau, d.etoiles);
+  if (JEUX_9_NIVEAUX.indexOf(jeu) !== -1) return pointsNiveaux9(d.niveau, d.etoiles);
   if (jeu === 'motscroises') return pointsMotsCroises(d.taille, d.indices, d.secondes);
   if (jeu === 'enigmes') return pointsEnigme(d.enigme, d.niveau, d.etoiles);
   if (jeu === 'ouvastu') return pointsOuVasTu(d.fin);
@@ -113,7 +121,7 @@ function avatarValide(a) { return AVATARS.indexOf(a) !== -1 ? a : AVATARS[0]; }
  * (pseudo) ; un Puzzle sans pseudo vient d'une ancienne version de l'app (Puzzle adulte) : compté chez les adultes.
  */
 function espaceDe(jeu, pseudo) {
-  if (jeu === 'memory' || jeu === 'voiture') return 'enfant';
+  if (jeu === 'memory' || jeu === 'voiture' || JEUX_9_NIVEAUX.indexOf(jeu) !== -1) return 'enfant';
   // Puzzle (1.3.26) et Brique (1.3.29) : au nom d'un enfant (pseudo) ; sans pseudo = ancienne version de l'app.
   if (jeu === 'puzzle' || jeu === 'brique') return pseudoValide(pseudo) ? 'enfant' : 'adulte';
   return 'adulte';

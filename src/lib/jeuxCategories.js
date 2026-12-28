@@ -13,7 +13,7 @@ export const JEUX = [
   // 1.3.31 : Personnalité biblique retirée ; Mots croisés (classés d'office dans Chay Game, l'admin peut changer).
   { id: "motscroises", name: "Mots croisés", path: "/mots-croises", slotDefaut: "game" },
   { id: "enigmes", name: "Énigmes", path: "/enigmes", slotDefaut: "game" }, // 1.3.32
-  { id: "ouvastu", name: "Où vas-tu ?", path: "/ou-vas-tu", slotDefaut: "game" }, // 1.3.32
+  // 1.4.33 : « Où vas-tu ? » retiré (ses points déjà gagnés restent dans le total Général).
   { id: "fronde", name: "Chay Fronde", path: "/chay-fronde", slotDefaut: "playmobile" }, // 1.3.32
   { id: "david", name: "La vie de David", path: "/vie-de-david", slotDefaut: "game" }, // 1.4.8
 ];

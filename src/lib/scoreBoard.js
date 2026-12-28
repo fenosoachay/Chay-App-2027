@@ -19,13 +19,12 @@ export const JEUX_ADULTES = [
   { id: "emoji", label: "Émojis" },
   { id: "motscroises", label: "Mots croisés" },
   { id: "enigmes", label: "Énigmes" },
-  { id: "ouvastu", label: "Où vas-tu ?" },
   { id: "fronde", label: "Chay Fronde" },
   { id: "david", label: "La vie de David" }, // 1.4.8
 ];
 // 1.3.26 : le Puzzle est un jeu des enfants (Chay Enfants › Jeux).
 // 1.3.29 : Brique ; 1.3.30 : Libère la voiture.
-export const JEUX_ENFANTS = [{ id: "general", label: "Général" }, { id: "memory", label: "Jeux Carte" }, { id: "puzzle", label: "Puzzle" }, { id: "brique", label: "Brique" }, { id: "voiture", label: "Voiture" }];
+export const JEUX_ENFANTS = [{ id: "general", label: "Général" }, { id: "memory", label: "Jeux Carte" }, { id: "puzzle", label: "Puzzle" }, { id: "brique", label: "Brique" }, { id: "voiture", label: "Voiture" }, { id: "labyrinthe", label: "Labyrinthe" }, { id: "points", label: "Points" }, { id: "relier", label: "Relie" }, { id: "differences", label: "Différences" }]; // 1.4.33
 
 // Même liste que le serveur (pb_hooks/lib/scores.js).
 export const AVATARS = ["🦁", "🐑", "🕊️", "🐟", "🐘", "🦒", "🐻", "🐰", "🦊", "🐢", "🐝", "🦋", "🐳", "🐧", "🦉", "🐞"];

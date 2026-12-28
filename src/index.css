@@ -796,3 +796,10 @@ html[data-police-grande] .flex:not(.flex-col):not([data-barre-icones]) > .flex-1
 /* Écran d'appel : la photo floutée plein écran derrière l'appel (et les ondes de la sonnerie par-dessus) gelait
  * certains téléphones ; en rendu allégé, photo assombrie sans flou. */
 .rendu-leger .chay-appel-fond { filter: none !important; transform: none !important; opacity: .22 !important; }
+
+/* 1.4.33 : petite secousse (jeux enfants : mauvaise réponse). */
+@keyframes chay-secousse {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-6px); }
+  75% { transform: translateX(6px); }
+}

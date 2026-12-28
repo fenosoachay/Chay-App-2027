@@ -7,7 +7,6 @@ import {
   Blocks,
   Hash,
   KeyRound,
-  Signpost,
   Target,
   Check,
   Flame,
@@ -38,7 +37,6 @@ const APPARENCE = {
   puzzle: { icon: Puzzle, tone: "from-[#2E6F40] to-[#4A6CFE]" },
   motscroises: { icon: Hash, tone: "from-[#C18B33] to-[#A84D70]" },
   enigmes: { icon: KeyRound, tone: "from-[#3EC28F] to-[#4A6CFE]" },
-  ouvastu: { icon: Signpost, tone: "from-[#FF8A3D] to-[#FF4D2D]" },
   fronde: { icon: Target, tone: "from-[#7cc6ff] to-[#4A6CFE]" },
   david: { icon: IconeDavid, tone: "from-[#4B2A7B] to-[#D4A72C]", grande: true }, // 1.4.8 : tête de David couronnée
 };

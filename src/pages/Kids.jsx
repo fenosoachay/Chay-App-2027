@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
-import { ArrowLeft, Blocks, CarFront, Clapperboard, Gamepad2, Grid3x3, Palette, Puzzle as IconePuzzle } from "lucide-react";
+import { ArrowLeft, Blocks, CarFront, Clapperboard, Gamepad2, Grid3x3, Palette, Puzzle as IconePuzzle, Route, Spline, Search, Waypoints } from "lucide-react";
 import { hasNavigationOrigin } from "@/lib/backNavigation";
 import { useAuth } from "@/lib/AuthContext";
 import { useToast } from "@/components/ui/use-toast";
@@ -10,6 +10,10 @@ import Memory from "@/components/kids/Memory";
 import Puzzle from "@/pages/Puzzle";
 import Brique from "@/components/kids/Brique";
 import Voiture from "@/components/kids/Voiture";
+import Labyrinthe from "@/components/kids/Labyrinthe";
+import PointsARelier from "@/components/kids/PointsARelier";
+import Relier from "@/components/kids/Relier";
+import Differences from "@/components/kids/Differences";
 import BoutonSon from "@/components/BoutonSon";
 import ScoreBoard from "@/components/jeux/ScoreBoard";
 import QuiJoue from "@/components/kids/QuiJoue";
@@ -24,11 +28,11 @@ import {
 //  - Vidéos : comme Multimédia › Vidéo (Admin › Chay Kids › Vidéos) ;
 //  - Jeux : « Qui joue ? » (enfants enregistrés sur le compte), le Score Board, puis Coloriage, Jeux Carte et
 //    Puzzle. Les points et les records vont à l'enfant choisi.
-// Adresse : /kids, /kids?vue=videos, /kids?vue=jeux, /kids?vue=jeux&jeu=coloriage|memory|puzzle|brique|voiture (liens directs,
+// Adresse : /kids, /kids?vue=videos, /kids?vue=jeux, /kids?vue=jeux&jeu=coloriage|memory|puzzle|brique|voiture|labyrinthe|points|relier|differences (liens directs,
 // recherche, notifications) ; le retour du téléphone remonte d'un niveau à la fois.
 const ESPACES = [
   { id: "videos", titre: "Vidéos", desc: "Des vidéos pour grandir avec Dieu", icon: Clapperboard, tone: "from-[#FF4D2D] to-[#FFB800]" },
-  { id: "jeux", titre: "Jeux", desc: "Coloriage, Jeux Carte, Puzzle, Brique et Voiture", icon: Gamepad2, tone: "from-[#4A6CFE] to-[#8A56E2]" },
+  { id: "jeux", titre: "Jeux", desc: "Coloriage, Labyrinthe, Points, Différences et bien d'autres", icon: Gamepad2, tone: "from-[#4A6CFE] to-[#8A56E2]" },
 ];
 const JEUX = [
   { id: "coloriage", titre: "Coloriage", desc: "Colorie les histoires de la Bible", icon: Palette, tone: "from-[#FF4D2D] to-[#FF57B2]" },
@@ -38,6 +42,11 @@ const JEUX = [
   { id: "brique", titre: "Brique", desc: "Remplis les lignes avec les pièces", icon: Blocks, tone: "from-[#44916F] to-[#4A6CFE]", points: true },
   // 1.3.30
   { id: "voiture", titre: "Voiture", desc: "Libère la voiture rouge du garage", icon: CarFront, tone: "from-[#FF3B3B] to-[#FFB400]", points: true },
+  // 1.4.33
+  { id: "labyrinthe", titre: "Labyrinthe", desc: "Guide le héros jusqu'à l'arrivée", icon: Route, tone: "from-[#2BB673] to-[#4A6CFE]", points: true },
+  { id: "points", titre: "Points", desc: "Relie les points pour voir le dessin", icon: Waypoints, tone: "from-[#8A56E2] to-[#FF57B2]", points: true },
+  { id: "relier", titre: "Relie", desc: "Relie chaque élément à son partenaire", icon: Spline, tone: "from-[#FF8A3D] to-[#FF57B2]", points: true },
+  { id: "differences", titre: "Différences", desc: "Trouve les différences entre deux images", icon: Search, tone: "from-[#2BB6C4] to-[#4A6CFE]", points: true },
 ];
 
 /** Case d'une section, comme les sections du Multimédia (carré coloré + nom dessous) (1.3.27). */
@@ -251,6 +260,10 @@ export default function Kids() {
       {jeu?.id === "puzzle" && <Puzzle profil={enfants.actif} integre />}
       {jeu?.id === "brique" && <Brique profil={enfants.actif} />}
       {jeu?.id === "voiture" && <Voiture profil={enfants.actif} />}
+      {jeu?.id === "labyrinthe" && <Labyrinthe profil={enfants.actif} />}
+      {jeu?.id === "points" && <PointsARelier profil={enfants.actif} />}
+      {jeu?.id === "relier" && <Relier profil={enfants.actif} />}
+      {jeu?.id === "differences" && <Differences profil={enfants.actif} />}
     </div>
   );
 }

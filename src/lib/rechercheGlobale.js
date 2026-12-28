@@ -143,7 +143,6 @@ export const RUBRIQUES = [
   { titre: "Puzzle", mots: "puzzle jeu enfants", route: "/kids?vue=jeux&jeu=puzzle" },
   { titre: "Mots croisés", mots: "mots croises grille jeu bible", route: "/mots-croises" },
   { titre: "Énigmes", mots: "enigmes enigme code morse hieroglyphe jeu", route: "/enigmes" },
-  { titre: "Où vas-tu ?", mots: "ou vas tu decision choix histoire jeu", route: "/ou-vas-tu" },
   { titre: "Chay Fronde", mots: "fronde lance pierre tir jeu david", route: "/chay-fronde" },
   { titre: "La vie de David", mots: "vie de david quiz bible roi berger goliath arbre de vie jeu", route: "/vie-de-david" }, // 1.4.8
   { titre: "Espace enfants", mots: "enfants kids", route: "/kids" },

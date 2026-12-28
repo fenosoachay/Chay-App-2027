@@ -47,7 +47,6 @@ const EmojisGame = lazy(() => import("@/components/games/EmojisGame"));
 const MotsCroises = lazy(() => import("@/pages/MotsCroises"));
 const Enigmes = lazy(() => import("@/pages/Enigmes"));
 const VieDeDavid = lazy(() => import("@/pages/VieDeDavid")); // 1.4.8
-const OuVasTu = lazy(() => import("@/pages/OuVasTu"));
 const ChayFronde = lazy(() => import("@/pages/ChayFronde"));
 const Quiz = lazy(() => import("@/pages/Quiz"));
 const QuizPlay = lazy(() => import("@/pages/QuizPlay"));
@@ -156,7 +155,6 @@ const AuthenticatedApp = () => {
           <Route path="/mots-croises" element={<MotsCroises />} />
           <Route path="/enigmes" element={<Enigmes />} />
           <Route path="/vie-de-david" element={<VieDeDavid />} />
-          <Route path="/ou-vas-tu" element={<OuVasTu />} />
           <Route path="/chay-fronde" element={<ChayFronde />} />
           {/* 1.3.29 : Brique est un jeu de Chay Enfants. */}
           <Route path="/block-blast" element={<Navigate to="/kids?vue=jeux&jeu=brique" replace />} />

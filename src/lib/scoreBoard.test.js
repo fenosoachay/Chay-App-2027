@@ -44,7 +44,10 @@ test("score board : classement avec ex aequo", () => {
 });
 
 test("score board 1.3.26 : le Puzzle est un jeu d'enfant (sauf ancienne app sans pseudo)", () => {
-  assert.deepEqual(sc.JEUX.enfant, ["memory", "puzzle", "brique", "voiture"]);
+  assert.deepEqual(sc.JEUX.enfant, ["memory", "puzzle", "brique", "voiture", "labyrinthe", "points", "relier", "differences"]);
+  assert.equal(sc.espaceDe("labyrinthe", ""), "enfant"); // 1.4.33
+  assert.equal(sc.pointsClient("differences", { niveau: 9, etoiles: 3 }), 69);
+  assert.equal(sc.pointsClient("points", { niveau: 10, etoiles: 3 }), 0);
   assert.equal(sc.espaceDe("voiture", "Mickael"), "enfant"); // 1.3.30
   assert.equal(sc.espaceDe("motscroises", ""), "adulte"); // 1.3.31
   assert.ok(sc.JEUX.adulte.includes("motscroises"));
