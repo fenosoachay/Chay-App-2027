@@ -20,6 +20,7 @@ import { App as CapacitorApp } from "@capacitor/app";
 import { ToastAction } from "@/components/ui/toast";
 import {
   actionAppelEnAttente, appEnArrierePlan, audioNatif, fermerNotificationAppel, ouvrirReglagePleinEcran, pleinEcranAutorise,
+  ouvrirReglageSuperposition, superpositionAutorisee,
 } from "@/lib/appelAudio";
 import { actionCallKitEnAttente, callkitActif, callkitFin, callkitSonne, ecouterCallKit } from "@/lib/callkit";
 
@@ -157,10 +158,23 @@ export default function AppelsGestionnaire({ user }) {
     if (!audioNatif()) return () => { poignee?.remove?.(); arreterCallKit(); };
     // Une fois : Android 14+ peut bloquer les appels en plein écran ; on propose d'ouvrir le réglage.
     const CLE = "chay_plein_ecran_demande";
+    // 1.4.33 : puis, une fois, « Afficher par-dessus les autres applis » (plein écran même téléphone déverrouillé).
+    const CLE_SUPERPOSITION = "chay_superposition_demande";
+    const proposerSuperposition = () => superpositionAutorisee().then((ok) => {
+      let deja = false;
+      try { deja = localStorage.getItem(CLE_SUPERPOSITION) === "1"; } catch { deja = false; }
+      if (ok || deja) return;
+      try { localStorage.setItem(CLE_SUPERPOSITION, "1"); } catch { /* stockage indisponible */ }
+      toast({
+        title: "Appels en plein écran",
+        description: "Pour voir les appels en grand même quand vous utilisez le téléphone, autorisez « Afficher par-dessus les autres applis ».",
+        action: <ToastAction altText="Autoriser" onClick={ouvrirReglageSuperposition}>Autoriser</ToastAction>,
+      });
+    });
     pleinEcranAutorise().then((ok) => {
       let deja = false;
       try { deja = localStorage.getItem(CLE) === "1"; } catch { deja = false; }
-      if (ok || deja) return;
+      if (ok || deja) { proposerSuperposition(); return; }
       try { localStorage.setItem(CLE, "1"); } catch { /* stockage indisponible */ }
       toast({
         title: "Appels en plein écran",

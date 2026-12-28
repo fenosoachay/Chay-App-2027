@@ -11,6 +11,7 @@ import android.media.AudioAttributes;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.provider.Settings;
 import androidx.core.app.NotificationCompat;
 
 /**
@@ -64,11 +65,16 @@ final class AppelNotifier {
         nm.createNotificationChannel(c);
     }
 
-    private static PendingIntent ouvrir(Context ctx, String appelId, String action, int code) {
+    private static Intent intention(Context ctx, String appelId, String action) {
         Intent i = new Intent(ctx, MainActivity.class);
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         i.putExtra(EXTRA_APPEL, appelId);
         i.putExtra(EXTRA_ACTION, action);
+        return i;
+    }
+
+    private static PendingIntent ouvrir(Context ctx, String appelId, String action, int code) {
+        Intent i = intention(ctx, appelId, action);
         int drapeaux = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
         return PendingIntent.getActivity(ctx, numero(appelId) + code, i, drapeaux);
     }
@@ -101,7 +107,21 @@ final class AppelNotifier {
         NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm == null) return false;
         nm.notify(numero(id), n);
+        // 1.4.33 : téléphone déverrouillé, Android n'affiche qu'une bannière ; avec « Afficher par-dessus les
+        // autres applis », l'écran d'appel s'ouvre directement en plein écran (comme téléphone verrouillé).
+        if (superpositionAutorisee(ctx)) {
+            try {
+                ctx.startActivity(intention(ctx, id, "ouvrir"));
+            } catch (Exception ignored) {
+                // refusé par ce téléphone : la bannière reste
+            }
+        }
         return true;
+    }
+
+    /** 1.4.33 : « Afficher par-dessus les autres applis » accordé ? */
+    static boolean superpositionAutorisee(Context ctx) {
+        return Build.VERSION.SDK_INT < Build.VERSION_CODES.M || Settings.canDrawOverlays(ctx);
     }
 
     static void annuler(Context ctx, String appelId) {

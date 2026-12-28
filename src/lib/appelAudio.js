@@ -25,6 +25,9 @@ export const fermerNotificationAppel = (appelId) => (audioNatif() && appelId ? C
 export const appEnArrierePlan = () => (audioNatif() ? ChayAppelAudio.arrierePlan().catch(() => null) : Promise.resolve(null));
 export const pleinEcranAutorise = () => (audioNatif() ? ChayAppelAudio.pleinEcranAutorise().then((r) => r?.autorise !== false).catch(() => true) : Promise.resolve(true));
 export const ouvrirReglagePleinEcran = () => (audioNatif() ? ChayAppelAudio.reglagePleinEcran().catch(() => null) : Promise.resolve(null));
+// 1.4.33 : « Afficher par-dessus les autres applis » : appel entrant en plein écran même téléphone déverrouillé.
+export const superpositionAutorisee = () => (audioNatif() ? ChayAppelAudio.superpositionAutorisee().then((r) => r?.autorise !== false).catch(() => true) : Promise.resolve(true));
+export const ouvrirReglageSuperposition = () => (audioNatif() ? ChayAppelAudio.reglageSuperposition().catch(() => null) : Promise.resolve(null));
 
 // 1.4.22 (lot 1) — appel en cours hors de l'écran d'appel.
 // Notification permanente « Appel avec X » (Revenir / Raccrocher) + service qui garde l'appel vivant en arrière-plan.

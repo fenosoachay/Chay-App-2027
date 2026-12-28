@@ -194,6 +194,8 @@
     <uses-permission android:name="android.permission.CAMERA" />
     <!-- 1.4.18 : appel entrant en plein écran, même téléphone verrouillé (AppelNotifier). -->
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <!-- 1.4.33 : appel entrant en plein écran même téléphone déverrouillé (« Afficher par-dessus les autres applis »). -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <!-- Fonds d'écran : enregistrement dans la galerie sur Android 5 à 9 seulement (Android 10+ : MediaStore, sans permission). -->

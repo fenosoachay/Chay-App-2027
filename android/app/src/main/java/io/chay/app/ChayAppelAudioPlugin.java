@@ -144,6 +144,26 @@ public class ChayAppelAudioPlugin extends Plugin {
         call.resolve(r);
     }
 
+    // 1.4.33 : « Afficher par-dessus les autres applis » (appel en plein écran même téléphone déverrouillé).
+    @PluginMethod
+    public void superpositionAutorisee(PluginCall call) {
+        JSObject r = new JSObject();
+        r.put("autorise", AppelNotifier.superpositionAutorisee(getContext()));
+        call.resolve(r);
+    }
+
+    @PluginMethod
+    public void reglageSuperposition(PluginCall call) {
+        try {
+            Intent i = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getContext().getPackageName()));
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(i);
+        } catch (Exception ignored) {
+            // réglage introuvable sur ce téléphone
+        }
+        call.resolve();
+    }
+
     @PluginMethod
     public void reglagePleinEcran(PluginCall call) {
         try {
