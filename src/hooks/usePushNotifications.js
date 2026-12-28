@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { Capacitor } from "@capacitor/core";
+import { App as CapacitorApp } from "@capacitor/app";
 import { PushNotifications } from "@capacitor/push-notifications";
 import { base44 } from "@/api/base44Client";
 import { backendText, PB_URL } from "@/api/backendConfig";
@@ -106,6 +107,7 @@ export function usePushNotifications(navigate) {
     let handles = [];
     let active = true;
     let settled = false;
+    let refusee = false;
 
     const start = async () => {
       try {
@@ -123,8 +125,10 @@ export function usePushNotifications(navigate) {
         }
         if (perm.receive !== "granted") {
           emitStatus({ error: "Permission de notifications refusée." });
+          refusee = true; // 1.4.33 : revérifiée au retour dans l'appli (voir plus bas)
           return;
         }
+        refusee = false;
 
         try {
           await PushNotifications.createChannel({
@@ -238,8 +242,16 @@ export function usePushNotifications(navigate) {
     };
     start();
 
+    // 1.4.33 : notifications autorisées dans les réglages d'Android puis retour dans l'appli : on recommence tout
+    // de suite (avant : rien jusqu'au prochain redémarrage de l'appli, donc ni messages ni appels).
+    let retour = null;
+    CapacitorApp.addListener("resume", () => { if (active && refusee) start(); })
+      .then((h) => { if (active) retour = h; else h.remove(); })
+      .catch(() => {});
+
     return () => {
       active = false;
+      retour?.remove?.();
       handles.forEach((h) => h && typeof h.remove === "function" && h.remove());
       handles = [];
     };
