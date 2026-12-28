@@ -29,13 +29,18 @@ function analyse(probe) {
   if (hdr) raisons.push('hdr');
   if (Math.max(w, h) > COTE_MAX) raisons.push('trop_grande');
   if (/high 10|4:2:2|4:4:4/i.test(String(v.profile || ''))) raisons.push('profil');
+  // 1.4.33 : H.264 de niveau > 4.2 (ex. 1440p niveau 5.0) : refusé par le décodeur de beaucoup de téléphones.
+  if (v.codec_name === 'h264' && Number(v.level) > 42) raisons.push('niveau');
   if (a && AUDIO_OK.indexOf(String(a.codec_name || '')) < 0) raisons.push(`son_${a.codec_name || 'inconnu'}`);
   return { convertir: raisons.length > 0, hdr, raison: raisons.join(',') || 'deja_lisible' };
 }
 
-/** Arguments ffmpeg : MP4 H.264 8 bits, 1280 px au plus sur le grand côté, son AAC stéréo, lecture rapide. */
-function argsFfmpeg(entree, sortie, hdr) {
-  const echelle = "scale='if(gte(iw,ih),min(1280,iw),-2)':'if(gte(iw,ih),-2,min(1280,ih))'";
+/**
+ * Arguments ffmpeg : MP4 H.264 8 bits, `cote` px au plus sur le grand côté (1280 pour les messages ; 1920 pour
+ * les films du multimédia, 1.4.33), son AAC stéréo, lecture rapide.
+ */
+function argsFfmpeg(entree, sortie, hdr, cote = 1280, crf = 24) {
+  const echelle = `scale='if(gte(iw,ih),min(${cote},iw),-2)':'if(gte(iw,ih),-2,min(${cote},ih))'`;
   // HDR -> SDR : linéarisation, couleurs BT.709, tonemap (sinon couleurs délavées ou trop sombres).
   const vf = hdr
     ? `zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=tonemap=hable:desat=0,zscale=t=bt709:m=bt709:r=tv,format=yuv420p,${echelle}`
@@ -45,7 +50,7 @@ function argsFfmpeg(entree, sortie, hdr) {
     '-i', entree,
     '-map', '0:v:0', '-map', '0:a:0?',
     '-vf', vf,
-    '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '24', '-profile:v', 'high', '-level:v', '4.1',
+    '-c:v', 'libx264', '-preset', 'veryfast', '-crf', String(crf), '-profile:v', 'high', '-level:v', '4.1',
     '-c:a', 'aac', '-b:a', '128k', '-ac', '2',
     '-movflags', '+faststart', '-max_muxing_queue_size', '1024',
     sortie,
