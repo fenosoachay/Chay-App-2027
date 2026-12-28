@@ -12,7 +12,7 @@
 //   l'app ; image dans l'image en appel vidéo ; volume de l'appel réglé par les boutons du téléphone.
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { DisconnectReason, Room, RoomEvent, Track, VideoPresets } from "livekit-client";
+import { AudioPresets, DisconnectReason, Room, RoomEvent, Track, VideoPresets } from "livekit-client";
 import { Capacitor } from "@capacitor/core";
 import { ChevronDown, Check, UserPlus, Mic, MicOff, PhoneOff, RefreshCw, SwitchCamera, Video, VideoOff, Volume2, Phone, MessageCircle, X } from "lucide-react";
 import SonAppel from "@/components/appels/SonAppel";
@@ -194,7 +194,18 @@ export default function AppelEcran({ session, user, attente, onRepondreAttente, 
     dynacast: true,
     audioCaptureDefaults: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, voiceIsolation: true },
     videoCaptureDefaults: { resolution: (videoHd(typeof navigator !== "undefined" ? navigator.connection : null) ? VideoPresets.h720 : VideoPresets.h360).resolution },
-    publishDefaults: { simulcast: true },
+    // 1.4.33 : appels plus solides sur une mauvaise connexion (4G faible, wifi chargé ; serveur au Canada) :
+    // voix en qualité « parole » avec redondance (RED : un paquet perdu est rattrapé par le suivant), silence non
+    // envoyé (DTX) ; vidéo en 3 qualités (180p, 360p, 720p) : chacun reçoit celle que sa connexion supporte, et la
+    // fluidité passe avant la netteté.
+    publishDefaults: {
+      simulcast: true,
+      videoSimulcastLayers: [VideoPresets.h180, VideoPresets.h360],
+      audioPreset: AudioPresets.speech,
+      red: true,
+      dtx: true,
+      degradationPreference: "maintain-framerate",
+    },
   }));
   const [, setVersion] = useState(0);
   const [erreur, setErreur] = useState("");
