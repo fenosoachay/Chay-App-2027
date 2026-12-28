@@ -4,68 +4,88 @@ import { base44 } from "@/api/base44Client";
 // Noms des sections du multimédia choisis par l'admin (Radio, Musique, Prédications…), vus par tous les membres.
 // Rangés dans MediaOrder (déjà en place depuis la 1.3.9), ligne « libelles:sections », champ `ids` = { id: nom }.
 // Un nom vide ou absent : le nom d'origine (src/lib/mediaConstants.js).
+// 1.4.33 : même chose pour la petite phrase sous le nom (ligne « descriptions:sections », 120 caractères au plus) ;
+// vide : la phrase d'origine (SOUS_TITRES dans CategoryGrid.jsx). Modifiable dans l'admin › Multimédia › Sections.
 export const CLE_LIBELLES = "libelles:sections";
-const MAX = 40;
+export const CLE_DESCRIPTIONS = "descriptions:sections";
+export const MAX_LIBELLE = 40;
+export const MAX_DESCRIPTION = 120;
 
-let libelles = {};
-let ligneId = null;
-let chargement = null;
-const abonnes = new Set();
-const prevenir = () => abonnes.forEach((f) => f());
-
-/** Garde seulement des noms propres : texte, sans espaces en trop, 40 caractères au plus. */
-export function nettoyerLibelles(v) {
+/** Garde seulement des textes propres : texte, sans espaces en trop, `max` caractères au plus. */
+export function nettoyerTextes(v, max) {
   const out = {};
   if (!v || typeof v !== "object" || Array.isArray(v)) return out;
-  for (const [id, nom] of Object.entries(v)) {
-    const propre = typeof nom === "string" ? nom.replace(/\s+/g, " ").trim().slice(0, MAX) : "";
+  for (const [id, texte] of Object.entries(v)) {
+    const propre = typeof texte === "string" ? texte.replace(/\s+/g, " ").trim().slice(0, max) : "";
     if (/^[a-z0-9_-]{1,30}$/.test(id) && propre) out[id] = propre;
   }
   return out;
 }
 
-function charger() {
-  if (!chargement) {
-    chargement = base44.entities.MediaOrder.filter({ key: CLE_LIBELLES }, "-created_date", 1)
-      .then((rows) => {
-        const r = Array.isArray(rows) ? rows[0] : null;
-        ligneId = r?.id || null;
-        libelles = nettoyerLibelles(r?.ids);
-      })
-      .catch(() => {})
-      .finally(prevenir);
-  }
-  return chargement;
+export const nettoyerLibelles = (v) => nettoyerTextes(v, MAX_LIBELLE);
+
+function creerTextesSections(cle, max, quoi) {
+  let textes = {};
+  let ligneId = null;
+  let chargement = null;
+  const abonnes = new Set();
+  const prevenir = () => abonnes.forEach((f) => f());
+
+  const charger = () => {
+    if (!chargement) {
+      chargement = base44.entities.MediaOrder.filter({ key: cle }, "-created_date", 1)
+        .then((rows) => {
+          const r = Array.isArray(rows) ? rows[0] : null;
+          ligneId = r?.id || null;
+          textes = nettoyerTextes(r?.ids, max);
+        })
+        .catch(() => {})
+        .finally(prevenir);
+    }
+    return chargement;
+  };
+
+  const useTextes = () => {
+    const [, rafraichir] = useReducer((x) => x + 1, 0);
+    useEffect(() => {
+      abonnes.add(rafraichir);
+      charger();
+      return () => abonnes.delete(rafraichir);
+    }, []);
+    return textes;
+  };
+
+  const enregistrer = async (id, texte) => {
+    await charger();
+    const avant = textes;
+    const suivant = { ...textes };
+    const propre = String(texte || "").replace(/\s+/g, " ").trim().slice(0, max);
+    if (propre) suivant[id] = propre; else delete suivant[id];
+    textes = suivant;
+    prevenir();
+    try {
+      const rec = ligneId
+        ? await base44.entities.MediaOrder.update(ligneId, { ids: suivant })
+        : await base44.entities.MediaOrder.create({ key: cle, ids: suivant });
+      if (rec?.id) ligneId = rec.id;
+    } catch (err) {
+      textes = avant;
+      prevenir();
+      throw new Error(`${quoi} non enregistré${quoi === "Nom" ? "" : "e"} : ${err?.message || err}`);
+    }
+  };
+
+  return { useTextes, enregistrer };
 }
+
+const libelles = creerTextesSections(CLE_LIBELLES, MAX_LIBELLE, "Nom");
+const descriptions = creerTextesSections(CLE_DESCRIPTIONS, MAX_DESCRIPTION, "Description");
 
 /** { id: nom } choisi par l'admin. */
-export function useLibellesMedia() {
-  const [, rafraichir] = useReducer((x) => x + 1, 0);
-  useEffect(() => {
-    abonnes.add(rafraichir);
-    charger();
-    return () => abonnes.delete(rafraichir);
-  }, []);
-  return libelles;
-}
-
+export const useLibellesMedia = libelles.useTextes;
 /** Admin : nouveau nom d'une section (vide = nom d'origine). Lève une erreur lisible. */
-export async function enregistrerLibelle(id, nom) {
-  await charger();
-  const avant = libelles;
-  const suivant = { ...libelles };
-  const propre = String(nom || "").replace(/\s+/g, " ").trim().slice(0, MAX);
-  if (propre) suivant[id] = propre; else delete suivant[id];
-  libelles = suivant;
-  prevenir();
-  try {
-    const rec = ligneId
-      ? await base44.entities.MediaOrder.update(ligneId, { ids: suivant })
-      : await base44.entities.MediaOrder.create({ key: CLE_LIBELLES, ids: suivant });
-    if (rec?.id) ligneId = rec.id;
-  } catch (err) {
-    libelles = avant;
-    prevenir();
-    throw new Error(`Nom non enregistré : ${err?.message || err}`);
-  }
-}
+export const enregistrerLibelle = libelles.enregistrer;
+/** { id: phrase } choisie par l'admin (1.4.33). */
+export const useDescriptionsMedia = descriptions.useTextes;
+/** Admin : nouvelle phrase d'une section (vide = phrase d'origine). Lève une erreur lisible. */
+export const enregistrerDescription = descriptions.enregistrer;

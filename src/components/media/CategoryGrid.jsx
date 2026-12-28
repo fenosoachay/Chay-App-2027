@@ -6,7 +6,7 @@ import { CLE_SECTIONS, appliquerOrdre } from "@/lib/ordreMedia";
 import { enregistrerOrdreMedia, useOrdreMedia } from "@/hooks/useOrdreMedia";
 import CadenasOrdre from "@/components/media/CadenasOrdre";
 import ListeTriable from "@/components/media/ListeTriable";
-import { enregistrerLibelle, useLibellesMedia } from "@/hooks/useLibellesMedia";
+import { enregistrerLibelle, useDescriptionsMedia, useLibellesMedia } from "@/hooks/useLibellesMedia";
 
 // Petite description sous le nom de chaque section (design Aurore, décembre 2026).
 export const SOUS_TITRES = {
@@ -53,6 +53,7 @@ export default function CategoryGrid({ onOpen, radioPlaying, onToggleRadio: _onT
   const { toast } = useToast();
   const isAdmin = user?.role === "admin";
   const sections = useSectionsOrdonnees();
+  const descriptions = useDescriptionsMedia(); // 1.4.33 : phrase choisie dans l'admin, sinon celle d'origine
   const [verrouille, setVerrouille] = useState(true);
 
   const reordonner = (next) => {
@@ -113,7 +114,7 @@ export default function CategoryGrid({ onOpen, radioPlaying, onToggleRadio: _onT
             <span className="min-w-0">
               <span className="block break-words text-base font-extrabold leading-tight md:text-lg">{c.label}</span>
               <span className="mt-0.5 line-clamp-3 text-[0.8125rem] leading-snug text-foreground/60 md:text-sm">
-                {isRadio && radioPlaying ? "En direct maintenant" : SOUS_TITRES[c.id] || ""}
+                {isRadio && radioPlaying ? "En direct maintenant" : descriptions[c.id] || SOUS_TITRES[c.id] || ""}
               </span>
             </span>
           </button>

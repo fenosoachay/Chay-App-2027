@@ -15,6 +15,7 @@ import MessagesSite from "@/components/admin/MessagesSite";
 import AdminCoupDeCoeur from "@/components/admin/AdminCoupDeCoeur";
 import AdminKaraoke from "@/components/admin/AdminKaraoke";
 import AdminVersionsBible from "@/components/admin/AdminVersionsBible";
+import AdminSectionsMedia from "@/components/admin/AdminSectionsMedia";
 import AdminAnnonceEmail from "@/components/admin/AdminAnnonceEmail";
 import AdminAnnonceFete from "@/components/admin/AdminAnnonceFete";
 import AdminPetiteHistoire from "@/components/admin/AdminPetiteHistoire";
@@ -66,7 +67,7 @@ export default function AdminContent({ active, onNavigate, onDonationsChange, on
   if (active === "annonce_email") return <AdminAnnonceEmail />;
   if (active === "annonce_fete") return <AdminAnnonceFete />;
   if (active === "site_visites") return <SiteVisites />;
-  if (active === "petite_histoire" || active === "requetes" || active === "question_logique" || active === "coup_de_coeur" || active === "karaoke" || active === "bible_versions") {
+  if (active === "petite_histoire" || active === "requetes" || active === "question_logique" || active === "coup_de_coeur" || active === "karaoke" || active === "bible_versions" || active === "sections_media") {
     const { item } = findNav(active);
     const Icon = item.icon;
     return (
@@ -79,6 +80,7 @@ export default function AdminContent({ active, onNavigate, onDonationsChange, on
         {active === "coup_de_coeur" && <AdminCoupDeCoeur />}
         {active === "karaoke" && <AdminKaraoke />}
         {active === "bible_versions" && <AdminVersionsBible />}
+        {active === "sections_media" && <AdminSectionsMedia />}
         {active === "requetes" && <AdminRequetes />}
         {active === "question_logique" && (
           <>

@@ -14,7 +14,7 @@ import ListeTriable from "@/components/media/ListeTriable";
 import NavigationPlaylists from "@/components/media/NavigationPlaylists";
 import ParolesCategoryView from "@/components/media/ParolesCategoryView";
 import VersetCategoryView from "@/components/media/VersetCategoryView";
-import { useLibellesMedia } from "@/hooks/useLibellesMedia";
+import { useDescriptionsMedia, useLibellesMedia } from "@/hooks/useLibellesMedia";
 import { arbrePlaylists, contenusNonRanges, playlistDe } from "@/lib/playlistsArbre";
 import { hasOpenOverlay, useBackHandler } from "@/hooks/useBackHandler";
 import { useAuth } from "@/lib/AuthContext";
@@ -221,6 +221,7 @@ export default function MediaCategory({
   onReorderLiens,
 }) {
   const libelles = useLibellesMedia();
+  const descriptionsSections = useDescriptionsMedia(); // 1.4.33 : phrase sous le titre, réglée dans l'admin
   const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const isAdmin = user?.role === "admin";
@@ -371,7 +372,7 @@ export default function MediaCategory({
           </button>
           <div className="min-w-0">
             <h2 className="truncate font-display text-2xl font-extrabold md:text-3xl">{libelles[cat] || TITLES[cat]}</h2>
-            {SOUS_TITRES[cat] && <p className="line-clamp-2 text-sm leading-snug text-white/80">{SOUS_TITRES[cat]}</p>}
+            {(descriptionsSections[cat] || SOUS_TITRES[cat]) && <p className="line-clamp-2 text-sm leading-snug text-white/80">{descriptionsSections[cat] || SOUS_TITRES[cat]}</p>}
           </div>
         </div>
       </div>
@@ -667,4 +668,4 @@ export default function MediaCategory({
       )}
     </div>
   );
-}
+}

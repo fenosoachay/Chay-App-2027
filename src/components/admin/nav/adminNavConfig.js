@@ -40,6 +40,8 @@ export const ADMIN_NAV = [
           {
             id: "app_media", label: "Multimédia", icon: Film,
             items: [
+              // 1.4.33 : nom et petite phrase de chaque section (Vidéo : « Films chrétiens »…).
+              { key: "sections_media", mots: "section nom description phrase sous-titre films chretiens tuile", label: "Sections", icon: LayoutGrid, path: "/admin/sections-multimedia" },
               { key: "MusicTrack", mots: "chant chanson louange", label: "Musique", icon: Music, path: "/admin/music" },
               {
                 // 1.3.34 : Lecteur audio › Image qui défile, Texte qui défile.
