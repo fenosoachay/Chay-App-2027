@@ -99,6 +99,8 @@ export default function UniversalMediaSurface() {
   const videoRef = useRef(null);
   const iframeRef = useRef(null);
   const controlRef = useRef(null);
+  const playVideoRef = useRef(null); // 1.4.33 : dernière version de playVideo (relance après erreur)
+  const dejaReessaye = useRef(null); // 1.4.33 : source déjà relancée une fois après une erreur du lecteur natif
   const previousControlRef = useRef(null);
   controlRef.current = control;
   const youtubePlayingRef = useRef(false);
@@ -211,6 +213,8 @@ const playVideo = (source) => {
   }
 };
 
+  playVideoRef.current = playVideo;
+
   useEffect(() => subscribeMediaPlaybackRequests((requested) => {
     if (requested.type === "video") playVideo(requested.source);
     else if (requested.type === "youtube") playYouTube(requested.source);
@@ -235,7 +239,16 @@ const playVideo = (source) => {
         duration: Number(event.duration) || 0,
         bufferedRatio: Number(event.bufferedRatio) || 0,
       });
+      if (event.isPlaying) dejaReessaye.current = null;
       if (event.error) {
+        // 1.4.33 : premier échec d'une vidéo (décodeur du téléphone pas prêt) : 2e essai tout seul, sans message
+        // (avant : « Lecture impossible », puis ça marchait en touchant une 2e fois).
+        const source = activeControl.source;
+        if (source && dejaReessaye.current !== source) {
+          dejaReessaye.current = source;
+          setTimeout(() => { if (controlRef.current?.source === source) playVideoRef.current?.(source); }, 700);
+          return;
+        }
         setVideoWaiting(false);
         toast({
           title: "Lecture impossible",

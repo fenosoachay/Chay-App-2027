@@ -8,6 +8,7 @@ import androidx.media3.common.C;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.Player;
 import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.exoplayer.DefaultRenderersFactory;
 import androidx.media3.session.DefaultMediaNotificationProvider;
 import androidx.media3.session.MediaSession;
 import androidx.media3.session.MediaSessionService;
@@ -88,11 +89,19 @@ public class ChayMediaSessionService extends MediaSessionService {
         indexSuivant = prochain;
     }
 
+    /**
+     * 1.4.33 : si le décodeur vidéo du téléphone refuse de démarrer (occupé, format limite), ExoPlayer essaie le
+     * décodeur suivant au lieu d'afficher « Lecture impossible » (avant : il fallait toucher une 2e fois).
+     */
+    private DefaultRenderersFactory renderers() {
+        return new DefaultRenderersFactory(this).setEnableDecoderFallback(true);
+    }
+
     /** 3 s avant la fin : le titre suivant démarre à plein volume dans un second lecteur. */
     private void demarrerSuivant() {
         List<MediaItem> titres = new ArrayList<>();
         for (int i = 0; i < player.getMediaItemCount(); i++) titres.add(player.getMediaItemAt(i));
-        suivant = new ExoPlayer.Builder(this)
+        suivant = new ExoPlayer.Builder(this, renderers())
             .setSeekBackIncrementMs(10_000)
             .setSeekForwardIncrementMs(10_000)
             .build();
@@ -142,7 +151,7 @@ public class ChayMediaSessionService extends MediaSessionService {
     @Override
     public void onCreate() {
         super.onCreate();
-        player = new ExoPlayer.Builder(this)
+        player = new ExoPlayer.Builder(this, renderers())
             .setHandleAudioBecomingNoisy(true)
             // Boutons « reculer / avancer » du lecteur vidéo plein écran : 10 secondes.
             .setSeekBackIncrementMs(10_000)
