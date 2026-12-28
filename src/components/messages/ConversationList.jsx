@@ -123,7 +123,7 @@ export default function ConversationList({
       <div>
         <header className="flex items-center justify-between mb-5">
           <h1 className="font-display font-extrabold text-3xl">
-            <span className="brand-gradient-text">Messages</span>
+            <span className="brand-gradient-text">Discussions</span>
           </h1>
           <div className="flex items-center gap-2">
             {/* 1.4.22 (lot 2) : historique des appels */}

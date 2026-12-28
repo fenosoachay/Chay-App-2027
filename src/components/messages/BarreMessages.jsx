@@ -3,7 +3,8 @@
 // à la page de l'appli d'où l'on venait.
 import React from "react";
 import { NavLink, useLocation } from "react-router-dom";
-import { MessageCircle, Phone, Contact, Settings } from "lucide-react";
+import { ChevronLeft, MessageCircle, Phone, Contact, Settings } from "lucide-react";
+import BrandLogo from "@/components/BrandLogo";
 
 export const ONGLETS_MESSAGES = [
   { to: "/messages", label: "Discussions", icon: MessageCircle, exact: true },
@@ -39,5 +40,23 @@ export default function BarreMessages({ nonLus = 0 }) {
         })}
       </div>
     </nav>
+  );
+}
+
+/**
+ * 1.4.33 — En-tête de l'espace ChayChat (téléphone et ordinateur) : flèche retour vers l'appli, logo et
+ * « ChayChat » ; rien d'autre (les menus de l'appli sont cachés tant qu'on est dans ChayChat).
+ */
+export function EnteteMessages({ onRetour, styleHaut }) {
+  return (
+    <header className="sticky top-0 z-40 bg-background/80 px-4 backdrop-blur-xl md:px-6" style={styleHaut}>
+      <div className="mx-auto flex max-w-6xl items-center gap-2 py-1.5 md:py-3">
+        <button type="button" onClick={onRetour} aria-label="Retour à l'appli" className="grid h-11 w-11 place-items-center rounded-full border border-border hover:bg-muted transition">
+          <ChevronLeft className="h-5 w-5" />
+        </button>
+        <BrandLogo className="h-8 w-8" />
+        <span className="font-display text-xl font-extrabold brand-gradient-text">ChayChat</span>
+      </div>
+    </header>
   );
 }

@@ -151,7 +151,7 @@ export const RUBRIQUES = [
   { titre: "Coloriage", mots: "coloriage colorier dessin enfants", route: "/kids?vue=jeux&jeu=coloriage" },
   { titre: "Jeux Carte", mots: "jeux carte memory paires enfants", route: "/kids?vue=jeux&jeu=memory" },
   { titre: "Communauté", mots: "communaute publications fil actualites", route: "/community" },
-  { titre: "Messages", mots: "messages discussions conversation ecrire", route: "/messages" },
+  { titre: "ChayChat", mots: "chaychat messages discussions conversation ecrire contacts", route: "/messages" },
   { titre: "Notifications", mots: "notifications alertes", route: "/notifications" },
   { titre: "Requêtes et prière", mots: "requetes priere sujets theme demande", route: "/requests" },
   { titre: "Faire un don", mots: "don dons donner offrande soutenir", route: "/donate" },

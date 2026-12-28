@@ -27,7 +27,7 @@ import AppelsGestionnaire from "@/components/appels/AppelsGestionnaire";
 import PartageEntrantGestion from "@/components/partage/PartageEntrantGestion";
 import { FeteDecorations } from "@/components/fete/Fete";
 import MenuEglise from "@/components/MenuEglise";
-import BarreMessages, { estEspaceMessages } from "@/components/messages/BarreMessages";
+import BarreMessages, { EnteteMessages, estEspaceMessages } from "@/components/messages/BarreMessages";
 import { useOuvrirDepuisLecture } from "@/hooks/useOuvrirDepuisLecture";
 import { useCompteurVues } from "@/hooks/useCompteurVues";
 import { useMediaSessionSync } from "@/hooks/useMediaSessionSync";
@@ -181,7 +181,15 @@ export default function Layout() {
           style={{ height: "max(var(--chay-barre-etat, 0px), var(--sa-top))" }}
         />
       )}
+      {/* 1.4.33 : dans ChayChat (messages, appels, contacts, réglages), seulement l'en-tête ChayChat. */}
+      {espaceMessages && (
+        <EnteteMessages
+          onRetour={goBack}
+          styleHaut={{ paddingTop: isNativeAndroid ? "calc(max(var(--chay-barre-etat, 0px), var(--sa-top)) + 4px)" : "calc(var(--sa-top) + 4px)" }}
+        />
+      )}
       {/* Desktop floating glass rail (aussi sur tablette) */}
+      {!espaceMessages && (
       <header
         className="hidden md:flex sticky top-0 z-40 px-6 pt-5"
         // 1.4.1 : sur tablette Android, l'en-tête commence sous la barre d'état (heure, batterie).
@@ -237,7 +245,10 @@ export default function Layout() {
         </div>
       </header>
 
+      )}
+
       {/* Mobile top bar stays visible on every page, including nested views. */}
+      {!espaceMessages && (
       <header
         className="md:hidden sticky top-0 z-40 px-4 bg-background/80 backdrop-blur-xl"
         style={{
@@ -302,6 +313,7 @@ export default function Layout() {
           </div>
         </div>
       </header>
+      )}
 
       <OfflineBanner />
 
