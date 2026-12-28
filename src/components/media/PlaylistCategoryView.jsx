@@ -304,6 +304,8 @@ export default function PlaylistCategoryView({
   };
   // Résultat de recherche : un titre ouvre sa playlist et y est mis en avant (même chemin qu'un lien partagé).
   const ouvrirResultat = (t) => {
+    // 1.4.33 : clavier fermé avant l'ouverture (sinon la vidéo s'ouvre dans un écran réduit, puis se décale).
+    document.activeElement?.blur?.();
     setRecherche("");
     const next = new URLSearchParams(searchParams);
     next.set("playlist", t.playlist_id);

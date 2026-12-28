@@ -78,10 +78,36 @@ export default function DefilementVertical({ items, depart = 0, titre, onClose, 
 
   useBackHandler(true, onClose);
 
-  // Ouverture directement sur la vidéo touchée.
+  // Ouverture directement sur la vidéo touchée. 1.4.33 : recalée sur la vidéo elle-même (et plus « n° × hauteur »)
+  // tant que la personne n'a pas fait défiler, si la taille change à l'ouverture (ex. clavier de la recherche qui
+  // se ferme : avant, une autre vidéo s'affichait).
   useLayoutEffect(() => {
     const racine = conteneurRef.current;
-    if (racine) racine.scrollTop = depart * racine.clientHeight;
+    if (!racine) return undefined;
+    let fige = false;
+    const aligner = () => {
+      if (fige) return;
+      const el = racine.querySelector(`[data-index="${depart}"]`);
+      if (!el) return;
+      racine.scrollTop += el.getBoundingClientRect().top - racine.getBoundingClientRect().top;
+    };
+    aligner();
+    const figer = () => { fige = true; };
+    racine.addEventListener("touchstart", figer, { passive: true });
+    racine.addEventListener("wheel", figer, { passive: true });
+    racine.addEventListener("pointerdown", figer);
+    const ro = window.ResizeObserver ? new window.ResizeObserver(aligner) : null;
+    ro?.observe(racine);
+    window.addEventListener("resize", aligner);
+    const fin = setTimeout(figer, 3000);
+    return () => {
+      clearTimeout(fin);
+      ro?.disconnect();
+      window.removeEventListener("resize", aligner);
+      racine.removeEventListener("touchstart", figer);
+      racine.removeEventListener("wheel", figer);
+      racine.removeEventListener("pointerdown", figer);
+    };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Musique ou vidéo en cours ailleurs dans l'app : mise en pause à l'ouverture.
