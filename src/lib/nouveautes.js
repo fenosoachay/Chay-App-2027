@@ -25,6 +25,13 @@ const nAdmin = (cat, titre, texte = "") => ({ cat, titre, texte, admin: true });
 /** Historique, la version la plus récente en premier. */
 export const NOUVEAUTES = [
   {
+    version: "1.4.35",
+    date: "déc. 2026",
+    items: [
+      n("jeux", "Paillettes de victoire sur tous les téléphones", "Elles s'affichent de nouveau sur les téléphones réglés avec moins d'animations, puis disparaissent toutes seules."),
+    ],
+  },
+  {
     version: "1.4.34",
     date: "déc. 2026",
     items: [

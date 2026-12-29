@@ -32,7 +32,8 @@ export function lancerConfettis(options = {}) {
       calque.setAttribute("aria-hidden", "true");
       calque.style.cssText = "position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2147483000";
       document.body.appendChild(calque);
-      tirer = creerConfettis.create(calque, { resize: true, useWorker: false, disableForReducedMotion: true });
+      // Pas de disableForReducedMotion : avec « Supprimer les animations » (Pixel…), il n'y avait plus aucune paillette.
+      tirer = creerConfettis.create(calque, { resize: true, useWorker: false });
     }
     clearTimeout(minuterie);
     minuterie = setTimeout(nettoyer, DUREE_MAX_MS);
