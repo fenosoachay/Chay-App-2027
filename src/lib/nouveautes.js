@@ -5,6 +5,7 @@
 // À CHAQUE VERSION : ajouter son entrée EN TÊTE (même numéro que versionName d'android/app/build.gradle : vérifié
 // par nouveautes.test.js), avec items: [] si rien ne change côté membres.
 // Depuis la 1.4.28 (demande de l'équipe) : chaque nouvelle version = une seule ligne n("application", "Amélioration continue").
+// 1.4.34 (demande de l'équipe) : les vraies modifications sont listées à nouveau, une ligne courte par changement.
 
 /** Catégories : nom affiché et teinte (classes Tailwind, clair et sombre). */
 export const CATEGORIES = {
@@ -27,7 +28,13 @@ export const NOUVEAUTES = [
     version: "1.4.34",
     date: "déc. 2026",
     items: [
-      n("application", "Amélioration continue"),
+      n("multimedia", "Nombre de vues", "Un œil montre combien de fois une vidéo verticale ou une photo de la galerie a été vue."),
+      n("messages", "Aperçu des liens", "Les liens YouTube, TikTok, Vimeo, Spotify et des autres sites affichent leur image et leur titre."),
+      n("messages", "Vidéos dans la galerie", "Le bouton Télécharger d'une vidéo reçue l'enregistre dans la galerie du téléphone."),
+      n("multimedia", "Notes des musiciens bien placées", "Chaque note reste au-dessus de son mot, même sur un petit écran."),
+      n("jeux", "Paillettes de victoire", "Elles disparaissent toutes seules et ne restent plus figées à l'écran."),
+      nAdmin("application", "Admin : placer les notes", "Touchez un mot, puis la note. Lignes instrumentales (Intro, Pont, Solo, Fin)."),
+      nAdmin("application", "Admin : fenêtres qui défilent", "Toutes les fenêtres défilent, même avec l'affichage agrandi."),
     ],
   },
   {
