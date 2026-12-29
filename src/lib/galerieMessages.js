@@ -44,3 +44,25 @@ export async function preparerEnvoi(uris, hd) {
   }
   return out;
 }
+
+/**
+ * 1.4.34 : vidéo d'un message -> galerie du téléphone (Movies/Chay) dans l'app Android ; ailleurs, téléchargement
+ * par le navigateur. Renvoie « galerie » ou « telechargement ». Lève une erreur au message lisible.
+ */
+export async function enregistrerVideoGalerie(url, nom = "video", { natif = estNatif(), plugin = ChayGalerie, doc = globalThis.document } = {}) {
+  const adresse = String(url || "");
+  if (!/^https?:\/\//i.test(adresse)) throw new Error("Vidéo indisponible.");
+  const base = String(nom || "video").replace(/\.[a-z0-9]{2,5}$/i, "") || "video";
+  if (natif && Capacitor.getPlatform?.() === "android") {
+    await plugin.enregistrerVideo({ url: adresse, nom: base });
+    return "galerie";
+  }
+  const lien = doc.createElement("a");
+  lien.href = adresse;
+  lien.download = String(nom || "video.mp4");
+  lien.rel = "noopener";
+  doc.body.appendChild(lien);
+  lien.click();
+  lien.remove();
+  return "telechargement";
+}

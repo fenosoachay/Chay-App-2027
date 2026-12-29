@@ -3,6 +3,8 @@ import { Download, FileText, File as FichierIcone, Film, Music, Pause, Play } fr
 import { formatBytes } from "@/lib/upload";
 import { formatDuree, ondeDe } from "@/lib/piecesJointes";
 import { openExternal } from "@/lib/openExternal";
+import { enregistrerVideoGalerie } from "@/lib/galerieMessages";
+import { toast } from "@/components/ui/use-toast";
 
 // Pièces jointes des messages (1.3.35) : message vocal et audio (lecteur avec onde, vitesse 1× / 1,5× / 2×),
 // vidéo (lecture dans la bulle), photo, document et fichier (ouvrir / télécharger).
@@ -127,6 +129,31 @@ function CarteFichier({ pj, mine }) {
 // Décembre 2026 : comme Messenger, la vidéo se lit DANS la bulle (plus dans le lecteur des films). Une vidéo que
 // le téléphone ne sait pas décoder (ex. iPhone HDR : HEVC 10 bits HLG) affiche une carte claire avec
 // « Ouvrir avec une autre application » et « Télécharger » au lieu d'une erreur technique.
+// 1.4.34 : « Télécharger » enregistre la vidéo dans la galerie du téléphone, avec un message quand c'est fait.
+function BoutonTelechargerVideo({ pj, className = "", texte = false }) {
+  const [enCours, setEnCours] = useState(false);
+  const telecharger = async (e) => {
+    e.stopPropagation();
+    e.preventDefault();
+    if (enCours) return;
+    setEnCours(true);
+    toast({ title: "Téléchargement de la vidéo…", description: "Elle arrivera dans la galerie." });
+    try {
+      const ou = await enregistrerVideoGalerie(pj.url, pj.nom || "video.mp4");
+      toast({ title: ou === "galerie" ? "Vidéo enregistrée dans la galerie" : "Téléchargement lancé", description: ou === "galerie" ? "Retrouvez-la dans la galerie, dossier « Chay »." : undefined });
+    } catch (err) {
+      toast({ title: "Téléchargement impossible", description: err?.message || "Réessayez dans un instant.", variant: "destructive" });
+    } finally {
+      setEnCours(false);
+    }
+  };
+  return (
+    <button type="button" onClick={telecharger} disabled={enCours} className={className} aria-label="Télécharger la vidéo dans la galerie">
+      <Download className={`h-4 w-4 ${enCours ? "animate-pulse" : ""}`} aria-hidden="true" />{texte ? " Télécharger" : null}
+    </button>
+  );
+}
+
 function VideoMessage({ pj, date }) {
   const video = useRef(null);
   const [lecture, setLecture] = useState(false);
@@ -175,9 +202,7 @@ function VideoMessage({ pj, date }) {
           <button type="button" onClick={() => openExternal(pj.url).catch(() => {})} className="rounded-full bg-white px-3 py-2 text-xs font-bold text-black">
             Ouvrir avec une autre application
           </button>
-          <a href={pj.url} download={pj.nom || "video.mp4"} className="flex items-center justify-center gap-1.5 rounded-full border border-white/30 px-3 py-2 text-xs font-bold">
-            <Download className="h-4 w-4" aria-hidden="true" /> Télécharger
-          </a>
+          <BoutonTelechargerVideo pj={pj} texte className="flex items-center justify-center gap-1.5 rounded-full border border-white/30 px-3 py-2 text-xs font-bold" />
         </div>
       </div>
     );
@@ -185,7 +210,8 @@ function VideoMessage({ pj, date }) {
 
   if (lecture) {
     return (
-      <div className="w-[15.5rem] max-w-full overflow-hidden rounded-[10px] bg-black" style={cadre}>
+      <div className="relative w-[15.5rem] max-w-full overflow-hidden rounded-[10px] bg-black" style={cadre}>
+        <BoutonTelechargerVideo pj={pj} className="absolute right-1.5 top-1.5 z-10 grid h-8 w-8 place-items-center rounded-full bg-black/55 text-white" />
         <video
           ref={video}
           src={pj.url}
@@ -203,6 +229,8 @@ function VideoMessage({ pj, date }) {
   }
 
   return (
+    <div className="relative w-[15.5rem] max-w-full">
+    <BoutonTelechargerVideo pj={pj} className="absolute right-1.5 top-1.5 z-10 grid h-8 w-8 place-items-center rounded-full bg-black/55 text-white" />
     <button
       type="button"
       onClick={lancer}
@@ -235,6 +263,7 @@ function VideoMessage({ pj, date }) {
         <span className="absolute bottom-1.5 right-2 rounded-md bg-black/60 px-1.5 py-0.5 text-[0.75rem] font-semibold text-white">{formatDuree(pj.duree)}</span>
       )}
     </button>
+    </div>
   );
 }
 

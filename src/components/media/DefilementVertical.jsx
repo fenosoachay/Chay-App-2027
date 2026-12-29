@@ -1,11 +1,11 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ChevronLeft, Heart, MessageCircle, Pause, Share2 } from "lucide-react";
+import { ChevronLeft, Eye, Heart, MessageCircle, Pause, Share2 } from "lucide-react";
 import { partagerTexte } from "@/lib/partage";
 import { SITE } from "@/lib/enLigne";
 import { toast } from "@/components/ui/use-toast";
 import { subscribeMediaControl } from "@/lib/mediaControl";
 import { useBackHandler } from "@/hooks/useBackHandler";
-import { compterVue } from "@/hooks/useCompteurVues";
+import { compterVue, useCompteur } from "@/hooks/useCompteurVues";
 import { useJaimes } from "@/hooks/useJaimes";
 import Description from "@/components/media/Description";
 import { infosConnues } from "@/lib/infosVideo";
@@ -35,6 +35,17 @@ function Action({ label, valeur, onClick, children, actif = false }) {
       <span className={`${CARRE} ${actif ? "border-white/60 bg-white/20" : ""}`}>{children}</span>
       {valeur !== undefined && <span className="max-w-full truncate text-[11px] font-bold drop-shadow">{valeur}</span>}
     </button>
+  );
+}
+
+// 1.4.34 : vues de la vidéo (œil), entre la réaction et les commentaires.
+function Vues({ r }) {
+  const n = useCompteur({ type: "piste", id: r.track_id }, r.listen_count);
+  return (
+    <div className="flex w-14 flex-col items-center gap-1" role="img" aria-label={`${n || 0} vue${n > 1 ? "s" : ""}`}>
+      <span className={CARRE}><Eye className="h-6 w-6" /></span>
+      <span className="max-w-full truncate text-[11px] font-bold drop-shadow">{compact(n || 0)}</span>
+    </div>
   );
 }
 
@@ -238,7 +249,8 @@ export default function DefilementVertical({ items, depart = 0, titre, onClose, 
               </div>
             )}
 
-            {/* Colonne de droite : 1.4.29 : seulement Réaction et Partager, bien espacés (plus de son ni de vues). */}
+            {/* Colonne de droite : réaction, vues (1.4.34), commentaires, partager ; icônes seules (1.4.34 : plus les mots
+                « Commenter » ni « Partager », juste le nombre de commentaires). */}
             <div className="absolute right-2 bottom-[max(7rem,calc(var(--sa-bottom)+6rem))] z-10 flex flex-col items-end gap-7">
               <div className="relative">
                 <Action
@@ -268,10 +280,11 @@ export default function DefilementVertical({ items, depart = 0, titre, onClose, 
                   </div>
                 )}
               </div>
+              {r.track_id && <Vues r={r} />}
               {avecCommentaires && (
                 <Action
                   label="Commentaires"
-                  valeur={i === actif && nbCommentaires ? compact(nbCommentaires) : "Commenter"}
+                  valeur={i === actif && nbCommentaires ? compact(nbCommentaires) : undefined}
                   onClick={() => { if (i !== actif) setActif(i); setCommentairesOuverts(true); }}
                 >
                   <MessageCircle className="h-6 w-6" />
@@ -279,7 +292,6 @@ export default function DefilementVertical({ items, depart = 0, titre, onClose, 
               )}
               <Action
                 label="Partager"
-                valeur="Partager"
                 onClick={async () => {
                   const res = await partagerTexte({ titre: "Partager la vidéo", texte: `${r.title || "Vidéo de l'Église Chay"}\n\n${lienVideo(r)}` });
                   if (res === "copie") toast({ title: "Lien copié" });

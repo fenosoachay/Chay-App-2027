@@ -62,4 +62,48 @@ function lireApercu(html, base) {
   return { titre, description, image: image.length <= MAX_URL ? image : '', site, domaine };
 }
 
-module.exports = { urlAutorisee, lireApercu };
+// 1.4.34 : sites qui refusent souvent la lecture de leur page par un serveur (YouTube : page de consentement ou
+// « êtes-vous un robot ») mais proposent l'oEmbed, leur service officiel d'aperçu (titre, auteur, miniature).
+const OEMBED = [
+  { re: /^https?:\/\/((www|m|music)\.)?(youtube\.com|youtu\.be)\//i, point: 'https://www.youtube.com/oembed?format=json&url=', site: 'YouTube' },
+  { re: /^https?:\/\/((www|player)\.)?vimeo\.com\//i, point: 'https://vimeo.com/api/oembed.json?url=', site: 'Vimeo' },
+  { re: /^https?:\/\/((www|vm|m)\.)?tiktok\.com\//i, point: 'https://www.tiktok.com/oembed?url=', site: 'TikTok' },
+  { re: /^https?:\/\/(open\.)?spotify\.com\//i, point: 'https://open.spotify.com/oembed?url=', site: 'Spotify' },
+  { re: /^https?:\/\/((www|m)\.)?soundcloud\.com\//i, point: 'https://soundcloud.com/oembed?format=json&url=', site: 'SoundCloud' },
+  { re: /^https?:\/\/((www)\.)?(dailymotion\.com|dai\.ly)\//i, point: 'https://www.dailymotion.com/services/oembed?format=json&url=', site: 'Dailymotion' },
+];
+
+/** Adresse oEmbed pour ce lien, ou '' (site sans oEmbed connu). */
+function adresseOembed(url) {
+  const o = OEMBED.find((x) => x.re.test(String(url || '')));
+  return o ? o.point + encodeURIComponent(url) : '';
+}
+
+/** Identifiant d'une vidéo YouTube (watch, youtu.be, shorts, live, embed), ou ''. */
+function idYoutube(url) {
+  const u = String(url || '');
+  let m = u.match(/^https?:\/\/youtu\.be\/([A-Za-z0-9_-]{6,20})/i);
+  if (m) return m[1];
+  m = u.match(/^https?:\/\/((www|m|music)\.)?youtube\.com\/(shorts|live|embed)\/([A-Za-z0-9_-]{6,20})/i);
+  if (m) return m[4];
+  m = u.match(/^https?:\/\/((www|m|music)\.)?youtube\.com\/watch\?(.*&)?v=([A-Za-z0-9_-]{6,20})/i);
+  return m ? m[4] : '';
+}
+
+/** Aperçu tiré d'une réponse oEmbed (JSON), au même format que lireApercu. */
+function lireOembed(json, url) {
+  let d = json;
+  if (typeof json === 'string') { try { d = JSON.parse(json); } catch (_) { d = null; } }
+  const o = OEMBED.find((x) => x.re.test(String(url || '')));
+  const yt = idYoutube(url);
+  const titre = decoder(d && d.title).slice(0, 200);
+  const description = decoder(d && d.author_name).slice(0, 300);
+  let image = String((d && d.thumbnail_url) || '');
+  if (!/^https:\/\//i.test(image)) image = image.replace(/^http:\/\//i, 'https://');
+  if (!/^https:\/\//i.test(image)) image = '';
+  if (!image && yt) image = `https://i.ytimg.com/vi/${yt}/hqdefault.jpg`;
+  const domaine = String(url || '').replace(/^https?:\/\/(www\.)?([^/:?#]+).*$/i, '$2');
+  return { titre, description, image: image.length <= MAX_URL ? image : '', site: decoder((d && d.provider_name) || (o && o.site) || '').slice(0, 80), domaine };
+}
+
+module.exports = { urlAutorisee, lireApercu, adresseOembed, idYoutube, lireOembed };

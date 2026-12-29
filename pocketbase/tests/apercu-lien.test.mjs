@@ -35,3 +35,22 @@ test('sans Open Graph : <title> et meta description', () => {
   assert.equal(v.description, 'Résumé');
   assert.equal(v.image, '');
 });
+
+// 1.4.34 : oEmbed (YouTube et autres).
+test('oEmbed : adresses reconnues, identifiant YouTube, lecture de la réponse', () => {
+  const ap2 = chargerLib('apercuLien.js');
+  assert.match(ap2.adresseOembed('https://www.youtube.com/watch?v=dQw4w9WgXcQ'), /^https:\/\/www\.youtube\.com\/oembed\?format=json&url=https%3A%2F%2Fwww\.youtube\.com/);
+  assert.match(ap2.adresseOembed('https://youtu.be/dQw4w9WgXcQ'), /youtube\.com\/oembed/);
+  assert.match(ap2.adresseOembed('https://vm.tiktok.com/ZMabc/'), /tiktok\.com\/oembed/);
+  assert.match(ap2.adresseOembed('https://open.spotify.com/track/123'), /spotify\.com\/oembed/);
+  assert.equal(ap2.adresseOembed('https://www.facebook.com/x'), '');
+  for (const u of ['https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'https://youtu.be/dQw4w9WgXcQ?t=3', 'https://m.youtube.com/shorts/dQw4w9WgXcQ', 'https://www.youtube.com/watch?feature=x&v=dQw4w9WgXcQ']) {
+    assert.equal(ap2.idYoutube(u), 'dQw4w9WgXcQ', u);
+  }
+  const v = ap2.lireOembed('{"title":"Louange &amp; adoration","author_name":"Église Chay","provider_name":"YouTube","thumbnail_url":"https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg"}', 'https://youtu.be/dQw4w9WgXcQ');
+  assert.equal(v.titre, 'Louange & adoration');
+  assert.equal(v.description, 'Église Chay');
+  assert.equal(v.site, 'YouTube');
+  assert.equal(v.domaine, 'youtu.be');
+  assert.equal(ap2.lireOembed('pas du json', 'https://youtu.be/dQw4w9WgXcQ').image, 'https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg');
+});

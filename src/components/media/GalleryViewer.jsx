@@ -3,7 +3,9 @@ import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import useMemberDirectory from "@/hooks/useMemberDirectory";
-import { X, Send, Loader2, Pencil, Trash2, Check, MessageCircle, RectangleHorizontal, RectangleVertical } from "lucide-react";
+import { X, Send, Loader2, Pencil, Trash2, Check, MessageCircle, RectangleHorizontal, RectangleVertical, Eye } from "lucide-react";
+import { compterVue, useCompteur } from "@/hooks/useCompteurVues";
+import { formatVues } from "@/lib/vues";
 import { useJaimes } from "@/hooks/useJaimes";
 import { REACTIONS } from "@/lib/reactions";
 import { useBackHandler } from "@/hooks/useBackHandler";
@@ -107,6 +109,9 @@ export default function GalleryViewer({ items = [], index, onClose, onItemUpdate
 
   const isOpen = index !== null && index !== undefined && items.length > 0;
   const current = isOpen ? items[i] : null;
+  // 1.4.34 : vues de la photo (œil à gauche des commentaires) ; +1 à chaque photo affichée.
+  const vuesPhoto = useCompteur(current?.id ? { type: "photo", id: current.id } : null, current?.view_count);
+  useEffect(() => { if (current?.id) compterVue({ type: "photo", id: current.id }); }, [current?.id]);
   const key = !sansCommentaires && current && current.id ? commentKey(current.id) : null;
   const canManageItem = Boolean(
     !sansGestion && current && (current.created_by_id === user?.id || user?.role === "admin")
@@ -459,6 +464,12 @@ export default function GalleryViewer({ items = [], index, onClose, onItemUpdate
                   </button>
                 );
               })}
+              <div className="flex w-12 flex-col items-center gap-1" aria-label={`${formatVues(vuesPhoto) || "0 vue"}`} role="img">
+                <span className="grid h-11 w-11 place-items-center rounded-[13px] border border-white/25 bg-white/10">
+                  <Eye className="h-5 w-5" />
+                </span>
+                <span className="h-4 text-[11px] font-bold leading-4 drop-shadow">{vuesPhoto ? (formatVues(vuesPhoto) || "").replace(/ vues?$/, "") : ""}</span>
+              </div>
               <button
                 onClick={(e) => { e.stopPropagation(); setShowComments(true); }}
                 aria-label={comments.length > 0 ? `Voir les ${comments.length} commentaires` : "Commenter"}

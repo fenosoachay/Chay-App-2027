@@ -90,6 +90,117 @@ public class ChayGaleriePlugin extends Plugin {
         lancer(call);
     }
 
+    // 1.4.34 : vidéo d'un message -> galerie (dossier « Movies/Chay »), comme les images.
+    static final long MAX_OCTETS_VIDEO = 4L * 1024 * 1024 * 1024;
+
+    @PluginMethod
+    public void enregistrerVideo(PluginCall call) {
+        String url = call.getString("url", "");
+        Uri uri = Uri.parse(url);
+        String scheme = uri.getScheme();
+        if (uri.getHost() == null || !("https".equalsIgnoreCase(scheme) || "http".equalsIgnoreCase(scheme))) {
+            call.reject("Adresse de la vidéo invalide.");
+            return;
+        }
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q && getPermissionState("stockage") != PermissionState.GRANTED) {
+            requestPermissionForAlias("stockage", call, "apresPermissionVideo");
+            return;
+        }
+        lancerVideo(call);
+    }
+
+    @PermissionCallback
+    private void apresPermissionVideo(PluginCall call) {
+        if (getPermissionState("stockage") != PermissionState.GRANTED) {
+            call.reject("Autorisation refusée : impossible d'enregistrer la vidéo dans la galerie.");
+            return;
+        }
+        lancerVideo(call);
+    }
+
+    private void lancerVideo(PluginCall call) {
+        new Thread(() -> {
+            try {
+                JSObject res = new JSObject();
+                res.put("nom", telechargerVideo(call.getString("url"), call.getString("nom", "video")));
+                call.resolve(res);
+            } catch (Exception e) {
+                call.reject(e.getMessage() != null ? e.getMessage() : "Enregistrement impossible.");
+            }
+        }, "chay-galerie-video").start();
+    }
+
+    private String telechargerVideo(String adresse, String nom) throws IOException {
+        HttpURLConnection cx = (HttpURLConnection) new URL(adresse).openConnection();
+        cx.setConnectTimeout(20000);
+        cx.setReadTimeout(120000);
+        cx.setInstanceFollowRedirects(true);
+        try {
+            int code = cx.getResponseCode();
+            if (code != 200) throw new IOException("Téléchargement impossible (HTTP " + code + ").");
+            String mime = String.valueOf(cx.getContentType()).split(";")[0].trim().toLowerCase(Locale.ROOT);
+            String bas = adresse.toLowerCase(Locale.ROOT);
+            if (!mime.startsWith("video/")) {
+                // Stockage qui renvoie un type générique : on se fie à l'extension.
+                if (bas.contains(".webm")) mime = "video/webm";
+                else if (bas.contains(".mov")) mime = "video/quicktime";
+                else mime = "video/mp4";
+            }
+            if (cx.getContentLengthLong() > MAX_OCTETS_VIDEO) throw new IOException("Vidéo trop volumineuse (max 4 Go).");
+            String ext = mime.equals("video/webm") ? "webm" : mime.equals("video/quicktime") ? "mov" : "mp4";
+            String fichier = nomSur(nom).replaceAll("(?i)-(mp4|mov|webm)$", "") + "-" + System.currentTimeMillis() + "." + ext;
+            try (InputStream in = cx.getInputStream()) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    ContentResolver cr = getContext().getContentResolver();
+                    ContentValues v = new ContentValues();
+                    v.put(MediaStore.Video.Media.DISPLAY_NAME, fichier);
+                    v.put(MediaStore.Video.Media.MIME_TYPE, mime);
+                    v.put(MediaStore.Video.Media.RELATIVE_PATH, Environment.DIRECTORY_MOVIES + "/" + DOSSIER);
+                    v.put(MediaStore.Video.Media.IS_PENDING, 1);
+                    Uri cible = cr.insert(MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), v);
+                    if (cible == null) throw new IOException("La galerie refuse l'enregistrement.");
+                    try (OutputStream out = cr.openOutputStream(cible)) {
+                        if (out == null) throw new IOException("La galerie refuse l'enregistrement.");
+                        copierSansLimite(in, out);
+                    } catch (IOException e) {
+                        cr.delete(cible, null, null);
+                        throw e;
+                    }
+                    ContentValues fin = new ContentValues();
+                    fin.put(MediaStore.Video.Media.IS_PENDING, 0);
+                    cr.update(cible, fin, null, null);
+                } else {
+                    @SuppressWarnings("deprecation")
+                    File dossier = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES), DOSSIER);
+                    if (!dossier.isDirectory() && !dossier.mkdirs()) throw new IOException("Dossier Movies/Chay impossible à créer.");
+                    File f = new File(dossier, fichier);
+                    try (OutputStream out = new FileOutputStream(f)) {
+                        copierSansLimite(in, out);
+                    } catch (IOException e) {
+                        //noinspection ResultOfMethodCallIgnored
+                        f.delete();
+                        throw e;
+                    }
+                    MediaScannerConnection.scanFile(getContext(), new String[] { f.getAbsolutePath() }, new String[] { mime }, null);
+                }
+            }
+            return fichier;
+        } finally {
+            cx.disconnect();
+        }
+    }
+
+    private static void copierSansLimite(InputStream in, OutputStream out) throws IOException {
+        byte[] tampon = new byte[64 * 1024];
+        long total = 0;
+        int n;
+        while ((n = in.read(tampon)) != -1) {
+            total += n;
+            if (total > MAX_OCTETS_VIDEO) throw new IOException("Vidéo trop volumineuse (max 4 Go).");
+            out.write(tampon, 0, n);
+        }
+    }
+
     @PermissionCallback
     private void apresPermission(PluginCall call) {
         if (getPermissionState("stockage") != PermissionState.GRANTED) {

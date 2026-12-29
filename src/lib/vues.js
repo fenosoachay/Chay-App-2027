@@ -3,7 +3,7 @@
 //    (audio, vidéo, YouTube, articles, paroles, versets) ; le serveur n'ignore plus les vues répétées.
 // Ce fichier est pur (testé par node --test) ; l'appel serveur est dans src/hooks/useCompteurVues.js.
 
-export const TYPES_VUE = ["piste", "youtube", "article", "parole", "verset"];
+export const TYPES_VUE = ["piste", "youtube", "article", "parole", "verset", "photo"]; // 1.4.34 : photo (galerie)
 export const LECTURE_MIN_MS = 0; // 1.4.15 : compté dès l'ouverture
 
 export const cleVue = (vue) => (vue && TYPES_VUE.includes(vue.type) && vue.id ? `${vue.type}:${vue.id}` : null);
