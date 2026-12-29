@@ -569,7 +569,8 @@ export const SECTIONS = [
       // 1.4.15 : notes pour les musiciens (bouton 🎵 à côté de Lecture). Accords entre crochets, juste avant la
       // syllabe : « [Do]Ta grâce me [Sol]suffit » (ou [C], [Am], [Sol7], [Ré/Fa#]), ou une ligne d'accords au-dessus
       // de la parole. {c: Refrain} = titre de partie. Éditeur riche, comme les articles (1.4.15).
-      { name: "accords", label: "Paroles avec accords (musiciens) : [Do]Ta grâce me [Sol]suffit", type: "rich-text" },
+      // 1.4.34 : bouton « Placer les notes » : la note est accrochée au mot touché (plus d'alignement avec des espaces).
+      { name: "accords", label: "Paroles avec accords (musiciens) : [Do]Ta grâce me [Sol]suffit", type: "accords" },
       { name: "tonalite", label: "Tonalité d'origine (ex. Do, Sol, Lam ; sinon le 1er accord)", type: "text" },
       { name: "tempo", label: "Tempo (BPM)", type: "number" },
       { name: "capo", label: "Capo (case, 0 = sans)", type: "number" },

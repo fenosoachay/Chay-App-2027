@@ -276,3 +276,126 @@ export function doigteGuitare(nom, demi = 0) {
   const [forme, decal] = caseLa < caseMi ? [formeLa, caseLa] : [formeMi, caseMi];
   return { cordes: forme.map((c) => (c < 0 ? -1 : c + decal)), barre: decal };
 }
+
+// ── 1.4.34 : notes accrochées à une lettre (éditeur « Placer les notes » de l'admin) ──────────────────────────
+// Avant, une ligne de notes au-dessus de la parole était placée avec des espaces dans l'éditeur riche (police
+// proportionnelle) : à l'affichage (chasse fixe), la note tombait ailleurs. Désormais chaque note est accrochée à
+// une lettre précise et enregistrée entre crochets juste avant elle : « [G#]lieu ».
+
+/**
+ * Texte avec accords (HTML de l'éditeur ou texte simple, crochets ou lignes de notes) → modèle d'édition :
+ * [{ type: "vide" } | { type: "titre", texte, couleur } | { type: "ligne", texte, couleurs|null, accords: { index: { accord, couleur } } }].
+ * Les lignes de notes au-dessus de la parole sont converties : chaque note est accrochée à la lettre de sa colonne.
+ */
+export function modeleAccords(source) {
+  const lignes = [];
+  for (const l of lireChordPro(source)) {
+    if (l.type === "vide") {
+      if (lignes.length && lignes[lignes.length - 1].type !== "vide") lignes.push({ type: "vide" });
+      continue;
+    }
+    if (l.type === "titre") { lignes.push({ type: "titre", texte: l.texte, couleur: l.couleur || null }); continue; }
+    let texte = "";
+    const couleurs = [];
+    const accords = {};
+    let colore = false;
+    for (const m of l.morceaux) {
+      if (m.accord) {
+        if (accords[texte.length]) { texte += " "; couleurs.push(null); } // deux notes collées : une espace entre elles
+        accords[texte.length] = { accord: m.accord, couleur: m.couleurAccord || null };
+      }
+      const t = String(m.texte ?? "").replace(/\t/g, " ");
+      for (let k = 0; k < t.length; k++) {
+        const c = m.couleurs ? m.couleurs[k] || null : null;
+        if (c) colore = true;
+        couleurs.push(c);
+      }
+      texte += t;
+    }
+    lignes.push({ type: "ligne", texte, couleurs: colore ? couleurs : null, accords });
+  }
+  while (lignes.length && lignes[lignes.length - 1].type === "vide") lignes.pop();
+  while (lignes.length && lignes[0].type === "vide") lignes.shift();
+  return lignes;
+}
+
+const echapperHtml = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const enCouleur = (t, c) => (c ? `<span style="color: ${c};">${echapperHtml(t)}</span>` : echapperHtml(t));
+
+/** Modèle d'édition → HTML de l'éditeur riche (une ligne = un paragraphe), notes entre crochets, couleurs gardées. */
+export function htmlDepuisModele(lignes) {
+  return (lignes || []).map((l) => {
+    if (l.type === "vide") return "<p><br></p>";
+    if (l.type === "titre") return `<p>${enCouleur(`{c: ${l.texte}}`, l.couleur)}</p>`;
+    const texte = String(l.texte || "");
+    let html = "";
+    let morceau = "";
+    let couleurMorceau = null;
+    const vider = () => { if (morceau) html += enCouleur(morceau, couleurMorceau); morceau = ""; };
+    for (let i = 0; i <= texte.length; i++) {
+      const a = l.accords?.[i];
+      if (a) { vider(); html += enCouleur(`[${a.accord}]`, a.couleur); }
+      if (i === texte.length) break;
+      const c = l.couleurs ? l.couleurs[i] || null : null;
+      if (morceau && c !== couleurMorceau) vider();
+      if (!morceau) couleurMorceau = c;
+      morceau += texte[i];
+    }
+    vider();
+    return `<p>${html || "<br>"}</p>`;
+  }).join("");
+}
+
+/**
+ * Mots d'une ligne du modèle, pour les toucher dans l'éditeur : [{ debut, fin, texte }]. Une note posée sur une
+ * espace (ou en fin de ligne) devient un petit « mot » à elle, pour pouvoir la retirer ou la changer.
+ */
+export function motsLigne(ligne) {
+  const texte = String(ligne?.texte || "");
+  const res = [];
+  let i = 0;
+  while (i < texte.length) {
+    if (texte[i] === " ") { if (ligne.accords?.[i]) res.push({ debut: i, fin: i + 1, texte: " " }); i++; continue; }
+    const debut = i;
+    while (i < texte.length && texte[i] !== " ") i++;
+    res.push({ debut, fin: i, texte: texte.slice(debut, i) });
+  }
+  if (ligne?.accords?.[texte.length]) res.push({ debut: texte.length, fin: texte.length, texte: "" });
+  return res;
+}
+
+/** Note valide pour l'éditeur (« G# », « Lam7 », « Ré/Fa# ») : texte nettoyé, ou "" si ce n'est pas une note. */
+export function noteValide(t) {
+  const s = String(t || "").trim().replace(/\s+/g, "");
+  return s && s.length <= 16 && !/[[\]]/.test(s) && lireAccord(s) ? s : "";
+}
+
+/**
+ * 1.4.34 : une ligne de lignePartition découpée en blocs (mot + espaces qui le suivent, avec ses notes au-dessus).
+ * Sur un écran étroit, la ligne passe à la ligne ENTRE deux blocs : une note reste toujours au-dessus de sa lettre.
+ * On ne coupe pas tant qu'une note déborde encore sur la suite. Colonnes des notes relatives au bloc.
+ */
+export function blocsPartition({ accords = [], paroles = "", couleurs = null } = {}) {
+  const p = String(paroles || "");
+  const tries = [...accords].sort((a, b) => a.col - b.col);
+  const coupes = [];
+  let finNotes = 0;
+  let k = 0;
+  for (let i = 1; i < p.length; i++) {
+    while (k < tries.length && tries[k].col < i) { finNotes = Math.max(finNotes, tries[k].col + String(tries[k].nom).length); k++; }
+    if (p[i - 1] === " " && p[i] !== " " && i >= finNotes) coupes.push(i);
+  }
+  const bornes = [0, ...coupes, Infinity];
+  const blocs = [];
+  for (let b = 0; b < bornes.length - 1; b++) {
+    const debut = bornes[b];
+    const fin = bornes[b + 1];
+    const bloc = {
+      texte: p.slice(debut, fin === Infinity ? undefined : fin),
+      accords: tries.filter((a) => a.col >= debut && a.col < fin).map((a) => ({ ...a, col: a.col - debut })),
+    };
+    if (couleurs) bloc.couleurs = couleurs.slice(debut, fin === Infinity ? undefined : fin);
+    blocs.push(bloc);
+  }
+  return blocs;
+}

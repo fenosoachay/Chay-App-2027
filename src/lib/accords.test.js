@@ -92,3 +92,34 @@ test("1.4.31 : couleurs de l'éditeur gardées dans les notes des musiciens", as
   assert.equal(sale.couleurs, undefined);
   assert.deepEqual(lireChordPro("<p>[Do]Amen</p>")[0].morceaux, [{ accord: "Do", texte: "Amen" }]);
 });
+
+test("1.4.34 notes accrochées : conversion des lignes de notes, aller-retour en crochets, couleurs", async () => {
+  const { modeleAccords, htmlDepuisModele, motsLigne, noteValide, blocsPartition } = await import("./accords.js");
+  const m = modeleAccords("E       G#\nDans ce lieu saint");
+  assert.equal(m.length, 1);
+  assert.equal(m[0].texte, "Dans ce lieu saint");
+  assert.deepEqual(Object.keys(m[0].accords).map(Number), [0, 8]);
+  assert.equal(m[0].accords[8].accord, "G#");
+  const html = htmlDepuisModele(m);
+  assert.equal(html, "<p>[E]Dans ce [G#]lieu saint</p>");
+  // Aller-retour stable (plusieurs enregistrements ne changent rien).
+  assert.equal(htmlDepuisModele(modeleAccords(html)), html);
+  // Lignes vides, titres, couleurs et caractères spéciaux.
+  const riche = '<p>{c: Refrain}</p><p><br></p><p><span style="color: #e60000;">[C]Gloire</span> &amp; <b>paix</b></p>';
+  const m2 = modeleAccords(riche);
+  assert.deepEqual(m2.map((l) => l.type), ["titre", "vide", "ligne"]);
+  const h2 = htmlDepuisModele(m2);
+  assert.equal(htmlDepuisModele(modeleAccords(h2)), h2);
+  assert.match(h2, /<span style="color: #e60000;">\[C\]<\/span><span style="color: #e60000;">Gloire<\/span> &amp; paix/);
+  // Mots touchables, notes sur une espace ou en fin de ligne.
+  const l = { texte: "Je  viens", accords: { 2: { accord: "D" }, 9: { accord: "A" } } };
+  assert.deepEqual(motsLigne(l).map((x) => [x.debut, x.texte]), [[0, "Je"], [2, " "], [4, "viens"], [9, ""]]);
+  assert.equal(noteValide(" G# "), "G#");
+  assert.equal(noteValide("Ré/Fa#"), "Ré/Fa#");
+  assert.equal(noteValide("Bonjour"), "");
+  // Blocs : coupure entre les mots, jamais sous une note qui déborde.
+  const blocs = blocsPartition({ paroles: "a b cde", accords: [{ col: 0, nom: "G#m7", accord: "G#m7" }, { col: 4, nom: "C", accord: "C" }] });
+  assert.deepEqual(blocs.map((b) => b.texte), ["a b ", "cde"]);
+  assert.deepEqual(blocs[1].accords.map((a) => a.col), [0]);
+  assert.equal(blocs.map((b) => b.texte).join(""), "a b cde");
+});

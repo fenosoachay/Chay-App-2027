@@ -4,6 +4,7 @@ import { base44 } from "@/api/base44Client";
 import { uploadToBase44, formatBytes } from "@/lib/upload";
 import { creerApercu } from "@/lib/fondsEcran";
 import RichTextEditor from "@/components/media/RichTextEditor";
+import { ChampAccords } from "@/components/admin/EditeurAccords";
 import ChoixCompte from "@/components/admin/ChoixCompte";
 import ImageCrop from "@/components/media/ImageCrop";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -509,6 +510,9 @@ export default function FieldInput({ field, value, onChange, onUploadingChange, 
     // l'entité Article ni du stockage.
     case "rich-text":
       return <RichTextEditor value={value} onChange={onChange} />;
+    // 1.4.34 : paroles avec accords : on place les notes en touchant les mots (EditeurAccords).
+    case "accords":
+      return <ChampAccords value={value} onChange={onChange} tonalite={donnees?.tonalite} />;
     case "boolean":
       return (
         <label className="inline-flex items-center gap-2 text-sm">

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { FileText, X } from "lucide-react";
-import { NOTATIONS, doigteGuitare, ecrireAccord, lignePartition, lireChordPro, nomNote, notesAccord, segmentsColores, tonaliteDepart, tonaliteEnBemols } from "@/lib/accords";
+import { NOTATIONS, blocsPartition, doigteGuitare, ecrireAccord, lignePartition, lireChordPro, nomNote, notesAccord, segmentsColores, tonaliteDepart, tonaliteEnBemols } from "@/lib/accords";
 
 // 1.4.15 : notes pour les musiciens. Accords au-dessus des syllabes, notation au choix, tonalité (celle qui sonne)
 // et capo au choix : l'app montre les formes à jouer. Doigté guitare / clavier en touchant un accord.
@@ -110,26 +110,35 @@ export default function AccordsParole({ texte }) {
           if (l.type === "vide") return i === 0 || lignes[i - 1]?.type === "vide" || lignes[i - 1]?.type === "titre" ? null : <div key={i} className="h-2" aria-hidden="true" />;
           if (l.type === "titre") return <p key={i} className="mb-1 mt-3 font-sans text-xs font-extrabold uppercase tracking-[0.15em] text-[#c47f00] dark:text-[#F5B93A]" style={l.couleur ? { color: l.couleur } : undefined}>{l.texte}</p>;
           // 1.4.31 : les couleurs choisies dans l'éditeur s'affichent (paroles, accords, titres de partie).
-          const { accords, paroles, couleurs } = lignePartition(l.morceaux, afficher);
-          const rangee = [];
-          let col = 0;
-          accords.forEach((a, k) => {
-            if (a.col > col) rangee.push(" ".repeat(a.col - col));
-            rangee.push(
-              <button key={k} type="button" onClick={() => setChoisi(a.accord)} className="font-bold text-[#c47f00] hover:underline dark:text-[#FFD66E]" style={a.couleur ? { color: a.couleur } : undefined} aria-label={`Accord ${a.nom} : voir le doigté`}>{a.nom}</button>,
-            );
-            col = a.col + a.nom.length;
-          });
+          const partition = lignePartition(l.morceaux, afficher);
+          // 1.4.34 : la ligne est faite de blocs (un mot avec ses notes au-dessus) ; si elle ne tient pas, elle
+          // passe à la ligne entre deux mots, et chaque note reste au-dessus de sa lettre.
+          const avecNotes = partition.accords.length > 0;
           return (
-            <div key={i} className="mb-1.5 whitespace-pre">
-              {accords.length > 0 && <div>{rangee}</div>}
-              {paroles && (
-                <div>
-                  {couleurs
-                    ? segmentsColores(paroles, couleurs).map((sg, k) => (sg.couleur ? <span key={k} style={{ color: sg.couleur }}>{sg.texte}</span> : <React.Fragment key={k}>{sg.texte}</React.Fragment>))
-                    : paroles}
-                </div>
-              )}
+            <div key={i} className="mb-1.5 flex flex-wrap">
+              {blocsPartition(partition).map((b, j) => {
+                const rangee = [];
+                let col = 0;
+                b.accords.forEach((a, k) => {
+                  if (a.col > col) rangee.push(" ".repeat(a.col - col));
+                  rangee.push(
+                    <button key={k} type="button" onClick={() => setChoisi(a.accord)} className="font-bold text-[#c47f00] hover:underline dark:text-[#FFD66E]" style={a.couleur ? { color: a.couleur } : undefined} aria-label={`Accord ${a.nom} : voir le doigté`}>{a.nom}</button>,
+                  );
+                  col = a.col + a.nom.length;
+                });
+                return (
+                  <div key={j} className="whitespace-pre">
+                    {avecNotes && <div>{rangee.length ? rangee : " "}</div>}
+                    {partition.paroles && (
+                      <div>
+                        {b.couleurs
+                          ? segmentsColores(b.texte, b.couleurs).map((sg, k) => (sg.couleur ? <span key={k} style={{ color: sg.couleur }}>{sg.texte}</span> : <React.Fragment key={k}>{sg.texte}</React.Fragment>))
+                          : b.texte || " "}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           );
         })}
@@ -169,10 +178,9 @@ function PartitionAjustee({ lignes, afficher, children }) {
   }, []);
   const ideale = largeur > 0 && plusLongue > 0 ? Math.floor((largeur / (plusLongue * LARGEUR_CAR)) * 10) / 10 : 15;
   const taille = Math.max(9, Math.min(15, ideale));
-  // Ligne trop longue même à 9 px (rare) : elle passe à la ligne plutôt que d'être coupée ou de faire défiler.
-  const serree = ideale < 9;
+  // Ligne trop longue même à 9 px (rare) : elle passe à la ligne entre deux mots (blocs, 1.4.34).
   return (
-    <div ref={boite} className={`overflow-hidden pb-1 font-mono leading-[1.4] text-foreground ${serree ? "[&>div]:whitespace-pre-wrap [&>div]:break-all" : ""}`} style={{ fontSize: `${taille}px` }}>
+    <div ref={boite} className="overflow-hidden pb-1 font-mono leading-[1.4] text-foreground" style={{ fontSize: `${taille}px` }}>
       {children}
     </div>
   );
