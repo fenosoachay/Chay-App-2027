@@ -32,7 +32,7 @@ export default function WordScrambleResults() {
   useEffect(() => { if (summary) jouerSon("victoire"); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (perfect) {
-      import("canvas-confetti").then(({ default: confetti }) =>
+      import("@/lib/confettis").then(({ default: confetti }) =>
         confetti({ particleCount: 160, spread: 80, origin: { y: 0.6 } })
       );
     }

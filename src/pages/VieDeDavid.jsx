@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import confetti from "canvas-confetti";
+import confetti from "@/lib/confettis";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowLeft, Award, BookOpen, Check, Coins, Crown, Download, Flame, Heart, Lightbulb, Lock, Shield, Sprout, Star, Swords, Trees, Trophy,

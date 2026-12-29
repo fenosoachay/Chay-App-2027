@@ -3,12 +3,14 @@
 // donc au-dessus du bon mot quelle que soit la police, la taille du texte ou la largeur de l'écran. Les lignes de
 // notes déjà écrites au-dessus des paroles sont converties à l'ouverture ; l'admin vérifie l'aperçu et corrige.
 import React, { useEffect, useMemo, useState } from "react";
-import { Music, Trash2 } from "lucide-react";
+import { Copy, Music, Plus, Trash2, Undo2 } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import AccordsParole from "@/components/media/AccordsParole";
 import RichTextEditorParoles from "@/components/media/RichTextEditor";
-import { htmlDepuisModele, modeleAccords, motsLigne, noteValide } from "@/lib/accords";
+import { estInstrumentale, htmlDepuisModele, ligneInstrumentale, modeleAccords, motsLigne, noteValide, notesDeLigne } from "@/lib/accords";
+
+const TITRES_INSTRU = ["Intro", "Pont", "Solo", "Fin"];
 
 const RACINES = {
   en: ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "G#", "A", "Bb", "B"],
@@ -51,8 +53,45 @@ export default function EditeurAccords({ open, onOpenChange, value, onChange, to
     setErreur("");
   };
 
+  // 1.4.34 : ligne instrumentale : chaque note touchée s'ajoute à la suite, avec un écart régulier.
+  const changerInstru = (ligne, f) => setLignes((ls) => ls.map((l, i) => (i === ligne ? ligneInstrumentale(f(notesDeLigne(l))) : l)));
+  const ajouterInstru = () => {
+    const apres = sel ? sel.ligne + 1 : lignes.length;
+    setLignes((ls) => [...ls.slice(0, apres), { type: "titre", texte: "Intro", couleur: null }, ligneInstrumentale([]), ...ls.slice(apres)]);
+    setSel({ ligne: apres + 1, instru: true });
+    setErreur("");
+  };
+  const titreInstru = (texte) => {
+    if (!sel?.instru) return;
+    const avant = lignes[sel.ligne - 1];
+    if (avant?.type === "titre") {
+      if (texte) setLignes((ls) => ls.map((l, i) => (i === sel.ligne - 1 ? { ...l, texte } : l)));
+      else { setLignes((ls) => ls.filter((_, i) => i !== sel.ligne - 1)); setSel({ ligne: sel.ligne - 1, instru: true }); }
+    } else if (texte) {
+      setLignes((ls) => [...ls.slice(0, sel.ligne), { type: "titre", texte, couleur: null }, ...ls.slice(sel.ligne)]);
+      setSel({ ligne: sel.ligne + 1, instru: true });
+    }
+  };
+  const repeterInstru = () => {
+    if (!sel?.instru) return;
+    changerInstru(sel.ligne, (n) => [...n, ...n]);
+  };
+  const supprimerInstru = () => {
+    if (!sel?.instru) return;
+    const avant = lignes[sel.ligne - 1];
+    const debut = avant?.type === "titre" ? sel.ligne - 1 : sel.ligne;
+    setLignes((ls) => ls.filter((_, i) => i < debut || i > sel.ligne));
+    setSel(null);
+  };
+
   const poser = (accord) => {
     if (!sel) { setErreur("Touchez d'abord un mot."); return; }
+    if (sel.instru) {
+      if (accord) changerInstru(sel.ligne, (n) => [...n, accord]);
+      else changerInstru(sel.ligne, (n) => n.slice(0, -1));
+      setErreur("");
+      return;
+    }
     setLignes((ls) => ls.map((l, i) => {
       if (i !== sel.ligne) return l;
       const accords = { ...l.accords };
@@ -71,7 +110,10 @@ export default function EditeurAccords({ open, onOpenChange, value, onChange, to
   };
 
   const enregistrer = () => {
-    onChange(html);
+    // Ligne instrumentale restée vide : retirée, avec son titre.
+    const vide = (l) => l?.type === "ligne" && !String(l.texte || "").trim() && !Object.keys(l.accords || {}).length;
+    const propres = lignes.filter((l, i) => !vide(l) && !(l.type === "titre" && vide(lignes[i + 1])));
+    onChange(htmlDepuisModele(propres));
     onOpenChange(false);
   };
 
@@ -92,6 +134,17 @@ export default function EditeurAccords({ open, onOpenChange, value, onChange, to
             {lignes.map((l, i) => {
               if (l.type === "vide") return <div key={i} className="h-3" aria-hidden="true" />;
               if (l.type === "titre") return <p key={i} className="mb-1 mt-2 font-sans text-xs font-extrabold uppercase tracking-widest text-[#c47f00]">{l.texte}</p>;
+              if (estInstrumentale(l) || (sel?.instru && sel.ligne === i)) {
+                const actif = sel?.instru && sel.ligne === i;
+                const notes = notesDeLigne(l);
+                return (
+                  <button key={i} type="button" onClick={() => { setSel({ ligne: i, instru: true }); setErreur(""); }} aria-pressed={Boolean(actif)}
+                    className={`mb-2 flex w-full flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border px-2 py-1 text-left ${actif ? "border-primary bg-primary/10" : "border-dashed border-border"}`}>
+                    <span className="font-sans text-[11px] font-bold text-foreground/60">Instrumental</span>
+                    {notes.length ? notes.map((n, k) => <span key={k} className="text-[14px] font-bold text-[#c47f00]">{n}</span>) : <span className="font-sans text-xs text-foreground/60">Touchez les notes ci-dessous…</span>}
+                  </button>
+                );
+              }
               return (
                 <div key={i} className="mb-2 flex flex-wrap gap-x-1.5 gap-y-1">
                   {motsLigne(l).map((m) => {
@@ -119,7 +172,32 @@ export default function EditeurAccords({ open, onOpenChange, value, onChange, to
           </div>
         )}
 
-        {ligneSel && sel.mot.fin - sel.mot.debut > 1 && (
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" variant="outline" size="sm" onClick={ajouterInstru} className="rounded-full font-bold">
+            <Plus className="mr-1 h-4 w-4" /> Ligne instrumentale{sel ? " (après la ligne choisie)" : ""}
+          </Button>
+        </div>
+
+        {sel?.instru && (
+          <div className="space-y-2 rounded-2xl border border-border p-3">
+            <p className="text-xs font-bold text-foreground/70">Ligne instrumentale : touchez les notes dans l'ordre, elles s'ajoutent à la suite.</p>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-xs text-foreground/70">Titre :</span>
+              {TITRES_INSTRU.map((t) => {
+                const actuel = lignes[sel.ligne - 1]?.type === "titre" ? lignes[sel.ligne - 1].texte : "";
+                return <button key={t} type="button" onClick={() => titreInstru(t)} aria-pressed={actuel === t} className={`rounded-full border px-3 py-1 text-xs font-bold ${actuel === t ? "border-primary bg-primary text-primary-foreground" : "border-border"}`}>{t}</button>;
+              })}
+              <button type="button" onClick={() => titreInstru("")} className="rounded-full border border-border px-3 py-1 text-xs font-bold">Sans titre</button>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" variant="outline" size="sm" onClick={() => poser(null)}><Undo2 className="mr-1 h-4 w-4" /> Retirer la dernière</Button>
+              <Button type="button" variant="outline" size="sm" onClick={repeterInstru}><Copy className="mr-1 h-4 w-4" /> × 2</Button>
+              <Button type="button" variant="outline" size="sm" onClick={supprimerInstru} className="text-destructive"><Trash2 className="mr-1 h-4 w-4" /> Supprimer la ligne</Button>
+            </div>
+          </div>
+        )}
+
+        {ligneSel && !sel.instru && sel.mot.fin - sel.mot.debut > 1 && (
           <div className="space-y-1">
             <p className="text-xs font-bold text-foreground/70">Sur quelle lettre ? (pour une syllabe au milieu du mot)</p>
             <div className="flex flex-wrap gap-1 font-mono">
@@ -139,7 +217,7 @@ export default function EditeurAccords({ open, onOpenChange, value, onChange, to
 
         <div className="space-y-2 border-t border-border pt-3">
           <p className="text-sm text-foreground/80" aria-live="polite">
-            {sel ? <>Note au-dessus de « <b>{sel.mot.texte.trim() || "fin de ligne"}</b> »{ligneSel?.accords[sel.pos] ? <> : actuellement <b>{ligneSel.accords[sel.pos].accord}</b></> : null}</> : "Touchez un mot."}
+            {sel?.instru ? "Ajoutez la note suivante de la ligne instrumentale :" : sel ? <>Note au-dessus de « <b>{sel.mot.texte.trim() || "fin de ligne"}</b> »{ligneSel?.accords[sel.pos] ? <> : actuellement <b>{ligneSel.accords[sel.pos].accord}</b></> : null}</> : "Touchez un mot."}
           </p>
           <div className="flex flex-wrap items-center gap-1.5">
             {QUALITES.map((q) => (

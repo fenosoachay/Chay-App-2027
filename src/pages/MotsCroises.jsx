@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import confetti from "canvas-confetti";
+import confetti from "@/lib/confettis";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, BookOpen, ChevronLeft, ChevronRight, Clock3, Delete, Lightbulb, Loader2, Play, RefreshCw, Trophy } from "lucide-react";
 import { base44 } from "@/api/base44Client";

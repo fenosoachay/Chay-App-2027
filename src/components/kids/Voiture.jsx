@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import confetti from "canvas-confetti";
+import confetti from "@/lib/confettis";
 import { motion } from "framer-motion";
 import { ArrowLeft, Lock, RotateCcw, Star } from "lucide-react";
 import NIVEAUX from "@/data/niveauxVoiture.json";

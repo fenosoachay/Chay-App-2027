@@ -123,3 +123,19 @@ test("1.4.34 notes accrochées : conversion des lignes de notes, aller-retour en
   assert.deepEqual(blocs[1].accords.map((a) => a.col), [0]);
   assert.equal(blocs.map((b) => b.texte).join(""), "a b cde");
 });
+
+test("1.4.34 lignes instrumentales : écart régulier, aller-retour, affichage en notes seules", async () => {
+  const { ligneInstrumentale, estInstrumentale, notesDeLigne, htmlDepuisModele, modeleAccords, lireChordPro, lignePartition } = await import("./accords.js");
+  const l = ligneInstrumentale(["C", "G", "Am", "F"]);
+  assert.ok(estInstrumentale(l));
+  const html = htmlDepuisModele([{ type: "titre", texte: "Intro" }, l]);
+  assert.equal(html, "<p>{c: Intro}</p><p>[C]     [G]     [Am]      [F]     </p>");
+  const m = modeleAccords(html);
+  assert.ok(estInstrumentale(m[1]));
+  assert.deepEqual(notesDeLigne(m[1]), ["C", "G", "Am", "F"]);
+  const p = lignePartition(lireChordPro(html)[1].morceaux);
+  assert.equal(p.paroles, "");
+  assert.deepEqual(p.accords.map((a) => a.col), [0, 5, 10, 16]);
+  // Ancienne ligne de notes seules (sans paroles en dessous) : reconnue aussi.
+  assert.ok(estInstrumentale(modeleAccords("C    G    Am")[0]));
+});

@@ -399,3 +399,21 @@ export function blocsPartition({ accords = [], paroles = "", couleurs = null } =
   }
   return blocs;
 }
+
+// ── 1.4.34 : lignes instrumentales (notes sans paroles) dans l'éditeur ────────────────────────────────────────
+/** Ligne du modèle faite seulement de notes (intro, pont, solo…). */
+export const estInstrumentale = (l) => l?.type === "ligne" && !String(l.texte || "").trim() && Object.keys(l.accords || {}).length > 0;
+
+/** Notes d'une ligne, dans l'ordre : ["C", "G", …]. */
+export const notesDeLigne = (l) => Object.keys(l?.accords || {}).map(Number).sort((a, b) => a - b).map((k) => l.accords[k].accord);
+
+/** Ligne instrumentale à partir d'une suite de notes : écart régulier (4 espaces après chaque note). */
+export function ligneInstrumentale(notes = []) {
+  let texte = "";
+  const accords = {};
+  for (const n of notes) {
+    accords[texte.length] = { accord: n, couleur: null };
+    texte += " ".repeat(String(n).length + 4);
+  }
+  return { type: "ligne", texte, couleurs: null, accords };
+}

@@ -4,7 +4,7 @@
 // Le jeu lui-même est `enfant` : ({ niveau, partie, onGagne(etoiles) }) => écran ; `partie` change à chaque
 // « Nouvelle partie » (graine).
 import React, { useState } from "react";
-import confetti from "canvas-confetti";
+import confetti from "@/lib/confettis";
 import { motion } from "framer-motion";
 import { ChevronRight, Lock, RotateCcw, Star } from "lucide-react";
 import { enregistrerScore } from "@/lib/scoreBoard";

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import confetti from "canvas-confetti";
+import confetti from "@/lib/confettis";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowLeft,
