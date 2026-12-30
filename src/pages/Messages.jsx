@@ -3,11 +3,11 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/lib/AuthContext";
 import { base44 } from "@/api/base44Client";
 import { IS_POCKETBASE } from "@/api/backendConfig";
-import { usePresenceHeartbeat, useProfiles } from "@/hooks/usePresence";
-import { usePreferences } from "@/lib/PreferencesContext";
+import { useProfiles } from "@/hooks/usePresence";
+import ChargementChay from "@/components/ChargementChay";
 import { setActiveChat } from "@/lib/activeChat";
 import { hasNavigationOrigin } from "@/lib/backNavigation";
-import { Loader2, MessageCircle, Share2, X } from "lucide-react";
+import { MessageCircle, Share2, X } from "lucide-react";
 import { abonnerPartage, annulerPartage, partageEnCours, resumePartage } from "@/lib/partageEntrant";
 import { reprendreConversation } from "@/lib/conversationReprise";
 import ConversationList from "@/components/messages/ConversationList";
@@ -38,8 +38,7 @@ export default function Messages() {
     () => localStorage.getItem("chay_chat_banner") === "1"
   );
 
-  const { prefs } = usePreferences();
-  usePresenceHeartbeat(user, prefs.presence_visible !== false);
+  // 1.4.35 : signal de présence envoyé une seule fois, par Layout (même réglage).
   const profiles = useProfiles();
   // Mode PocketBase : les règles laissent un admin lire toutes les conversations ; la messagerie
   // n'affiche que celles où l'on participe (boîte de réception d'un membre comme d'un admin).
@@ -188,6 +187,12 @@ export default function Messages() {
   }, [activeId, loading, convVisible, essaiReprise]);
 
   const etatReprise = !activeId || activeConv ? null : loading || reprise.id !== activeId ? "chargement" : reprise.etat;
+  // 1.4.35 : échec réseau : nouvel essai tout seul toutes les 5 s (plus besoin de toucher « Réessayer »).
+  useEffect(() => {
+    if (etatReprise !== "erreur") return undefined;
+    const t = setTimeout(() => setEssaiReprise((n) => n + 1), 5000);
+    return () => clearTimeout(t);
+  }, [etatReprise]);
 
   useEffect(() => {
     if (activeConv && user) {
@@ -246,13 +251,11 @@ export default function Messages() {
         </div>
       )}
       {etatReprise === "chargement" ? (
-        <div role="status" className="py-20 flex items-center justify-center gap-2 text-foreground/60">
-          <Loader2 className="h-4 w-4 animate-spin" />
-          Chargement…
-        </div>
+        <ChargementChay className="py-20" />
       ) : etatReprise === "erreur" ? (
-        <div role="alert" className="py-20 text-center text-foreground/70 space-y-4">
-          <p>Impossible de charger la conversation.</p>
+        // 1.4.35 : connexion lente ou coupée : on reste ici, logo qui clignote, nouvel essai automatique.
+        <div className="py-16 text-center text-foreground/70 space-y-2">
+          <ChargementChay className="py-4" hors />
           <button
             type="button"
             onClick={() => setEssaiReprise((n) => n + 1)}

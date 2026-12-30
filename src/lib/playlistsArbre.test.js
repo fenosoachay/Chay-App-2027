@@ -49,9 +49,9 @@ test("rangement : un contenu est rangé seulement dans une SOUS-playlist de sa s
   assert.equal(contenusNonRanges(titres, liens, []).length, 4);
 });
 
-test("sections concernées : Musique, Prédication, YouTube, Articles, Galerie (Films inchangé)", () => {
-  assert.deepEqual(SECTIONS_RANGEES.map((s) => s.entite), ["MusicTrack", "Sermon", "YouTubeVideo", "Article", "GalleryImage"]);
-  assert.equal(exigeSousPlaylist("Video"), false);
+test("sections concernées : Musique, Prédication, YouTube, Articles, Galerie, Vidéos (1.4.35)", () => {
+  assert.deepEqual(SECTIONS_RANGEES.map((s) => s.entite), ["MusicTrack", "Sermon", "YouTubeVideo", "Article", "GalleryImage", "Video"]);
+  assert.equal(exigeSousPlaylist("Video"), true);
   const sections = lire("src/components/admin/adminSections.js");
   for (const [cle, champ] of [["Article", "cover_url"], ["YouTubeVideo", "thumbnail_url"], ["GalleryImage", "image_url"]]) {
     const bloc = sections.slice(sections.indexOf(`key: "${cle}"`), sections.indexOf("key:", sections.indexOf(`key: "${cle}"`) + 5));
@@ -61,10 +61,11 @@ test("sections concernées : Musique, Prédication, YouTube, Articles, Galerie (
   assert.match(sections, /\{ value: "youtube", label: "YouTube" \}, \{ value: "articles", label: "Articles" \}, \{ value: "gallery", label: "Galerie" \}/);
 });
 
-test("formulaire admin : sélecteur unique playlist + sous-playlists hiérarchisées, playlist obligatoire, sous-playlist facultative", () => {
+test("formulaire admin (1.4.35) : menus en cascade Playlist › Sous-playlist › Sous-sous-playlist, playlist obligatoire, sous-playlist facultative", () => {
   const crud = lire("src/components/admin/EntityCrud.jsx");
-  assert.match(crud, /label: "Playlist ou sous-playlist"/);
-  assert.match(crud, /optionsPlaylistEtSousPlaylists\(arbre\)/);
+  assert.match(crud, /type: "playlist-cascade"/);
+  assert.match(lire("src/components/admin/FieldInput.jsx"), /case "playlist-cascade":/);
+  assert.match(lire("src/components/admin/ChampPlaylistCascade.jsx"), /Sous-sous-playlist/);
   assert.doesNotMatch(crud, /required: true/);
   assert.match(crud, /[Ll]a playlist est obligatoire.*sous-playlist est facultative/);
 });
@@ -113,4 +114,25 @@ test("migration de schéma : parent_id + catégories, idempotente, champs exista
   assert.equal(avant[1].values.length, 4); // l'original n'est pas modifié
   assert.equal(champsMigres(plan.fields), null);
   assert.throws(() => champsMigres([{ name: "category", type: "text" }]), /introuvable/);
+});
+test("1.4.35 : 3 niveaux (Playlist › Sous-playlist › Sous-sous-playlist), chemin, nœud, options, rangement", async () => {
+  const { noeudPlaylist, cheminPlaylist, noeudsPlaylists, remplacerSous } = await import("./playlistsArbre.js");
+  const pls = [
+    { id: "a", name: "Films", category: "films", order: 0 },
+    { id: "b", name: "Jésus", category: "films", parent_id: "a", order: 0 },
+    { id: "c", name: "Enquête", category: "films", parent_id: "b", order: 0 },
+    { id: "d", name: "Trop loin", category: "films", parent_id: "c" },
+    { id: "m", name: "Louange", category: "music" },
+  ];
+  const arbre = arbrePlaylists(pls, "films");
+  assert.equal(arbre.length, 1);
+  assert.equal(arbre[0].sous[0].sous[0].id, "c");
+  assert.deepEqual(arbre[0].sous[0].sous[0].sous, []); // 4e niveau : ignoré
+  assert.equal(noeudPlaylist(arbre, "c").name, "Enquête");
+  assert.deepEqual(cheminPlaylist(arbre, "c").map((p) => p.id), ["a", "b", "c"]);
+  assert.deepEqual(noeudsPlaylists(arbre).map((p) => [p.id, p.niveau]), [["a", 1], ["b", 2], ["c", 3]]);
+  assert.deepEqual(optionsPlaylistEtSousPlaylists(arbre).map((o) => o.label), ["Films", "Films › Jésus", "Films › Jésus › Enquête"]);
+  assert.deepEqual(contenusNonRanges([{ id: "v1" }, { id: "v2" }], [{ track_id: "v1", playlist_id: "c" }], arbre).map((c) => c.id), ["v2"]);
+  const r = remplacerSous(arbre, "b", []);
+  assert.deepEqual(r[0].sous[0].sous, []);
 });

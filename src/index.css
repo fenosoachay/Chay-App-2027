@@ -803,3 +803,8 @@ html[data-police-grande] .flex:not(.flex-col):not([data-barre-icones]) > .flex-1
   25% { transform: translateX(-6px); }
   75% { transform: translateX(6px); }
 }
+
+/* 1.4.35 : chargement (connexion lente) : le logo Chay clignote doucement, on reste sur la page. */
+@keyframes chay-logo-clignote { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .3; transform: scale(.94); } }
+.chay-logo-clignote { animation: chay-logo-clignote 1.3s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .chay-logo-clignote { animation-duration: 2.6s; } }

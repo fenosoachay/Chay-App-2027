@@ -1,4 +1,7 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import { ListeMentions, TexteMentions, useSaisieMention } from "@/components/mentions/SaisieMention";
+import ReactionsCommentaire from "@/components/mentions/ReactionsCommentaire";
+import { useNomsMembres } from "@/hooks/useNomsMembres";
 import TexteAvecLiens from "@/components/messages/TexteAvecLiens";
 import ApercuLien from "@/components/messages/ApercuLien";
 import { Link } from "react-router-dom";
@@ -27,6 +30,11 @@ export default function PostCard({ post, currentUser, onPostUpdated, onPostDelet
   const [comments, setComments] = useState([]);
   const [loadingComments, setLoadingComments] = useState(false);
   const [draft, setDraft] = useState("");
+  // 1.4.35 : mentions « @ » (tout membre) et réactions aux commentaires.
+  const champCommentaire = useRef(null);
+  const membres = useNomsMembres(showComments);
+  const nomsMembres = membres.map((m) => m.nom);
+  const mention = useSaisieMention(draft, setDraft, champCommentaire, membres.filter((m) => m.id !== currentUser?.id));
   const [posting, setPosting] = useState(false);
   const [reactions, setReactions] = useState([]);
   const [showLikes, setShowLikes] = useState(false);
@@ -488,17 +496,21 @@ export default function PostCard({ post, currentUser, onPostUpdated, onPostDelet
                       </button>
                     </div>
                   ) : (
-                    <div className="text-sm text-foreground/80">{c.text}</div>
+                    <div className="text-sm text-foreground/80"><TexteMentions texte={c.text} noms={nomsMembres} /></div>
                   )}
+                  {editingCommentId !== c.id && <ReactionsCommentaire commentaire={c} />}
                 </div>
               </div>
             );})
           )}
-          <div className="flex gap-2">
+          <div className="relative flex gap-2">
+            <ListeMentions mention={mention} />
             <input
+              ref={champCommentaire}
               value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              onKeyDown={onEnterSubmit(submitComment)}
+              onChange={(e) => { setDraft(e.target.value); mention.maj(); }}
+              onSelect={mention.maj}
+              onKeyDown={(e) => { mention.onKeyDown(e); if (!e.defaultPrevented) onEnterSubmit(submitComment)(e); }}
               enterKeyHint="send"
               placeholder="Écrire un commentaire…"
               className="flex-1 rounded-full border border-border bg-background px-4 py-2 text-sm outline-none focus:border-primary"

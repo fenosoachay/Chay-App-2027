@@ -59,4 +59,13 @@ function routeCible(type, id) {
   }
 }
 
-module.exports = { routeContenu, routeCible, routeValide, ROUTE_MAX };
+/** 1.4.35 : route d'un fil de commentaires d'après sa clé : « gallery:<photo> », « video:<vidéo> », sinon une publication. */
+function routeCleCommentaire(cle) {
+  const k = String(cle || '');
+  const m = /^(gallery|video):([A-Za-z0-9_-]{1,64})$/.exec(k);
+  if (m && m[1] === 'gallery') return `/media?cat=gallery&image=${encodeURIComponent(m[2])}`;
+  if (m && m[1] === 'video') return `/media?cat=films&track=${encodeURIComponent(m[2])}`;
+  return '/community';
+}
+
+module.exports = { routeContenu, routeCible, routeValide, routeCleCommentaire, ROUTE_MAX };

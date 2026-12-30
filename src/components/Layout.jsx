@@ -55,7 +55,7 @@ export default function Layout() {
   const [activeMedia, setActiveMedia] = useState(null);
   useEffect(() => subscribeMediaControl(setActiveMedia), []);
   useMediaSessionSync(activeMedia);
-  usePresenceHeartbeat(user);
+  usePresenceHeartbeat(user, prefs.presence_visible !== false); // 1.4.35 : réglage Confidentialité respecté
   useSuiviActivite(user);
   const unread = useUnreadMessages(user);
   const notifUnread = useUnreadNotifications(user);
@@ -324,7 +324,7 @@ export default function Layout() {
         <AnimatedOutlet />
         {/* Notification « Nouvelle version » : « À propos », hors des pages (jamais remonté). */}
         <AProposDepuisNotification />
-        <PetiteHistoirePopup user={user} />
+        <PetiteHistoirePopup user={user} enPause={espaceMessages} />
       </main>
 
       {/* Mobile bottom nav ; 1.4.33 : barre des Messages dans l'espace Messages (téléphone et ordinateur). */}

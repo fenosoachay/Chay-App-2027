@@ -50,6 +50,13 @@ function Vues({ r }) {
 }
 
 // 1.4.29 : lien de la vidéo (site des membres ; l'app l'ouvre si elle est installée).
+/** 1.4.35 : 75 -> « 1:15 », 3725 -> « 1:02:05 ». */
+export function tempsLisible(secondes) {
+  const t = Math.max(0, Math.floor(Number(secondes) || 0));
+  const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), sec = String(t % 60).padStart(2, "0");
+  return h ? `${h}:${String(m).padStart(2, "0")}:${sec}` : `${m}:${sec}`;
+}
+
 function lienVideo(r) {
   const q = (v) => encodeURIComponent(String(v));
   let cat = "films";
@@ -177,15 +184,34 @@ export default function DefilementVertical({ items, depart = 0, titre, onClose, 
     else { setEnPause(true); v.pause(); }
   }, [actif, muet]);
 
-  // Toucher la barre : la vidéo saute à cet endroit.
+  // 1.4.35 : barre d'avancement : toucher OU glisser le doigt (la page ne défile pas pendant ce temps) ; le temps
+  // s'affiche pendant le geste ; flèches gauche/droite au clavier (5 s).
+  const [glisse, setGlisse] = useState(false);
   const allerA = (e) => {
     const v = videosRef.current[actif];
     if (!v || !Number.isFinite(v.duration) || v.duration <= 0) return;
     const r = e.currentTarget.getBoundingClientRect();
     const ratio = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
-    v.currentTime = ratio * v.duration;
+    try { v.currentTime = ratio * v.duration; } catch { /* pas encore prête */ }
     setProgression(ratio);
   };
+  const barre = {
+    onPointerDown: (e) => { e.stopPropagation(); e.currentTarget.setPointerCapture?.(e.pointerId); setGlisse(true); allerA(e); },
+    onPointerMove: (e) => { if (glisse) allerA(e); },
+    onPointerUp: (e) => { e.currentTarget.releasePointerCapture?.(e.pointerId); setGlisse(false); },
+    onPointerCancel: () => setGlisse(false),
+    onClick: (e) => e.stopPropagation(),
+    onKeyDown: (e) => {
+      const v = videosRef.current[actif];
+      if (!v || !Number.isFinite(v.duration) || v.duration <= 0) return;
+      const pas = e.key === "ArrowRight" ? 5 : e.key === "ArrowLeft" ? -5 : 0;
+      if (!pas) return;
+      e.preventDefault();
+      v.currentTime = Math.max(0, Math.min(v.duration, v.currentTime + pas));
+      setProgression(v.currentTime / v.duration);
+    },
+  };
+  const dureeActive = (() => { const v = videosRef.current[actif]; return v && Number.isFinite(v.duration) ? v.duration : 0; })();
 
   return (
     <div className="fixed inset-0 z-[70] bg-black text-white">
@@ -312,15 +338,26 @@ export default function DefilementVertical({ items, depart = 0, titre, onClose, 
             {i === actif && (
               <div
                 role="slider"
-                aria-label="Progression de la vidéo"
+                tabIndex={0}
+                aria-label="Avancer ou reculer dans la vidéo"
                 aria-valuemin={0}
                 aria-valuemax={100}
                 aria-valuenow={Math.round(progression * 100)}
-                onClick={allerA}
-                className="absolute inset-x-0 bottom-[var(--sa-bottom)] z-10 flex h-6 cursor-pointer items-end"
+                aria-valuetext={dureeActive ? `${tempsLisible(progression * dureeActive)} sur ${tempsLisible(dureeActive)}` : undefined}
+                {...barre}
+                className="absolute inset-x-0 bottom-[var(--sa-bottom)] z-20 flex h-10 cursor-pointer touch-none select-none items-end px-0 pb-1"
               >
-                <div className="h-1 w-full bg-white/25">
+                {glisse && dureeActive > 0 && (
+                  <span className="pointer-events-none absolute bottom-7 left-1/2 -translate-x-1/2 rounded-full bg-black/70 px-3 py-1 text-sm font-bold tabular-nums">
+                    {tempsLisible(progression * dureeActive)} / {tempsLisible(dureeActive)}
+                  </span>
+                )}
+                <div className={`relative w-full bg-white/25 transition-[height] ${glisse ? "h-1.5" : "h-1"}`}>
                   <div className="h-full bg-white" style={{ width: `${progression * 100}%` }} />
+                  <div
+                    className={`absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow ${glisse ? "h-4 w-4" : "h-3 w-3"}`}
+                    style={{ left: `${progression * 100}%` }}
+                  />
                 </div>
               </div>
             )}

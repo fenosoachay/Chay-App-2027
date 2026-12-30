@@ -59,6 +59,15 @@ export function routeCible(type, id) {
   }
 }
 
+/** 1.4.35 : route d"un fil de commentaires d"après sa clé : « gallery:<photo> », « video:<vidéo> », sinon une publication. */
+export function routeCleCommentaire(cle) {
+  const k = String(cle || "");
+  const m = /^(gallery|video):([A-Za-z0-9_-]{1,64})$/.exec(k);
+  if (m && m[1] === "gallery") return `/media?cat=gallery&image=${encodeURIComponent(m[2])}`;
+  if (m && m[1] === "video") return `/media?cat=films&track=${encodeURIComponent(m[2])}`;
+  return "/community";
+}
+
 /** Notification de la cloche (UserNotification) -> { target_type, target_id } du push équivalent. */
 export function cibleCloche(n) {
   if (!n) return { target_type: "", target_id: "" };
@@ -70,6 +79,8 @@ export function cibleCloche(n) {
   if (t === "announcement" || ct === "announcement") return { target_type: "announcement", target_id: n.content_id || "" };
   if (ct === "prayer" || t.indexOf("prayer") === 0) return { target_type: "prayer", target_id: n.content_id || "" };
   if (t === "theme_request" || t === "theme_answer") return { target_type: t, target_id: n.content_id || "" };
+  // 1.4.35 : mention dans un commentaire de photo ou de vidéo : on ouvre la photo / la vidéo.
+  if (t === "comment" && /^(gallery|video):/.test(n.post_id || "")) return { target_type: "content", target_id: "", route: routeCleCommentaire(n.post_id) };
   if (t === "like" || t === "comment" || t === "community_post") return { target_type: "community", target_id: n.post_id || "" };
   // 1.4.26 : « X a publié dans son journal » -> son profil, sur la publication.
   if (t === "journal") return { target_type: "journal", target_id: n.actor_id || "", route: n.actor_id ? `/profile/${encodeURIComponent(n.actor_id)}?publication=${encodeURIComponent(n.content_id || "")}` : undefined };

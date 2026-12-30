@@ -404,7 +404,8 @@ function newContentNotify(contentRecord, sendEmail) {
   const title = attention ? (c.title || 'Chay') : `Nouveau : ${c.title || 'Contenu'}`;
   const messageText = String(c.description || '').slice(0, 160);
   // Contenu réservé (Membre / VIP) : seuls ceux qui peuvent le voir sont prévenus.
-  const users = activeUsers().filter((u) => peutVoir(u, c.audience));
+  // 1.4.35 : « Spécialement pour » rempli : SEULES les personnes choisies sont prévenues.
+  const users = require(`${__hooks}/lib/pourQui.js`).destinataires(activeUsers(), c.pour_qui, (u) => peutVoir(u, c.audience));
   const rows = [];
   const pushIds = [];
   for (const u of users) {

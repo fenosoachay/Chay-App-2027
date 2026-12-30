@@ -2,6 +2,8 @@ import React, { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
 import { base44 } from "@/api/base44Client";
+import { chargerJusquaReussir, lireOuNull } from "@/lib/cibleMedia";
+import ChargementChay from "@/components/ChargementChay";
 import {
   Dialog,
   DialogContent,
@@ -54,9 +56,11 @@ export default function CibleNotificationAccueil() {
     setIntrouvable(false);
     if (!cible) return undefined;
     let actif = true;
-    base44.entities[cible.collection]
-      .get(cible.id)
-      .then((r) => {
+    // 1.4.35 : réseau lent ou coupé : on réessaie (logo qui clignote) ; « introuvable » seulement si le serveur le dit.
+    chargerJusquaReussir(() => lireOuNull(base44.entities[cible.collection].get(cible.id)).then((r) => ({ r })), { actif: () => actif })
+      .then((res) => {
+        if (!actif || !res) return;
+        const { r } = res;
         if (!actif) return;
         if (!r) { setIntrouvable(true); return; }
         // Contenu publié (paroles, verset, chanson, vidéo, article…) : on va directement sur le contenu.
@@ -74,8 +78,7 @@ export default function CibleNotificationAccueil() {
           return;
         }
         setFiche(r);
-      })
-      .catch(() => { if (actif) setIntrouvable(true); });
+      });
     return () => { actif = false; };
   }, [cible?.collection, cible?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -85,11 +88,18 @@ export default function CibleNotificationAccueil() {
   if (cible.collection === "Content" && fiche) {
     return <ContentDetailDialog item={fiche} open brille onOpenChange={(v) => !v && fermer()} />;
   }
-  if (cible.collection === "Content" && !introuvable) return null; // en route vers le contenu
+  // 1.4.35 : en route vers le contenu (connexion lente) : logo Chay qui clignote, au-dessus de l'accueil.
+  if (cible.collection === "Content" && !introuvable) {
+    return (
+      <div className="fixed inset-0 z-[120] grid place-items-center bg-background/80 backdrop-blur-sm">
+        <ChargementChay />
+      </div>
+    );
+  }
 
   let titre = "Chargement…";
   let sousTitre = "";
-  let corps = null;
+  let corps = <ChargementChay className="py-6" taille="h-10 w-10" />; // 1.4.35 : connexion lente
   if (introuvable) {
     titre = "Contenu introuvable";
     corps = <p className="text-sm text-foreground/60">Ce contenu n'est plus disponible.</p>;

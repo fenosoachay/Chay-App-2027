@@ -59,12 +59,13 @@ test("page quittée pendant la reprise : annulé, pas de mise à jour", async ()
   assert.deepEqual(await reprendreConversation({ id: "c1", lire, attendre: sansAttente, annule: () => annule }), { etat: "annule" });
 });
 
-test("Messages.jsx : Chargement…, Impossible de charger + Réessayer, introuvable distinct ; liste gardée sur erreur", () => {
+test("Messages.jsx : logo Chay qui clignote (1.4.35), nouvel essai automatique + Réessayer, introuvable distinct ; liste gardée sur erreur", () => {
   const src = fs.readFileSync(new URL("../pages/Messages.jsx", import.meta.url), "utf8");
   assert.match(src, /reprendreConversation\(/);
   assert.match(src, /base44\.entities\.Conversation\.get\(id\)/);
-  assert.match(src, /Chargement…/);
-  assert.match(src, /Impossible de charger la conversation\./);
+  assert.match(src, /<ChargementChay className="py-20" \/>/);
+  assert.match(src, /<ChargementChay className="py-4" hors \/>/);
+  assert.match(src, /setTimeout\(\(\) => setEssaiReprise\(\(n\) => n \+ 1\), 5000\)/);
   assert.match(src, /Réessayer/);
   assert.match(src, /etatReprise === "introuvable"/);
   assert.doesNotMatch(src, /Conversation\.list\("-updated_date", 100\)\.catch\(\(\) => \[\]\)/);

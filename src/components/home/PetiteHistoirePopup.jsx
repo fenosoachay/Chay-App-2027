@@ -8,7 +8,9 @@ import { cleVue, histoireAMontrer, noterVueLocale } from "@/lib/petiteHistoire";
 // pas encore vue. On ne peut la fermer qu'avec « J'ai lu, merci » (pas en touchant à côté) ; ensuite elle ne revient plus.
 // 1.4.20 : design « Parchemin doré » (fond beige, jaune doré), différent du Verset du jour ; le cadre clignote
 // trois fois à l'ouverture (.chay-histoire, index.css).
-export default function PetiteHistoirePopup({ user }) {
+// 1.4.35 : « enPause » (espace Messages) : l'histoire attend. Ouvrir un message (depuis une notification par exemple)
+// ne bloque plus l'écran ; elle s'affiche dès le retour dans l'app générale.
+export default function PetiteHistoirePopup({ user, enPause = false }) {
   const [histoire, setHistoire] = useState(null);
   const [videoIllisible, setVideoIllisible] = useState(false);
 
@@ -24,7 +26,7 @@ export default function PetiteHistoirePopup({ user }) {
     return () => { vivant = false; clearTimeout(t); };
   }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!histoire) return null;
+  if (!histoire || enPause) return null;
 
   const ok = () => {
     const id = histoire.id;

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCibleMedia } from "@/lib/cibleMedia";
 import { useLocation, useSearchParams } from "react-router-dom";
 import { AlertTriangle, Lock, LockOpen, Settings2, Trash2 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
@@ -80,6 +81,7 @@ function YouTubeAdminRow({ video, dead, onDelete }) {
 
 // libelle : nom affiché (sous-playlist) ; sansGestion : pas de bouton « Gérer » (sous-playlist).
 export default function YouTubeCategoryView({ section, youtube = [], targetVideoId, libelle, sansGestion = false }) {
+  const { enCours: cibleEnCours } = useCibleMedia(); // 1.4.35 : cible encore en chargement
   const nomSection = libelle || SECTION_LABELS[section] || section;
   const [playingId, setPlayingId] = useState(null);
   const [searchParams, setSearchParams] = useSearchParams();
@@ -446,7 +448,7 @@ export default function YouTubeCategoryView({ section, youtube = [], targetVideo
       ) : (
         <p className="text-foreground/50 text-sm">Aucune vidéo pour le moment.</p>
       )}
-      {targetVideoId && !baseItems.some((video) => video.id === targetVideoId) && (
+      {targetVideoId && !cibleEnCours && !baseItems.some((video) => video.id === targetVideoId) && (
         <p role="status" className="mt-4 text-sm text-foreground/60">
           Cette vidéo n'est plus disponible dans cette section.
         </p>

@@ -1,4 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCibleMedia } from "@/lib/cibleMedia";
+import ChargementChay from "@/components/ChargementChay";
 import { ChevronLeft, ChevronRight, Library, Lock, Search, Smartphone, Unlock } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 import ArticleCard from "@/components/media/ArticleCard";
@@ -90,6 +92,7 @@ function ArticlesGrid({
   afficherIndisponible = true,
 }) {
   const [locked, setLocked] = useState(true);
+  const { enCours: cibleEnCours } = useCibleMedia();
   const [orderedArticles, setOrderedArticles] = useState([]);
 
   useEffect(() => {
@@ -164,9 +167,11 @@ function ArticlesGrid({
         <p className="text-foreground/50 text-sm">Aucun article publié.</p>
       )}
       {afficherIndisponible && searchParams.get("article") && !articles.some((article) => article.id === searchParams.get("article")) && (
+        cibleEnCours ? <ChargementChay className="py-8" /> : (
         <p role="status" className="mt-4 text-sm text-foreground/60">
           Cet article n'est plus disponible.
         </p>
+        )
       )}
     </>
   );
@@ -239,6 +244,7 @@ export default function MediaCategory({
   });
   const targetVideoId = searchParams.get("video");
   const targetImageId = searchParams.get("image");
+  const { enCours: cibleEnCours } = useCibleMedia(); // 1.4.35
   const photoBrillee = useRef(null);
   const [ytSection, setYtSection] = useState(null);
   const [gallerySection, setGallerySection] = useState(null);
@@ -545,9 +551,11 @@ export default function MediaCategory({
         >
         <div>
           {targetImageId && !gallery.some((image) => image.id === targetImageId) && (
+            cibleEnCours ? <ChargementChay className="py-8" /> : (
             <p role="status" className="mb-4 text-sm text-foreground/60">
               Cette photo n'est plus disponible.
             </p>
+            )
           )}
           {!gallerySection ? (
             <>
@@ -653,7 +661,7 @@ export default function MediaCategory({
 
       {cat === "paroles" && <ParolesCategoryView titre={libelles.paroles || TITLES.paroles} onBack={handleBack} />}
 
-      {cat === "verset" && <VersetCategoryView category="verset" data={data} onBack={onBack} />}
+      {cat === "verset" && <VersetCategoryView category="verset" data={data} onBack={onBack} playlists={playlists} playlistTracks={playlistTracks} />}
 
       {cat === "playlist" && (
         <FavoritesView

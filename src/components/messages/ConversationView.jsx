@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { estSoi } from "@/lib/conversations";
 import CarteBienvenue from "@/components/messages/CarteBienvenue";
@@ -64,6 +64,7 @@ import { galerieNativePossible } from "@/lib/galerieMessages";
 import PhotoViewer from "@/components/messages/PhotoViewer";
 import PhotoEditeur from "@/components/messages/PhotoEditeur";
 import TexteAvecLiens from "@/components/messages/TexteAvecLiens";
+import { ListeMentions, useSaisieMention } from "@/components/mentions/SaisieMention";
 import InfosConversation from "@/components/messages/InfosConversation";
 import { ChayConversation, estNatif } from "@/lib/chayConversation";
 import { isRenderableMessage } from "@/lib/messageNotifications";
@@ -134,6 +135,14 @@ export default function ConversationView({
   const fileRef = useRef(null);
   const cameraRef = useRef(null);
   const champRef = useRef(null);
+  // 1.4.35 : mentions « @ » dans les groupes : la liste des membres de la discussion s'ouvre en tapant « @ ».
+  const membresDiscussion = useMemo(() => (conversation?.participant_ids || [])
+    .map((uid) => profiles.find((p) => p.created_by_id === uid))
+    .filter((p) => p?.display_name)
+    .map((p) => ({ id: p.created_by_id, nom: String(p.display_name).trim(), avatar: p.avatar_url || "" })), [conversation?.participant_ids, profiles]);
+  const nomsDiscussion = useMemo(() => membresDiscussion.map((p) => p.nom), [membresDiscussion]);
+  const mention = useSaisieMention(draft, setDraft, champRef,
+    conversation?.type === "group" ? membresDiscussion.filter((p) => p.id !== user?.id) : []);
   // Photo choisie (galerie ou appareil photo) : modifiée (pivoter, recadrer) avant l'envoi.
   const [photoAEditer, setPhotoAEditer] = useState(null);
   const typingTimer = useRef(null);
@@ -962,7 +971,7 @@ image_url: uploadedUrl,
                     <div className={`text-5xl leading-none ${nouveau ? "chay-msg-pouce" : ""}`} role="img" aria-label="J'aime">{LIKE}</div>
                   ) : m.text ? (
                     <div className="text-sm leading-relaxed whitespace-pre-wrap break-words">
-                      <TexteAvecLiens texte={m.text} clair={mine} />
+                      <TexteAvecLiens texte={m.text} clair={mine} noms={nomsDiscussion} />
                       {/* 1.4.10 : le site partagé s'affiche (image, titre, résumé). */}
                       {!automatique && <ApercuLien texte={m.text} clair={mine} />}
                     </div>
@@ -1153,7 +1162,8 @@ image_url: uploadedUrl,
 
         {/* 1.3.35 : + (fichiers) · appareil photo · galerie · micro (vocal) | champ | emoji · 👍 / Envoyer.
             Dès qu'on écrit, l'appareil photo, la galerie et le micro se replient pour laisser la place au texte. */}
-        <div className="flex items-end gap-1.5 w-full max-w-3xl mx-auto">
+        <div className="relative flex items-end gap-1.5 w-full max-w-3xl mx-auto">
+          <ListeMentions mention={mention} />
           {!enr.actif && !courriel && (
             <motion.button
               type="button"
@@ -1217,7 +1227,11 @@ image_url: uploadedUrl,
                 const el = e.target;
                 el.style.height = "auto";
                 el.style.height = `${Math.min(el.scrollHeight, 144)}px`;
+                mention.maj();
               }}
+              onSelect={mention.maj}
+              onKeyDown={mention.onKeyDown}
+              onBlur={() => setTimeout(mention.fermer, 150)}
               onFocus={() => { setMenuPlus(false); setGalerieOuverte(false); }}
               onPaste={surColler}
               rows={1}

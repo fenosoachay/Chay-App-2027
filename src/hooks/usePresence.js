@@ -1,39 +1,16 @@
 import { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { formatTimestamp, parseTimestamp } from "@/lib/formatTimestamp";
+import { noterHeureServeur } from "@/lib/presenceHorloge";
 
-const ONLINE_WINDOW_MS = 2 * 60 * 1000;
 const pendingCreate = new Map();
 
-export function isOnline(lastSeenAt) {
-  if (!lastSeenAt) return false;
-  const t = new Date(lastSeenAt).getTime();
-  return Date.now() - t < ONLINE_WINDOW_MS;
-}
-
-export function lastSeenLabel(lastSeenAt) {
-  if (!lastSeenAt) return "hors ligne";
-  if (isOnline(lastSeenAt)) return "Actif maintenant";
-  const diff = Date.now() - new Date(lastSeenAt).getTime();
-  if (diff < 60000) return "Actif à l'instant";
-  const mins = Math.floor(diff / 60000);
-  if (mins < 60) {
-    if (mins <= 5) return "Actif il y a quelques minutes";
-    return `Actif il y a ${mins} min`;
-  }
-  const hours = Math.floor(mins / 60);
-  if (hours < 24) {
-    return hours === 1 ? "Actif il y a 1 heure" : `Actif il y a ${hours} heures`;
-  }
-  const days = Math.floor(hours / 24);
-  if (days < 7) {
-    return days === 1 ? "Actif il y a 1 jour" : `Actif il y a ${days} jours`;
-  }
-  const d = new Date(lastSeenAt);
-  return `Vu le ${d.toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}`;
-}
+// 1.4.35 : « en ligne » calculé à l'heure du serveur (src/lib/presenceHorloge.js, testé).
+export { isOnline, lastSeenLabel, maintenantServeur, noterHeureServeur } from "@/lib/presenceHorloge";
 
 // Heartbeat: ensure a MemberProfile exists for the user, then refresh last_seen_at periodically.
+// 1.4.35 : appelé une seule fois (Layout), avec le réglage Confidentialité « statut en ligne visible » : un membre
+// qui l'a masqué n'envoie plus rien (avant, un 2e signal partait de Layout sans tenir compte du réglage).
 export function usePresenceHeartbeat(user, enabled = true) {
   useEffect(() => {
     if (!user?.id || !enabled) return;
@@ -55,8 +32,11 @@ export function usePresenceHeartbeat(user, enabled = true) {
         cover_url: user.cover_photo_url || "",
         bio: user.profile_bio || "",
       };
+      // 1.4.35 : le PLUS ANCIEN profil, celui que dedupeProfiles() garde à l'affichage. Avant, le signal mettait à
+      // jour le plus récent : avec un profil en double, le membre restait affiché « vu le 30 nov. » alors qu'il était
+      // là. (Le serveur recopie aussi l'heure sur les doubles, pour les anciennes versions de l'app.)
       const existing = await base44.entities.MemberProfile
-        .filter({ created_by_id: user.id }, "-created_date", 1)
+        .filter({ created_by_id: user.id }, "created_date", 1)
         .catch(() => []);
       if (existing && existing[0]) {
         profileId = existing[0].id;
@@ -85,6 +65,7 @@ export function usePresenceHeartbeat(user, enabled = true) {
       if (profileId) {
         base44.entities.MemberProfile
           .update(profileId, { last_seen_at: new Date().toISOString() })
+          .then((r) => { if (r?.last_seen_at) noterHeureServeur(r.last_seen_at); })
           .catch(() => {});
       }
     };
@@ -113,7 +94,7 @@ export function usePresenceHeartbeat(user, enabled = true) {
       }
     };
   // eslint-disable-next-line react-hooks/exhaustive-deps -- volontaire : relancé seulement sur ces valeurs
-  }, [user?.id, user?.profile_photo_url, user?.cover_photo_url, user?.profile_bio, user?.full_name, user?.first_name, user?.last_name]);
+  }, [user?.id, enabled, user?.profile_photo_url, user?.cover_photo_url, user?.profile_bio, user?.full_name, user?.first_name, user?.last_name]);
 }
 
 // Un seul profil par utilisateur (le plus ancien) : évite d'afficher un membre en double.
@@ -134,7 +115,7 @@ export function useProfiles() {
   useEffect(() => {
     const load = async () => {
       const all = await base44.entities.MemberProfile
-        .list("-last_seen_at", 200)
+        .list("-last_seen_at", 1000) // 1.4.35 : 1000 (avant 200 : au-delà, un membre restait « hors ligne »)
         .catch(() => []);
       setProfiles(Array.isArray(all) ? all : []);
     };

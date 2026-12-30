@@ -1,4 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
+import { ListeMentions, TexteMentions, useSaisieMention } from "@/components/mentions/SaisieMention";
+import ReactionsCommentaire from "@/components/mentions/ReactionsCommentaire";
+import { useNomsMembres } from "@/hooks/useNomsMembres";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { useNavigate } from "react-router-dom";
@@ -75,6 +78,11 @@ export default function GalleryViewer({ items = [], index, onClose, onItemUpdate
   const [loadingComments, setLoadingComments] = useState(false);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
+  // 1.4.35 : mentions « @ » (tout membre) et réactions aux commentaires.
+  const champCommentaire = useRef(null);
+  const membres = useNomsMembres(showComments);
+  const nomsMembres = membres.map((m) => m.nom);
+  const mention = useSaisieMention(draft, setDraft, champCommentaire, membres.filter((m) => m.id !== user?.id));
   const [editingItem, setEditingItem] = useState(false);
   const [savingItem, setSavingItem] = useState(false);
   const [deletingItem, setDeletingItem] = useState(false);
@@ -590,8 +598,9 @@ export default function GalleryViewer({ items = [], index, onClose, onItemUpdate
                         </span>
                       )}
                       {editingCommentId !== c.id && (
-                        <span className="whitespace-pre-wrap break-words">{c.text}</span>
+                        <span className="whitespace-pre-wrap break-words"><TexteMentions texte={c.text} noms={nomsMembres} clair /></span>
                       )}
+                      {editingCommentId !== c.id && <ReactionsCommentaire commentaire={c} sombre />}
                       {formatTimestamp(c.created_date, { time: false }) && (
                         <div className="mt-0.5 text-[0.75rem] text-white/40">
                           {formatTimestamp(c.created_date, { time: false })}
@@ -638,11 +647,15 @@ export default function GalleryViewer({ items = [], index, onClose, onItemUpdate
 
               <form
                 onSubmit={send}
-                className="flex items-center gap-2 border-t border-white/10 px-4 py-3"
+                className="relative flex items-center gap-2 border-t border-white/10 px-4 py-3"
               >
+                <ListeMentions mention={mention} className="left-4" />
                 <input
+                  ref={champCommentaire}
                   value={draft}
-                  onChange={(e) => setDraft(e.target.value)}
+                  onChange={(e) => { setDraft(e.target.value); mention.maj(); }}
+                  onSelect={mention.maj}
+                  onKeyDown={mention.onKeyDown}
                   placeholder="Écrire un commentaire…"
                   className="min-w-0 flex-1 rounded-full bg-white/10 px-4 py-2.5 text-sm text-white outline-none placeholder:text-white/40 focus:bg-white/15"
                 />

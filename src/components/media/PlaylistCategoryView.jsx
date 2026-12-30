@@ -1,4 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback, useMemo } from "react";
+import { useCibleMedia } from "@/lib/cibleMedia";
+import ChargementChay from "@/components/ChargementChay";
 import { useSearchParams } from "react-router-dom";
 import {
   ChevronLeft,
@@ -25,7 +27,7 @@ import { useAudioPlayer } from "@/lib/AudioPlayerContext";
 import { filePlaylist } from "@/lib/fileLecture";
 import ListeTriable from "@/components/media/ListeTriable";
 import GrillePlaylists from "@/components/media/GrillePlaylists";
-import { arbrePlaylists, liensDe, rangOrdre } from "@/lib/playlistsArbre";
+import { arbrePlaylists, liensDe, noeudPlaylist, rangOrdre, remplacerSous } from "@/lib/playlistsArbre";
 import { requestOpenAudioPlayer } from "@/lib/playerUi";
 import Description from "@/components/media/Description";
 import VideosVerticales from "@/components/media/VideosVerticales";
@@ -102,6 +104,7 @@ export default function PlaylistCategoryView({
   // Section > Playlist (parent, grille de ses sous-playlists) > Sous-playlist (open, ses contenus).
   const [parent, setParent] = useState(null);
   const [targetUnavailable, setTargetUnavailable] = useState(false);
+  const { enCours: cibleEnCours } = useCibleMedia(); // 1.4.35 : cible encore en chargement (connexion lente)
   const trackNodes = useRef(new Map());
   const targetTrackId = searchParams.get("track");
   const targetPlaylistId = searchParams.get("playlist");
@@ -190,7 +193,7 @@ export default function PlaylistCategoryView({
   /** Ordre des sous-playlists d'une playlist (champ `order` de chaque sous-playlist). */
   const handleReorderSous = useCallback(
     async (parentId, next) => {
-      setOrderedPlaylists((list) => list.map((p) => (p.id === parentId ? { ...p, sous: next } : p)));
+      setOrderedPlaylists((list) => remplacerSous(list, parentId, next)); // 1.4.35 : n'importe quel niveau
       const results = await Promise.all(
         next.map((p, i) => base44.entities.Playlist.update(p.id, { order: i }).then(() => true, () => false))
       );
@@ -253,6 +256,11 @@ export default function PlaylistCategoryView({
     );
 
     const mediaUrl = isVideo ? target?.video_url : target?.audio_url;
+    // 1.4.35 : pas encore chargée (réseau lent) : on attend, logo qui clignote ; pas « plus disponible ».
+    if (!target && cibleEnCours) {
+      setTargetUnavailable(false);
+      return;
+    }
     if (
       !target ||
       !targetPlaylist ||
@@ -268,7 +276,7 @@ export default function PlaylistCategoryView({
     setTargetUnavailable(false);
     setParent(targetPlaylist.parent_id ? playlists.find((p) => p.id === targetPlaylist.parent_id) || null : null);
     setOpen(targetPlaylist);
-  }, [category, isVideo, targetTrackId, targetPlaylistId, playlistTracks, playlists]);
+  }, [category, isVideo, targetTrackId, targetPlaylistId, playlistTracks, playlists, cibleEnCours]);
 
   useEffect(() => {
     if (!targetTrackId || !open) return undefined;
@@ -294,13 +302,16 @@ export default function PlaylistCategoryView({
   };
 
   // Bouton retour du téléphone : un niveau à la fois (sous-playlist -> playlist -> liste des playlists -> Multimédia).
-  useBackHandler(Boolean(parent), () => { setOpen(null); setParent(null); });
+  // 1.4.35 : 3 niveaux : retour d'un niveau à la fois (sous-sous-playlist -> sous-playlist -> playlist).
+  const parentDe = (p) => (p?.parent_id ? noeudPlaylist(orderedPlaylists, p.parent_id) || playlists.find((x) => x.id === p.parent_id) || null : null);
+  useBackHandler(Boolean(parent), () => { setOpen(null); setParent(parentDe(parent)); });
   useBackHandler(Boolean(open), closePlaylist);
 
   /** Playlist avec sous-playlists : on affiche ses sous-playlists ; sinon directement ses contenus. */
   const ouvrirPlaylist = (p) => {
-    if ((p.sous || []).length) setParent(p);
-    else setOpen(p);
+    const n = noeudPlaylist(orderedPlaylists, p.id) || p;
+    if ((n.sous || []).length) setParent(n);
+    else setOpen(n);
   };
   // Résultat de recherche : un titre ouvre sa playlist et y est mis en avant (même chemin qu'un lien partagé).
   const ouvrirResultat = (t) => {
@@ -314,8 +325,8 @@ export default function PlaylistCategoryView({
   };
   const ouvrirPlaylistTrouvee = (p) => {
     setRecherche("");
-    const avecSous = orderedPlaylists.find((x) => x.id === p.id);
-    if (avecSous) ouvrirPlaylist(avecSous);
+    const avecSous = noeudPlaylist(orderedPlaylists, p.id);
+    if (avecSous && (avecSous.sous || []).length) ouvrirPlaylist(avecSous);
     else {
       setParent(p.parent_id ? playlists.find((x) => x.id === p.parent_id) || null : null);
       setOpen(p);
@@ -336,14 +347,14 @@ export default function PlaylistCategoryView({
 
   // Playlist ouverte : ses sous-playlists (même style que la grille), et ses titres non classés s'il en reste.
   if (parent && !open) {
-    const sous = orderedPlaylists.find((p) => p.id === parent.id)?.sous || [];
+    const sous = noeudPlaylist(orderedPlaylists, parent.id)?.sous || [];
     const directs = liensDe(parent.id, playlistTracks).length;
     return (
       <div>
         <div className="flex items-center gap-3 mb-5">
           <button
-            onClick={() => setParent(null)}
-            aria-label="Retour aux playlists"
+            onClick={() => setParent(parentDe(parent))}
+            aria-label={parent.parent_id ? "Retour à la playlist" : "Retour aux playlists"}
             className="h-9 w-9 grid place-items-center rounded-full border border-border hover:bg-muted"
           >
             <ChevronLeft className="h-5 w-5" />
@@ -360,7 +371,7 @@ export default function PlaylistCategoryView({
             items={sous}
             reorganiser={!playlistsLocked && isAdmin}
             onReorder={(next) => handleReorderSous(parent.id, next)}
-            onOuvrir={(sp) => setOpen(sp)}
+            onOuvrir={(sp) => ouvrirPlaylist(sp)}
           />
         ) : (
           <p className="text-foreground/50 text-sm">Aucune sous-playlist pour le moment.</p>
@@ -492,6 +503,8 @@ export default function PlaylistCategoryView({
       </div>
     );
   }
+
+  if (targetTrackId && cibleEnCours && !open) return <ChargementChay />;
 
   return (
     <div>

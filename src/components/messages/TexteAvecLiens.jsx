@@ -1,4 +1,5 @@
 import React from "react";
+import { TexteMentions } from "@/components/mentions/SaisieMention";
 import { confirmFr } from "@/lib/confirmFr";
 import { openExternal } from "@/lib/openExternal";
 
@@ -16,10 +17,13 @@ export function premierLien(texte) {
   return /^https?:\/\//i.test(brut) ? brut : `https://${brut}`;
 }
 
-export default function TexteAvecLiens({ texte, clair = false }) {
+// 1.4.35 : `noms` : noms des membres mentionnables (« @Prénom Nom » en couleur) ; `arobase` faux : « @ » masqué.
+export default function TexteAvecLiens({ texte, clair = false, noms, arobase = true }) {
   const morceaux = String(texte || "").split(LIEN);
   return morceaux.map((m, i) => {
-    if (i % 2 === 0) return <React.Fragment key={i}>{m}</React.Fragment>;
+    if (i % 2 === 0) {
+      return <React.Fragment key={i}>{noms?.length ? <TexteMentions texte={m} noms={noms} arobase={arobase} clair={clair} /> : m}</React.Fragment>;
+    }
     const fin = (m.match(FIN) || [""])[0];
     const lien = fin ? m.slice(0, -fin.length) : m;
     const url = /^https?:\/\//i.test(lien) ? lien : `https://${lien}`;

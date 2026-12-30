@@ -158,6 +158,7 @@ export default function AdminContent({ active, onNavigate, onDonationsChange, on
           thumbField={section.thumbField}
           playlistField={section.playlistField}
           showPlaylist={section.showPlaylist}
+          playlistFacultative={section.playlistFacultative}
         />
       )}
     </section>

@@ -11,10 +11,11 @@ import { useToast } from "@/components/ui/use-toast";
 import { useAuth } from "@/lib/AuthContext";
 import { hasNavigationOrigin } from "@/lib/backNavigation";
 import { buildFavoriteAudioQueue } from "@/lib/favoriteAudioQueue";
-import { Loader2 } from "lucide-react";
 import { loadYoutubeListWithCache } from "@/lib/youtubeListCache";
 import { lireMemoireMedia, ecrireMemoireMedia } from "@/lib/mediaMemoire";
 import { chargerAvecRepli } from "@/lib/mediaRepli";
+import { CibleMediaContext, chargerJusquaReussir } from "@/lib/cibleMedia";
+import ChargementChay from "@/components/ChargementChay";
 
 export default function Media() {
   const { toast } = useToast();
@@ -38,6 +39,9 @@ export default function Media() {
   const [memoire] = useState(() => lireMemoireMedia(user?.id));
   const [loading, setLoading] = useState(() => !memoire);
   const [query, setQuery] = useState("");
+  // 1.4.35 : contenu visé (notification, lien) en cours de chargement : logo qui clignote, pas « plus disponible ».
+  const [cibleEnCours, setCibleEnCours] = useState(() => Boolean(targetTrackId || targetVideoId || targetArticleId || targetImageId));
+  const ciblesRef = useRef(null);
 
   const [tracks, setTracks] = useState(() => memoire?.tracks || []);
   const [sermons, setSermons] = useState(() => memoire?.sermons || []);
@@ -64,19 +68,20 @@ export default function Media() {
 
   // Contenu visé par une notification (ou un lien) : chargé par son id, même s'il n'est pas dans les
   // listes paginées ci-dessous, et rechargé quand la cible change alors que la page est déjà ouverte.
+  // 1.4.35 : une erreur (réseau lent ou coupé) remonte : elle n'est plus prise pour « contenu introuvable ».
   const chargerCibles = async (knownPlaylists = playlists) => {
     const [targetTracks, targetVideos, targetArticles, targetImages] = await Promise.all([
       targetTrackId
-        ? base44.entities.PlaylistTrack.filter({ track_id: targetTrackId }, "-created_date", 50).catch(() => [])
+        ? base44.entities.PlaylistTrack.filter({ track_id: targetTrackId }, "-created_date", 50)
         : Promise.resolve([]),
       targetVideoId
-        ? base44.entities.YouTubeVideo.filter({ id: targetVideoId }, "-created_date", 1).catch(() => [])
+        ? base44.entities.YouTubeVideo.filter({ id: targetVideoId }, "-created_date", 1)
         : Promise.resolve([]),
       targetArticleId
-        ? base44.entities.Article.filter({ id: targetArticleId }, "-created_date", 1).catch(() => [])
+        ? base44.entities.Article.filter({ id: targetArticleId }, "-created_date", 1)
         : Promise.resolve([]),
       targetImageId
-        ? base44.entities.GalleryImage.filter({ id: targetImageId }, "-created_date", 1).catch(() => [])
+        ? base44.entities.GalleryImage.filter({ id: targetImageId }, "-created_date", 1)
         : Promise.resolve([]),
     ]);
     const targetPlaylistIdForTrack =
@@ -87,7 +92,7 @@ export default function Media() {
             { id: targetPlaylistIdForTrack },
             "-created_date",
             1
-          ).catch(() => [])
+          )
         : [];
     return { targetTracks, targetVideos, targetArticles, targetImages, extraPlaylists };
   };
@@ -111,7 +116,8 @@ export default function Media() {
       chargerAvecRepli("Playlist", uid, () => base44.entities.Playlist.list("-created_date", 2000)),
       chargerAvecRepli("PlaylistTrack", uid, () => base44.entities.PlaylistTrack.list("-created_date", 20000)),
     ]);
-    const { targetTracks, targetVideos, targetArticles, targetImages, extraPlaylists } = await chargerCibles(pl);
+    // Cibles (notification) : chargées à part, avec nouveaux essais ; gardées ici pour ne pas être écrasées.
+    const { targetTracks = [], targetVideos = [], targetArticles = [], targetImages = [], extraPlaylists = [] } = ciblesRef.current || {};
     setTracks(Array.isArray(t) ? t : []);
     setSermons(Array.isArray(s) ? s : []);
     setVideos(Array.isArray(v) ? v : []);
@@ -134,17 +140,17 @@ export default function Media() {
   // eslint-disable-next-line react-hooks/exhaustive-deps -- volontaire : relancé seulement sur ces valeurs
   }, []);
 
-  // Nouvelle cible alors que Multimédia est déjà ouvert (clic sur une notification, app ouverte).
-  const premiereCible = useRef(true);
+  // Cible d'une notification ou d'un lien (à l'ouverture, ou quand elle change alors que Multimédia est ouvert) :
+  // 1.4.35 : chargée jusqu'à réussir (réseau lent : nouveaux essais) ; pendant ce temps, logo qui clignote.
   useEffect(() => {
-    if (premiereCible.current) {
-      premiereCible.current = false;
-      return;
-    }
-    if (!targetTrackId && !targetVideoId && !targetArticleId && !targetImageId) return;
+    if (!targetTrackId && !targetVideoId && !targetArticleId && !targetImageId) { setCibleEnCours(false); return undefined; }
     let actif = true;
-    chargerCibles().then(({ targetTracks, targetVideos, targetArticles, targetImages, extraPlaylists }) => {
-      if (!actif) return;
+    setCibleEnCours(true);
+    chargerJusquaReussir(() => chargerCibles(), { actif: () => actif }).then((c) => {
+      if (!actif || !c) return;
+      ciblesRef.current = c;
+      setCibleEnCours(false);
+      const { targetTracks, targetVideos, targetArticles, targetImages, extraPlaylists } = c;
       if (targetArticles.length) setArticles((list) => trierArticles(mergeById(list, targetArticles)));
       if (targetVideos.length) setYoutube((list) => mergeById(list, targetVideos));
       if (targetImages.length) setGallery((list) => mergeById(list, targetImages));
@@ -315,10 +321,9 @@ export default function Media() {
       </header>
 
       {loading && activeCat !== "radio" ? (
-        <div className="flex items-center justify-center py-24">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        </div>
+        <ChargementChay className="py-24" />
       ) : activeCat ? (
+        <CibleMediaContext.Provider value={{ enCours: cibleEnCours }}>
         <MediaCategory
           cat={activeCat}
           data={{ tracks, sermons, videos, articles, youtube, gallery, playlist }}
@@ -348,6 +353,7 @@ export default function Media() {
             setGallery((items) => items.filter((item) => item.id !== imageId))
           }
         />
+        </CibleMediaContext.Provider>
       ) : (
         <CategoryGrid
           onOpen={openCat}

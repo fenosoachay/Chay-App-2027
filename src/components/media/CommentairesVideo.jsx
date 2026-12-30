@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { Loader2, Send, X } from "lucide-react";
@@ -9,6 +9,9 @@ import { useBackHandler } from "@/hooks/useBackHandler";
 import { toast } from "@/components/ui/use-toast";
 import { confirmFr } from "@/lib/confirmFr";
 import { formatTimestamp } from "@/lib/formatTimestamp";
+import { ListeMentions, TexteMentions, useSaisieMention } from "@/components/mentions/SaisieMention";
+import ReactionsCommentaire from "@/components/mentions/ReactionsCommentaire";
+import { useNomsMembres } from "@/hooks/useNomsMembres";
 
 // 1.4.32 : commentaires des vidéos de la section Vidéo (playlist « Avec commentaires »), en format short (bulle sous
 // « J'aime ») comme en format film (petite icône en bas du lecteur). Même entité que les commentaires de la Galerie :
@@ -39,6 +42,11 @@ export default function CommentairesVideo({ cle, ouvert, onFermer, onCompte }) {
   const [brouillon, setBrouillon] = useState("");
   const [envoi, setEnvoi] = useState(false);
   const [occupe, setOccupe] = useState(null);
+  // 1.4.35 : mentions « @ » (tout membre) et réactions aux commentaires.
+  const champRef = useRef(null);
+  const membres = useNomsMembres(ouvert);
+  const noms = membres.map((m) => m.nom);
+  const mention = useSaisieMention(brouillon, setBrouillon, champRef, membres.filter((m) => m.id !== user?.id));
 
   useBackHandler(ouvert, onFermer);
 
@@ -119,7 +127,8 @@ export default function CommentairesVideo({ cle, ouvert, onFermer, onCompte }) {
                 ) : (
                   <span className="mr-2 font-bold text-white">{c.author_name || "Membre"}</span>
                 )}
-                <span className="whitespace-pre-wrap break-words">{c.text}</span>
+                <span className="whitespace-pre-wrap break-words"><TexteMentions texte={c.text} noms={noms} clair /></span>
+                <ReactionsCommentaire commentaire={c} sombre />
                 <div className="mt-0.5 flex gap-3 text-[0.75rem] text-white/40">
                   {formatTimestamp(c.created_date, { time: false }) && <span>{formatTimestamp(c.created_date, { time: false })}</span>}
                   {(c.created_by_id === user?.id || user?.role === "admin") && (
@@ -132,10 +141,14 @@ export default function CommentairesVideo({ cle, ouvert, onFermer, onCompte }) {
             <p className="text-sm text-white/50">Aucun commentaire pour le moment. Soyez le premier !</p>
           )}
         </div>
-        <form onSubmit={envoyer} className="flex items-center gap-2 border-t border-white/10 px-4 py-3">
+        <form onSubmit={envoyer} className="relative flex items-center gap-2 border-t border-white/10 px-4 py-3">
+          <ListeMentions mention={mention} className="left-4" />
           <input
+            ref={champRef}
             value={brouillon}
-            onChange={(e) => setBrouillon(e.target.value)}
+            onChange={(e) => { setBrouillon(e.target.value); mention.maj(); }}
+            onSelect={mention.maj}
+            onKeyDown={mention.onKeyDown}
             placeholder="Écrire un commentaire…"
             aria-label="Écrire un commentaire"
             maxLength={1000}

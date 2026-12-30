@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
-import { BookOpen, Calendar, Loader2 } from "lucide-react";
+import { BookOpen, Calendar, ChevronLeft } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { base44 } from "@/api/base44Client";
@@ -10,6 +10,10 @@ import TexteRiche from "./TexteRiche";
 import CompteurVues from "@/components/media/CompteurVues";
 import { useLectureMinimale } from "@/hooks/useCompteurVues";
 import BadgeNotification from "@/components/BadgeNotification";
+import GrillePlaylists from "@/components/media/GrillePlaylists";
+import ChargementChay from "@/components/ChargementChay";
+import { useBackHandler } from "@/hooks/useBackHandler";
+import { arbrePlaylists, liensDe } from "@/lib/playlistsArbre";
 
 // Décembre 2026 (style « A · Calendrier ») : la date du culte en page de calendrier (mois, jour, jour de semaine).
 export function partiesDate(value) {
@@ -32,7 +36,10 @@ function formatDate(value) {
 const CLE_REGLAGE = "reglage:verset";
 const dateDe = (v) => new Date(v.date || v.created_date || 0).getTime() || 0;
 
-export default function VersetCategoryView() {
+// 1.4.35 : playlists de versets (Admin › Versets › Playlist, facultative). S'il y en a : on choisit d'abord la
+// playlist, puis on voit ses versets ; les versets sans playlist sont dans « Autres versets ». Sinon : comme avant.
+// Lien d'une notification (?verset=) : on ouvre directement la playlist du verset.
+export default function VersetCategoryView({ playlists = [], playlistTracks = [] }) {
   const { user } = useAuth();
   const { toast } = useToast();
   const isAdmin = user?.role === "admin";
@@ -48,20 +55,74 @@ export default function VersetCategoryView() {
     return () => { actif = false; };
   }, []);
 
-  const sortedItems = useMemo(
-    () => [...(items || [])].sort((a, b) => (ancienDabord ? dateDe(a) - dateDe(b) : dateDe(b) - dateDe(a))),
-    [items, ancienDabord]
-  );
+  const [searchParams] = useSearchParams();
+  const cibleVerset = searchParams.get("verset");
+  const racines = useMemo(() => arbrePlaylists(playlists, "versets"), [playlists]);
+  const rangs = useMemo(() => {
+    const parPlaylist = new Map(racines.map((p) => [p.id, new Set(liensDe(p.id, playlistTracks).map((t) => t.track_id))]));
+    const ranges = new Set([...parPlaylist.values()].flatMap((set) => [...set]));
+    return { parPlaylist, ranges };
+  }, [racines, playlistTracks]);
+  const [ouverte, setOuverte] = useState(null); // null | playlist | "autres"
+  // Notification : la playlist qui contient le verset visé (sinon « Autres versets »).
+  useEffect(() => {
+    if (!cibleVerset || !racines.length) return;
+    const p = racines.find((r) => rangs.parPlaylist.get(r.id)?.has(cibleVerset));
+    setOuverte(p || "autres");
+  }, [cibleVerset, racines, rangs]);
+  useBackHandler(Boolean(ouverte), () => setOuverte(null));
+
+  const sortedItems = useMemo(() => {
+    let l = [...(items || [])];
+    if (racines.length && ouverte === "autres") l = l.filter((v) => !rangs.ranges.has(v.id));
+    else if (racines.length && ouverte) l = l.filter((v) => rangs.parPlaylist.get(ouverte.id)?.has(v.id));
+    return l.sort((a, b) => (ancienDabord ? dateDe(a) - dateDe(b) : dateDe(b) - dateDe(a)));
+  }, [items, ancienDabord, racines, ouverte, rangs]);
+  const nbAutres = useMemo(() => (items || []).filter((v) => !rangs.ranges.has(v.id)).length, [items, rangs]);
 
   const changerOrdre = (ordre) => {
     enregistrerReglage(CLE_REGLAGE, { ordre })
       .catch((e) => toast({ title: "Ordre non enregistré", description: e.message, variant: "destructive" }));
   };
 
-  if (items === null) return <Loader2 className="h-6 w-6 animate-spin text-primary" />;
+  if (items === null) return <ChargementChay />;
+
+  // Des playlists de versets et aucune ouverte : on choisit d'abord la playlist.
+  if (racines.length && !ouverte) {
+    return (
+      <div className="flex flex-col gap-4">
+        <h2 className="font-display font-bold text-xl flex items-center gap-2">
+          <BookOpen className="h-5 w-5 text-primary" /> Versets du dimanche
+        </h2>
+        <GrillePlaylists id="versets" items={racines} onOuvrir={(p) => setOuverte(p)} />
+        {nbAutres > 0 && (
+          <button
+            type="button"
+            onClick={() => setOuverte("autres")}
+            className="self-start rounded-full border border-border bg-card px-4 py-2 text-sm font-bold hover:bg-muted"
+          >
+            Autres versets ({nbAutres})
+          </button>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-4">
+      {racines.length > 0 && ouverte && (
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setOuverte(null)}
+            aria-label="Retour aux playlists de versets"
+            className="h-9 w-9 grid place-items-center rounded-full border border-border hover:bg-muted"
+          >
+            <ChevronLeft className="h-5 w-5" />
+          </button>
+          <h3 className="font-display font-extrabold text-2xl truncate flex-1">{ouverte === "autres" ? "Autres versets" : ouverte.name}</h3>
+        </div>
+      )}
       <div className="flex items-center justify-between flex-wrap gap-2">
         <h2 className="font-display font-bold text-xl flex items-center gap-2">
           <BookOpen className="h-5 w-5 text-primary" /> Versets du dimanche
@@ -87,6 +148,9 @@ export default function VersetCategoryView() {
         ))}
       </div>
 
+      {racines.length > 0 && ouverte && !sortedItems.length && (
+        <p className="text-sm text-foreground/50">Aucun verset dans cette playlist pour le moment.</p>
+      )}
       {!items.length && (
         <div className="rounded-[1.5rem] border border-dashed border-border p-8 text-center">
           <p className="font-semibold">Aucun verset pour le moment.</p>

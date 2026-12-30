@@ -5,6 +5,8 @@ import { uploadToBase44, formatBytes } from "@/lib/upload";
 import { creerApercu } from "@/lib/fondsEcran";
 import RichTextEditor from "@/components/media/RichTextEditor";
 import { ChampAccords } from "@/components/admin/EditeurAccords";
+import ChampPlaylistCascade from "@/components/admin/ChampPlaylistCascade";
+import ChoixPersonnes from "@/components/admin/ChoixPersonnes";
 import ChoixCompte from "@/components/admin/ChoixCompte";
 import ImageCrop from "@/components/media/ImageCrop";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -566,6 +568,12 @@ export default function FieldInput({ field, value, onChange, onUploadingChange, 
           className={cls}
         />
       );
+    // 1.4.35 : « Spécialement pour » : une ou plusieurs personnes choisies une par une.
+    case "personnes":
+      return <ChoixPersonnes value={value} onChange={onChange} />;
+    // 1.4.35 : Playlist › Sous-playlist › Sous-sous-playlist (menus en cascade).
+    case "playlist-cascade":
+      return <ChampPlaylistCascade arbre={field.arbre} value={value} onChange={onChange} />;
     case "select":
       return (
         <select

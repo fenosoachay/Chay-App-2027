@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { chargerLib } from "../../pocketbase/tests/charger-cjs.mjs";
-import { cibleCloche, routeCible, routeContenu, routeNotification, routeValide } from "./routesNotification.js";
+import { cibleCloche, routeCleCommentaire, routeCible, routeContenu, routeNotification, routeValide } from "./routesNotification.js";
 import { annonceVisibleMaintenant, cibleAccueil, genreAnnonce, libelleAnnonce } from "./cibleAccueil.js";
 
 const serveur = chargerLib("cibles.js");
@@ -56,6 +56,7 @@ test("chaque type ouvre l'écran précis de son contenu", () => {
 
 test("parité : le serveur (pb_hooks/lib/cibles.js) applique exactement les mêmes règles", () => {
   for (const c of CONTENUS) assert.equal(serveur.routeContenu(c), routeContenu(c));
+  for (const k of ["gallery:abc", "video:t1", "post123", "gallery:a b", "", null]) assert.equal(serveur.routeCleCommentaire(k), routeCleCommentaire(k), String(k)); // 1.4.35
   for (const t of ["message", "community", "daily_verse", "announcement", "theme_request", "theme_answer", "prayer", "app_update", "content", "signalement", "nouveau_membre", "message_site", "inconnu", ""]) {
     for (const id of ["x1", "", "a&b"]) assert.equal(serveur.routeCible(t, id), routeCible(t, id), `${t}/${id}`);
   }

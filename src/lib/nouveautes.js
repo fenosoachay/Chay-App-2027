@@ -28,7 +28,17 @@ export const NOUVEAUTES = [
     version: "1.4.35",
     date: "déc. 2026",
     items: [
+      n("messages", "Statut en ligne fiable", "« En ligne » et « Actif il y a… » sont justes, même si l'heure du téléphone est décalée."),
+      n("messages", "Mentionner quelqu'un", "Tapez @ dans un groupe ou un commentaire : choisissez la personne, elle est prévenue."),
+      n("messages", "Réagir aux commentaires", "Touchez le petit visage sous un commentaire pour y réagir."),
+      n("messages", "Messages et petite histoire", "La petite histoire ne bloque plus les messages : elle s'affiche au retour dans l'app."),
+      n("application", "Connexion lente", "On reste sur la page avec le logo Chay qui clignote, au lieu de « contenu introuvable »."),
+      n("multimedia", "Avancer dans les vidéos", "Vidéos au format TikTok : glissez la barre du bas pour avancer ou reculer."),
+      n("multimedia", "Playlists de versets", "Multimédia › Verset : choisissez une playlist, puis ses versets."),
+      n("multimedia", "Sous-playlists de vidéos", "Les vidéos se rangent aussi en playlists et sous-playlists."),
       n("jeux", "Paillettes de victoire sur tous les téléphones", "Elles s'affichent de nouveau sur les téléphones réglés avec moins d'animations, puis disparaissent toutes seules."),
+      nAdmin("application", "Admin : spécialement pour", "Un contenu peut être réservé à une ou plusieurs personnes : elles seules le voient et sont prévenues."),
+      nAdmin("application", "Admin : sous-sous-playlists", "Playlist › Sous-playlist › Sous-sous-playlist, en menus successifs à la création d'un contenu."),
     ],
   },
   {

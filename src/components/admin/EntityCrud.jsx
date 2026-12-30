@@ -27,7 +27,6 @@ import {
   CATEGORIE_PLAYLIST,
   arbrePlaylists,
   exigeSousPlaylist,
-  optionsPlaylistEtSousPlaylists,
   playlistDe,
 } from "@/lib/playlistsArbre";
 import {
@@ -82,6 +81,7 @@ export default function EntityCrud({
   thumbField,
   playlistField = "cover_url",
   showPlaylist = false,
+  playlistFacultative = false, // 1.4.35 : Versets : la playlist n'est pas obligatoire
   // Valeurs fixes (ex. { page: "foi" }) : seuls ces contenus sont listés, et chaque création les reçoit.
   fixe = null,
   // 1.4.11 : { valeurs, cle } ouvre directement le formulaire de création pré-rempli (assistant biblique :
@@ -175,10 +175,10 @@ export default function EntityCrud({
     ? [
         {
           name: "playlist_id",
-          label: "Playlist ou sous-playlist",
-          type: "select",
-          options: optionsPlaylistEtSousPlaylists(arbre),
-          help: "Choisissez une playlist de 1er niveau OU une sous-playlist. La playlist est obligatoire ; la sous-playlist est facultative (le contenu s'affichera alors directement sous la playlist)."
+          label: "Où ranger ce contenu",
+          type: "playlist-cascade", // 1.4.35 : Playlist, puis Sous-playlist (et Sous-sous-playlist s'il y en a)
+          arbre,
+          help: "La playlist est obligatoire ; la sous-playlist est facultative (le contenu s'affiche alors directement dans la playlist)."
         },
         ...fields,
       ]
@@ -186,11 +186,11 @@ export default function EntityCrud({
     ? [
         {
           name: "playlist_id",
-          label: "Playlist",
+          label: playlistFacultative ? "Playlist (facultatif)" : "Playlist",
           type: "select",
-          required: !editing,
+          required: !editing && !playlistFacultative,
           options: [
-            ...(editing ? [{ value: "", label: "— Aucune (retirer de la playlist)" }] : []),
+            ...(editing || playlistFacultative ? [{ value: "", label: editing ? "— Aucune (retirer de la playlist)" : "— Aucune —" }] : []),
             ...playlists.map((p) => ({ value: p.id, label: p.name })),
           ],
         },
@@ -372,7 +372,8 @@ export default function EntityCrud({
         toast({ title: "Heure requise", description: "Indiquez l'heure de la réunion (HH:MM).", variant: "destructive" });
         return;
       }
-            if (showPlaylist && !sousPlaylist && !editing && !playlist_id) {
+            // 1.4.35 : aussi pour les sections à sous-playlists (Vidéos comprises) : la playlist est obligatoire.
+            if (showPlaylist && !playlistFacultative && !editing && !playlist_id) {
         toast({
           title: "Playlist obligatoire",
           description: "Choisissez la playlist avant d'enregistrer le contenu.",
@@ -511,7 +512,8 @@ export default function EntityCrud({
   };
 
   const removePlaylist = async (playlist) => {
-    if (sousPlaylist && !playlist.parent_id && playlists.some((p) => p.parent_id === playlist.id)) {
+    // 1.4.35 : à tous les niveaux (une sous-playlist peut avoir des sous-sous-playlists).
+    if (sousPlaylist && playlists.some((p) => p.parent_id === playlist.id)) {
       toast({
         title: "Playlist non vide",
         description: "Supprimez d'abord ses sous-playlists.",
@@ -744,11 +746,34 @@ export default function EntityCrud({
                 </>
               )}
               renderSous={(sp) => (
-                <>
-                  <PlaylistCover playlist={sp} className="h-8 w-8 shrink-0 rounded-[8px] ring-1 ring-border" />
-                  <div className="flex-1 min-w-0 font-semibold text-sm truncate">{sp.name}</div>
-                  <BoutonsPlaylist p={sp} />
-                </>
+                // 1.4.35 : 3e niveau : bouton « Nouvelle sous-sous-playlist » et sa liste sous la sous-playlist.
+                <div className="flex min-w-0 flex-1 flex-col">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <PlaylistCover playlist={sp} className="h-8 w-8 shrink-0 rounded-[8px] ring-1 ring-border" />
+                    <div className="flex-1 min-w-0 font-semibold text-sm truncate">{sp.name}</div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingPlaylist(null);
+                        setParentPourCreation(sp);
+                        setShowCreatePlaylist(true);
+                      }}
+                      className="h-8 w-8 grid place-items-center rounded-full hover:bg-muted shrink-0"
+                      title="Nouvelle sous-sous-playlist"
+                      aria-label={`Nouvelle sous-sous-playlist dans ${sp.name}`}
+                    >
+                      <FolderPlus className="h-4 w-4" />
+                    </button>
+                    <BoutonsPlaylist p={sp} />
+                  </div>
+                  {(sp.sous || []).map((ssp) => (
+                    <div key={ssp.id} className="ml-6 mt-1 flex min-w-0 items-center gap-2 border-l border-border pl-3">
+                      <PlaylistCover playlist={ssp} className="h-7 w-7 shrink-0 rounded-[7px] ring-1 ring-border" />
+                      <div className="flex-1 min-w-0 text-sm truncate">{ssp.name}</div>
+                      <BoutonsPlaylist p={ssp} />
+                    </div>
+                  ))}
+                </div>
               )}
             />
           ) : (

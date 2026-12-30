@@ -8,19 +8,23 @@ import useKeyboardShortcuts from "@/hooks/useKeyboardShortcuts";
 import { Loader2, Pencil, UserX, X, MessageCircle } from "lucide-react";
 import PostCard from "@/components/community/PostCard";
 import JournalProfil from "@/components/journal/JournalProfil";
+import ChargementChay from "@/components/ChargementChay";
+import { chargerJusquaReussir, estIntrouvable } from "@/lib/cibleMedia";
 
 // Recherche tolérante : un membre éjecté/supprimé n'existe plus, la page doit
 // afficher un message clair plutôt qu'une erreur ou un écran vide.
 async function fetchMember(userId) {
+  // 1.4.35 : seul un refus (403/404) vaut « rien » ; une erreur réseau remonte et la page réessaie.
+  const vide = (err) => { if (estIntrouvable(err)) return []; throw err; };
   const list = await base44.entities.User
     .filter({ id: userId }, "-created_date", 1)
-    .catch(() => []);
+    .catch(vide);
   const user = Array.isArray(list) && list.length ? list[0] : null;
   // Les non-administrateurs ne peuvent pas lire l'entité User : on utilise le
   // profil public du membre (nom, photo, couverture, bio).
   const profiles = await base44.entities.MemberProfile
-    .filter({ created_by_id: userId }, "-created_date", 1)
-    .catch(() => []);
+    .filter({ created_by_id: userId }, "created_date", 1) // 1.4.35 : le plus ancien, comme partout
+    .catch(vide);
   const p = Array.isArray(profiles) ? profiles[0] : null;
   // Le profil public (MemberProfile) est la source commune avec la communauté
   // et les publications : on le fusionne pour que photo/couverture/bio soient
@@ -45,9 +49,9 @@ async function fetchMember(userId) {
   // Pas encore de profil public (membre jamais reconnecté depuis la mise à jour) :
   // on retrouve son nom grâce à ses publications, commentaires ou messages.
   const [posts, comments, messages] = await Promise.all([
-    base44.entities.CommunityPost.filter({ created_by_id: userId }, "-created_date", 1).catch(() => []),
-    base44.entities.Comment.filter({ created_by_id: userId }, "-created_date", 1).catch(() => []),
-    base44.entities.Message.filter({ sender_id: userId }, "-created_date", 1).catch(() => []),
+    base44.entities.CommunityPost.filter({ created_by_id: userId }, "-created_date", 1).catch(vide),
+    base44.entities.Comment.filter({ created_by_id: userId }, "-created_date", 1).catch(vide),
+    base44.entities.Message.filter({ sender_id: userId }, "-created_date", 1).catch(vide),
   ]);
   const name =
     posts?.[0]?.author_name || comments?.[0]?.author_name || messages?.[0]?.sender_name;
@@ -82,8 +86,9 @@ export default function MemberProfile() {
     (async () => {
       setLoading(true);
       setNotFound(false);
-      const m = await fetchMember(userId);
-      if (cancelled) return;
+      const res = await chargerJusquaReussir(() => fetchMember(userId).then((m) => ({ m })), { actif: () => !cancelled });
+      if (cancelled || !res) return;
+      const { m } = res;
       if (!m) {
         setNotFound(true);
         setMember(null);
@@ -107,13 +112,7 @@ export default function MemberProfile() {
     };
   }, [userId]);
 
-  if (loading) {
-    return (
-      <div className="flex justify-center py-24">
-        <Loader2 className="h-6 w-6 animate-spin text-primary" />
-      </div>
-    );
-  }
+  if (loading) return <ChargementChay className="py-24" />; // 1.4.35 : connexion lente
 
   if (notFound) {
     return (

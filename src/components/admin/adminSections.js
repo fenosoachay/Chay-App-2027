@@ -256,6 +256,7 @@ export const SECTIONS = [
     playlistField: "cover_url",
     fields: [
       { name: "audience", label: "C'est pour", type: "select", required: true, options: AUDIENCES },
+      { name: "pour_qui", label: "Spécialement pour (facultatif)", type: "personnes", help: "Choisissez une ou plusieurs personnes : seules elles (et les admins) verront ce contenu et recevront sa notification. Vide : selon « C'est pour »." },
       { name: "title", label: "Titre", type: "text", required: true },
       { name: "description", label: "Description", type: "textarea" },
       { name: "audio_url", label: "Audio", type: "file", accept: "audio/*", required: true },
@@ -276,6 +277,7 @@ export const SECTIONS = [
       { name: "event_time", label: "Heure de la réunion (réunion)", type: "time", help: "Obligatoire pour une réunion (type Événement) : affichée, puis archivage automatique." },
       // 1.4.18 : « C'est pour » et programme (chants « Au programme » sur l'accueil).
       { name: "audience", label: "C'est pour", type: "select", options: AUDIENCES },
+      { name: "pour_qui", label: "Spécialement pour (facultatif)", type: "personnes", help: "Choisissez une ou plusieurs personnes : seules elles (et les admins) verront ce contenu et recevront sa notification. Vide : selon « C'est pour »." },
       { name: "programme", label: "Avec programme (chants « Au programme »)", type: "boolean" },
       {
         name: "type",
@@ -299,6 +301,7 @@ export const SECTIONS = [
     playlistField: "cover_url",
     fields: [
       { name: "audience", label: "C'est pour", type: "select", required: true, options: AUDIENCES },
+      { name: "pour_qui", label: "Spécialement pour (facultatif)", type: "personnes", help: "Choisissez une ou plusieurs personnes : seules elles (et les admins) verront ce contenu et recevront sa notification. Vide : selon « C'est pour »." },
       { name: "title", label: "Titre", type: "text", required: true },
       { name: "artist", label: "Artiste", type: "text" },
       { name: "description", label: "Description", type: "textarea" }, // 1.4.8 (champ : migration 1.4.8)
@@ -315,6 +318,7 @@ export const SECTIONS = [
     playlistField: "cover_url",
     fields: [
       { name: "audience", label: "C'est pour", type: "select", required: true, options: AUDIENCES },
+      { name: "pour_qui", label: "Spécialement pour (facultatif)", type: "personnes", help: "Choisissez une ou plusieurs personnes : seules elles (et les admins) verront ce contenu et recevront sa notification. Vide : selon « C'est pour »." },
       { name: "title", label: "Titre", type: "text", required: true },
       { name: "video_url", label: "Vidéo", type: "file", accept: "video/*", required: true },
       { name: "description", label: "Description", type: "textarea" },
@@ -335,6 +339,7 @@ export const SECTIONS = [
     playlistField: "cover_url",
     fields: [
       { name: "audience", label: "C'est pour", type: "select", required: true, options: AUDIENCES },
+      { name: "pour_qui", label: "Spécialement pour (facultatif)", type: "personnes", help: "Choisissez une ou plusieurs personnes : seules elles (et les admins) verront ce contenu et recevront sa notification. Vide : selon « C'est pour »." },
       { name: "title", label: "Titre", type: "text", required: true },
       { name: "video_url", label: "Vidéo", type: "file", accept: "video/*", required: true },
       { name: "description", label: "Description", type: "textarea" },
@@ -417,6 +422,7 @@ export const SECTIONS = [
     listColumns: ["title"],
     fields: [
       { name: "audience", label: "C'est pour", type: "select", required: true, options: AUDIENCES },
+      { name: "pour_qui", label: "Spécialement pour (facultatif)", type: "personnes", help: "Choisissez une ou plusieurs personnes : seules elles (et les admins) verront ce contenu et recevront sa notification. Vide : selon « C'est pour »." },
       { name: "title", label: "Titre", type: "text", required: true },
       // « rich-text » : éditeur de texte riche (React Quill) au lieu du simple
       // textarea — le champ « body » reste un string HTML, même entité qu'avant.
@@ -439,6 +445,7 @@ export const SECTIONS = [
     listColumns: ["title"],
     fields: [
       { name: "audience", label: "C'est pour", type: "select", required: true, options: AUDIENCES },
+      { name: "pour_qui", label: "Spécialement pour (facultatif)", type: "personnes", help: "Choisissez une ou plusieurs personnes : seules elles (et les admins) verront ce contenu et recevront sa notification. Vide : selon « C'est pour »." },
       { name: "title", label: "Titre", type: "text", required: true },
       { name: "youtube_id", label: "ID YouTube", type: "text", required: true },
       { name: "category", label: "Catégorie", type: "text" },
@@ -457,6 +464,7 @@ export const SECTIONS = [
     thumbField: "image_url",
     fields: [
       { name: "audience", label: "C'est pour", type: "select", required: true, options: AUDIENCES },
+      { name: "pour_qui", label: "Spécialement pour (facultatif)", type: "personnes", help: "Choisissez une ou plusieurs personnes : seules elles (et les admins) verront ce contenu et recevront sa notification. Vide : selon « C'est pour »." },
       { name: "title", label: "Titre", type: "text", required: true },
       { name: "image_url", label: "Image", type: "file", required: true, accept: "image/*" },
       // 1.4.15 : affichée en haut de la photo (ex. : « Moment fort de l'Église »).
@@ -476,6 +484,7 @@ export const SECTIONS = [
     thumbField: "image_url",
     fields: [
       { name: "audience", label: "C'est pour", type: "select", required: true, options: AUDIENCES },
+      { name: "pour_qui", label: "Spécialement pour (facultatif)", type: "personnes", help: "Choisissez une ou plusieurs personnes : seules elles (et les admins) verront ce contenu et recevront sa notification. Vide : selon « C'est pour »." },
       { name: "title", label: "Titre", type: "text", required: true },
       { name: "auteur", label: "Auteur", type: "text" },
       { name: "image_url", label: "Image (couverture)", type: "file", accept: "image/*" },
@@ -605,6 +614,9 @@ export const SECTIONS = [
       { name: "date", label: "Date", type: "date", required: true },
       { name: "reference", label: "Référence (ex. Jean 3:16)", type: "text" },
     ],
+    // 1.4.35 : playlists de versets, facultatives (sans playlist : la liste des versets, comme avant).
+    showPlaylist: true,
+    playlistFacultative: true,
   },
   // Menu ☰ de l'Église › « Vision de l'Église », « But de l'Église », « Confession de foi » : une page d'admin
   // chacune (même collection PageTexte, champ `cle` imposé).
@@ -687,7 +699,7 @@ export const SECTIONS = [
     fields: [
       { name: "name", label: "Nom", type: "text", required: true },
       { name: "description", label: "Description", type: "textarea" },
-      { name: "category", label: "Catégorie", type: "select", options: [{ value: "music", label: "Musique" }, { value: "sermons", label: "Prédications" }, { value: "films", label: "Films" }, { value: "enfants", label: "Vidéos des enfants" }, { value: "youtube", label: "YouTube" }, { value: "articles", label: "Articles" }, { value: "gallery", label: "Galerie" }, { value: "other", label: "Autre" }] },
+      { name: "category", label: "Catégorie", type: "select", options: [{ value: "music", label: "Musique" }, { value: "sermons", label: "Prédications" }, { value: "films", label: "Films" }, { value: "enfants", label: "Vidéos des enfants" }, { value: "youtube", label: "YouTube" }, { value: "articles", label: "Articles" }, { value: "gallery", label: "Galerie" }, { value: "versets", label: "Versets" }, { value: "other", label: "Autre" }] },
       { name: "cover_url", label: "Couverture", type: "file", accept: "image/*" },
     ],
     readOnly: false,

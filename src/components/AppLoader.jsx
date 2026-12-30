@@ -1,5 +1,6 @@
 import React, { useEffect } from "react";
-import { Loader2, WifiOff, RefreshCw } from "lucide-react";
+import { WifiOff, RefreshCw } from "lucide-react";
+import BrandLogo from "@/components/BrandLogo";
 import { useToast } from "@/components/ui/use-toast";
 import { APP_VERSION } from "@/lib/appVersion";
 import { OFFLINE_PATTERN } from "@/lib/mediaConstants";
@@ -51,7 +52,7 @@ export default function AppLoader({ offline, retry }) {
 
   return (
     <div data-chay-loading="true" role="status" aria-live="polite" className="fixed inset-0 grid place-items-center bg-background">
-      <Loader2 className="h-8 w-8 animate-spin text-primary" aria-hidden="true" />
+      <BrandLogo className="chay-logo-clignote h-14 w-14" /> {/* 1.4.35 : logo Chay qui clignote */}
       <span className="sr-only">Chargement de l'application…</span>
     </div>
   );

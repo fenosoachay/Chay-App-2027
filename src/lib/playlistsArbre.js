@@ -12,6 +12,7 @@ export const CATEGORIE_PLAYLIST = {
   Article: "articles",
   GalleryImage: "gallery",
   Livre: "livres", // 1.4.17 : étagères de la bibliothèque (Article › Livres)
+  Verset: "versets", // 1.4.35 : Multimédia › Verset : playlists de versets (facultatives)
 };
 
 /** Sections où tout contenu doit être rangé dans une sous-playlist (formulaire admin + alerte). */
@@ -21,6 +22,7 @@ export const SECTIONS_RANGEES = [
   { entite: "YouTubeVideo", categorie: "youtube", label: "YouTube" },
   { entite: "Article", categorie: "articles", label: "Articles" },
   { entite: "GalleryImage", categorie: "gallery", label: "Galerie" },
+  { entite: "Video", categorie: "films", label: "Vidéos" }, // 1.4.35 : sous-playlists aussi en Vidéos
 ];
 
 export const exigeSousPlaylist = (entite) => SECTIONS_RANGEES.some((s) => s.entite === entite);
@@ -40,14 +42,49 @@ export const estSousPlaylist = (p) => Boolean(p && p.parent_id);
  * Arbre d'une section : playlists de premier niveau (triées par `order`), chacune avec `sous` (triées).
  * Une sous-playlist dont le parent est absent ou d'une autre section est ignorée.
  */
+// 1.4.35 : jusqu'à 3 niveaux (Playlist › Sous-playlist › Sous-sous-playlist) : chaque nœud a `sous`.
+export const NIVEAUX_PLAYLIST = 3;
 export function arbrePlaylists(playlists, categorie) {
   const liste = (Array.isArray(playlists) ? playlists : []).filter((p) => p && categorieDe(p) === categorie);
-  const racines = liste.filter((p) => !p.parent_id).sort(parOrdre);
-  const ids = new Set(racines.map((p) => p.id));
-  return racines.map((p) => ({
-    ...p,
-    sous: liste.filter((s) => s.parent_id === p.id && ids.has(s.parent_id)).sort(parOrdre),
-  }));
+  const enfants = (id, niveau) => (niveau > NIVEAUX_PLAYLIST ? [] : liste
+    .filter((s) => s.parent_id === id)
+    .sort(parOrdre)
+    .map((s) => ({ ...s, sous: enfants(s.id, niveau + 1) })));
+  return liste.filter((p) => !p.parent_id).sort(parOrdre).map((p) => ({ ...p, sous: enfants(p.id, 2) }));
+}
+
+/** Tous les nœuds de l'arbre (tous niveaux), avec leur niveau (1, 2, 3). */
+export function noeudsPlaylists(arbre) {
+  const res = [];
+  const visiter = (l, niveau) => (l || []).forEach((p) => { res.push({ ...p, niveau }); visiter(p.sous, niveau + 1); });
+  visiter(arbre, 1);
+  return res;
+}
+
+/** Nœud (avec `sous`) d'une playlist, à n'importe quel niveau ; null s'il n'est pas dans l'arbre. */
+export function noeudPlaylist(arbre, id) {
+  if (!id) return null;
+  for (const p of arbre || []) {
+    if (p.id === id) return p;
+    const n = noeudPlaylist(p.sous, id);
+    if (n) return n;
+  }
+  return null;
+}
+
+/** Chemin de la racine jusqu'à cette playlist : [Playlist, Sous-playlist, …] ; [] si inconnue. */
+export function cheminPlaylist(arbre, id) {
+  for (const p of arbre || []) {
+    if (p.id === id) return [p];
+    const c = cheminPlaylist(p.sous, id);
+    if (c.length) return [p, ...c];
+  }
+  return [];
+}
+
+/** Arbre où les enfants de `parentId` (n'importe quel niveau) sont remplacés par `sous` (nouvel ordre). */
+export function remplacerSous(arbre, parentId, sous) {
+  return (arbre || []).map((p) => (p.id === parentId ? { ...p, sous } : { ...p, sous: remplacerSous(p.sous, parentId, sous) }));
 }
 
 /** Options du champ obligatoire « Sous-playlist » : « Playlist › Sous-playlist ». */
@@ -56,7 +93,7 @@ export function optionsSousPlaylists(arbre) {
 }
 
 /** Identifiants des sous-playlists valides d'une section. */
-export const idsSousPlaylists = (arbre) => new Set((arbre || []).flatMap((p) => (p.sous || []).map((s) => s.id)));
+export const idsSousPlaylists = (arbre) => new Set(noeudsPlaylists(arbre).filter((p) => p.niveau > 1).map((s) => s.id));
 
 /**
  * Rang d'un lien de playlist. Les contenus ajoutés reçoivent order = Date.now() (≈ 1,7·10¹²) ; tant que l'admin ne
@@ -84,7 +121,7 @@ export function playlistDe(contenuId, playlistTracks, arbre) {
   let lien = (playlistTracks || []).find((t) => t.track_id === contenuId && valides.has(t.playlist_id));
   if (lien) return lien.playlist_id;
   // Sinon, cherche un lien vers une playlist de premier niveau (sans parent_id)
-  const toutesPlaylists = new Set((arbre || []).flatMap((p) => [p.id, ...(p.sous || []).map((s) => s.id)]));
+  const toutesPlaylists = new Set(noeudsPlaylists(arbre).map((p) => p.id));
   lien = (playlistTracks || []).find((t) => t.track_id === contenuId && toutesPlaylists.has(t.playlist_id) && !valides.has(t.playlist_id));
   return lien ? lien.playlist_id : "";
 }
@@ -100,7 +137,7 @@ export function sousPlaylistDe(contenuId, playlistTracks, arbre) {
 export function contenusNonRanges(contenus, playlistTracks, arbre) {
   const valides = idsSousPlaylists(arbre);
   // Toutes les playlists valides : racines ET sous-playlists
-  const toutesLesPlaylists = new Set((arbre || []).flatMap((p) => [p.id, ...(p.sous || []).map((s) => s.id)]));
+  const toutesLesPlaylists = new Set(noeudsPlaylists(arbre).map((p) => p.id));
   // Contenus liés à une playlist de la section
   const ranges = new Set((playlistTracks || []).filter((t) => toutesLesPlaylists.has(t.playlist_id)).map((t) => t.track_id));
   return (Array.isArray(contenus) ? contenus : []).filter((c) => c && !ranges.has(c.id));
@@ -116,8 +153,12 @@ export function contenusDe(playlistId, playlistTracks, contenus) {
  *  Format : { value: "id", label: "Playlist A" } ou { value: "id", label: "Playlist A › Sous-playlist 1" }
  *  Le champ playlist_id reste obligatoire pour la playlist, facultatif pour la sous-playlist. */
 export function optionsPlaylistEtSousPlaylists(arbre) {
-  return (arbre || []).flatMap((p) => [
-    { value: p.id, label: p.name },
-    ...(p.sous || []).map((s) => ({ value: s.id, label: `${p.name} › ${s.name}` }))
-  ]);
+  const res = [];
+  const visiter = (l, avant) => (l || []).forEach((p) => {
+    const label = avant ? `${avant} › ${p.name}` : p.name;
+    res.push({ value: p.id, label });
+    visiter(p.sous, label);
+  });
+  visiter(arbre, "");
+  return res;
 }
