@@ -1,9 +1,9 @@
 import React from "react";
+import { miniatureYoutube, miniatureYoutubeSecours } from "@/lib/youtubeEmbed";
 import { DragDropContext, Draggable, Droppable } from "@hello-pangea/dnd";
 import { GripVertical } from "lucide-react";
 
-const thumbOf = (v) =>
-  v.cover_url || v.thumbnail_url || `https://img.youtube.com/vi/${v.youtube_id}/mqdefault.jpg`;
+const thumbOf = (v) => miniatureYoutube(v, "mqdefault"); // 1.4.36
 
 // Liste glisser-déposer affichée en mode édition.
 // renderRow (optionnel) permet de personnaliser le contenu de la ligne
@@ -44,7 +44,7 @@ export default function YouTubeSortableList({ items, onReorder, renderRow }) {
                       renderRow(v)
                     ) : (
                       <>
-                        <img src={thumbOf(v)} alt="" className="h-12 w-20 shrink-0 rounded-lg object-cover" />
+                        <img src={thumbOf(v)} alt="" onError={(e) => { const s = miniatureYoutubeSecours(v); if (s && e.currentTarget.src !== s) e.currentTarget.src = s; }} className="h-12 w-20 shrink-0 rounded-lg object-cover bg-black" />
                         <p className="min-w-0 flex-1 line-clamp-2 text-sm font-bold">{v.title}</p>
                       </>
                     )}

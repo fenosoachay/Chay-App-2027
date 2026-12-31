@@ -131,3 +131,12 @@ test("relais : n'obéit qu'au parent autorisé, et seulement à 4 commandes", ()
   r.recevoir(cmd("playVideo", ["ignoré"]));
   assert.deepEqual(r.appels, [["pauseVideo"], ["seekTo", 42, true], ["playVideo"]]);
 });
+
+test("1.4.36 miniature YouTube : couverture, sinon YouTube (id ou lien complet), sinon vide", async () => {
+  const { miniatureYoutube, miniatureYoutubeSecours } = await import("./youtubeEmbed.js");
+  assert.equal(miniatureYoutube({ cover_url: "https://x/c.jpg", youtube_id: "dQw4w9WgXcQ" }), "https://x/c.jpg");
+  assert.equal(miniatureYoutube({ youtube_id: "dQw4w9WgXcQ" }), "https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg");
+  assert.equal(miniatureYoutube({ youtube_id: "https://youtu.be/dQw4w9WgXcQ?t=3" }), "https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg");
+  assert.equal(miniatureYoutube({ youtube_id: "" }), "");
+  assert.equal(miniatureYoutubeSecours({ cover_url: "x", youtube_id: "dQw4w9WgXcQ" }), "https://i.ytimg.com/vi/dQw4w9WgXcQ/mqdefault.jpg");
+});

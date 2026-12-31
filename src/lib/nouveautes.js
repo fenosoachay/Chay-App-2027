@@ -25,6 +25,18 @@ const nAdmin = (cat, titre, texte = "") => ({ cat, titre, texte, admin: true });
 /** Historique, la version la plus récente en premier. */
 export const NOUVEAUTES = [
   {
+    version: "1.4.36",
+    date: "déc. 2026",
+    items: [
+      n("application", "Nouveau chargement", "Pendant un chargement, CHAY.FR s'affiche comme un tableau d'aéroport."),
+      n("multimedia", "Galerie : réactions partout", "Réactions, vues et commentaires sur toutes les photos, dans les playlists comme dans les sous-playlists."),
+      n("multimedia", "Miniatures YouTube", "Toutes les vidéos YouTube ont leur miniature, aussi dans la liste « À suivre »."),
+      n("multimedia", "Vidéos sans couverture", "Une image de la vidéo s'affiche à la place du motif."),
+      n("messages", "Photos : copier et télécharger", "Deux boutons sur chaque photo reçue : la copier, ou l'enregistrer dans la galerie."),
+      nAdmin("application", "Admin : « C'est pour » en une liste", "Utilisateur, Membre, VIP ou Spécialement pour… (choix des personnes)."),
+    ],
+  },
+  {
     version: "1.4.35",
     date: "déc. 2026",
     items: [

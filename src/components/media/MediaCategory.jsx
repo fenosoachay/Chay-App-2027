@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { miniatureYoutube } from "@/lib/youtubeEmbed";
 import { useCibleMedia } from "@/lib/cibleMedia";
 import ChargementChay from "@/components/ChargementChay";
 import { ChevronLeft, ChevronRight, Library, Lock, Search, Smartphone, Unlock } from "lucide-react";
@@ -177,18 +178,10 @@ function ArticlesGrid({
   );
 }
 
-/** 1.4.31 : playlist de la Galerie « sans réactions » (elle-même ou une playlist au-dessus d'elle). */
-function sansReactionsDe(sp, playlists) {
-  const vus = new Set();
-  for (let p = sp; p && !vus.has(p.id); p = playlists.find((x) => x.id === p.parent_id)) {
-    vus.add(p.id);
-    if (p.sans_reactions === true) return true;
-  }
-  return false;
-}
-
 /** Photos d'une sous-playlist : même grille et même visionneuse que les sections de la galerie. */
-function GalerieSousPlaylist({ images, targetImageId, clearTarget, onItemUpdated, onItemDeleted, sansReactions = false }) {
+// 1.4.36 : toujours avec réactions, vues et commentaires, comme dans une playlist (avant : l'option « sans
+// réactions » ne jouait que dans les sous-playlists, d'où deux affichages différents).
+function GalerieSousPlaylist({ images, targetImageId, clearTarget, onItemUpdated, onItemDeleted }) {
   const [idx, setIdx] = useState(null);
   useEffect(() => {
     if (!targetImageId) return;
@@ -205,7 +198,6 @@ function GalerieSousPlaylist({ images, targetImageId, clearTarget, onItemUpdated
       <GalleryViewer
         items={images}
         index={idx}
-        sansCommentaires={sansReactions}
         onItemUpdated={onItemUpdated}
         onItemDeleted={onItemDeleted}
         onClose={() => { clearTarget("image"); setIdx(null); }}
@@ -420,7 +412,7 @@ export default function MediaCategory({
       {cat === "youtube" && (
         <NavigationPlaylists
           {...nav("youtube", tousYoutube, youtube.length, targetVideoId, "YouTubeVideo")}
-          vignette={(v) => v.cover_url || v.thumbnail_url || `https://img.youtube.com/vi/${v.youtube_id}/mqdefault.jpg`}
+          vignette={(v) => miniatureYoutube(v, "mqdefault")}
           renderContenus={(sp, videos) => (
             // Même lecteur que les sections YouTube ; la sous-playlist sert de section (ordre, aléatoire).
             <YouTubeCategoryView
@@ -541,7 +533,6 @@ export default function MediaCategory({
           renderContenus={(sp, images) => (
             <GalerieSousPlaylist
               images={images}
-              sansReactions={sansReactionsDe(sp, playlists)}
               targetImageId={targetImageId}
               clearTarget={clearTarget}
               onItemUpdated={onGalleryItemUpdated}

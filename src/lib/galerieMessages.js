@@ -66,3 +66,51 @@ export async function enregistrerVideoGalerie(url, nom = "video", { natif = estN
   lien.remove();
   return "telechargement";
 }
+
+/** 1.4.36 : photo d'un message -> galerie du téléphone (dossier « Chay ») ; ailleurs, téléchargement. */
+export async function enregistrerPhotoGalerie(url, nom = "photo", { natif = estNatif(), plugin = ChayGalerie, doc = globalThis.document } = {}) {
+  const adresse = String(url || "");
+  if (!/^https?:\/\//i.test(adresse)) throw new Error("Photo indisponible.");
+  if (natif && Capacitor.getPlatform?.() === "android") {
+    await plugin.enregistrerImage({ url: adresse, nom: String(nom || "photo").replace(/\.[a-z0-9]{2,5}$/i, "") || "photo" });
+    return "galerie";
+  }
+  const lien = doc.createElement("a");
+  lien.href = adresse;
+  lien.download = String(nom || "photo.jpg");
+  lien.rel = "noopener";
+  doc.body.appendChild(lien);
+  lien.click();
+  lien.remove();
+  return "telechargement";
+}
+
+/**
+ * 1.4.36 : copier une photo d'un message. Android : l'image elle-même (presse-papiers du téléphone). Navigateur :
+ * l'image si le navigateur le permet, sinon son lien. Renvoie « image » ou « lien ».
+ */
+export async function copierPhoto(url, { natif = estNatif(), plugin = ChayGalerie, nav = globalThis.navigator, ClipItem = globalThis.ClipboardItem } = {}) {
+  const adresse = String(url || "");
+  if (!/^https?:\/\//i.test(adresse)) throw new Error("Photo indisponible.");
+  if (natif && Capacitor.getPlatform?.() === "android") {
+    await plugin.copierImage({ url: adresse });
+    return "image";
+  }
+  try {
+    if (!ClipItem || !nav?.clipboard?.write) throw new Error("non pris en charge");
+    // Le presse-papiers des navigateurs n'accepte que le PNG : l'image est redessinée en PNG.
+    const png = (async () => {
+      const blob = await (await fetch(adresse, { mode: "cors" })).blob();
+      const bmp = await createImageBitmap(blob);
+      const c = document.createElement("canvas");
+      c.width = bmp.width; c.height = bmp.height;
+      c.getContext("2d").drawImage(bmp, 0, 0);
+      return new Promise((ok, ko) => c.toBlob((b) => (b ? ok(b) : ko(new Error("image"))), "image/png"));
+    })();
+    await nav.clipboard.write([new ClipItem({ "image/png": png })]);
+    return "image";
+  } catch {
+    await nav.clipboard.writeText(adresse);
+    return "lien";
+  }
+}

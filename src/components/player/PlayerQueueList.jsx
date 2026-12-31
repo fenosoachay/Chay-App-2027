@@ -22,7 +22,17 @@ export default function PlayerQueueList({ queue = [], index = 0, onSelect }) {
                 i === index ? "bg-white/15 font-bold" : "text-white/70"
               }`}
             >
-              {item.artwork && <img src={item.artwork} alt="" className="h-8 w-14 shrink-0 rounded object-cover" />}
+              {/* 1.4.36 : toujours une case d'image (miniature, sinon secours, sinon case vide) : la liste reste alignée. */}
+              {item.artwork ? (
+                <img
+                  src={item.artwork}
+                  alt=""
+                  onError={(e) => { if (item.artworkSecours && e.currentTarget.src !== item.artworkSecours) e.currentTarget.src = item.artworkSecours; else e.currentTarget.style.visibility = "hidden"; }}
+                  className="h-8 w-14 shrink-0 rounded bg-white/10 object-cover"
+                />
+              ) : (
+                <span className="h-8 w-14 shrink-0 rounded bg-white/10" aria-hidden="true" />
+              )}
               <span className="min-w-0 truncate">{item.title}</span>
             </button>
           </li>

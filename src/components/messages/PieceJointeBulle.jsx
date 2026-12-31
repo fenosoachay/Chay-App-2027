@@ -1,9 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Download, FileText, File as FichierIcone, Film, Music, Pause, Play } from "lucide-react";
+import { Copy, Download, FileText, File as FichierIcone, Film, Music, Pause, Play } from "lucide-react";
 import { formatBytes } from "@/lib/upload";
 import { formatDuree, ondeDe } from "@/lib/piecesJointes";
 import { openExternal } from "@/lib/openExternal";
-import { enregistrerVideoGalerie } from "@/lib/galerieMessages";
+import { copierPhoto, enregistrerPhotoGalerie, enregistrerVideoGalerie } from "@/lib/galerieMessages";
 import { toast } from "@/components/ui/use-toast";
 
 // Pièces jointes des messages (1.3.35) : message vocal et audio (lecteur avec onde, vitesse 1× / 1,5× / 2×),
@@ -267,15 +267,53 @@ function VideoMessage({ pj, date }) {
   );
 }
 
+// 1.4.36 : photo d'un message : « Copier » et « Télécharger » (dans la galerie) en un toucher.
+function BoutonsPhoto({ pj }) {
+  const [occupe, setOccupe] = useState("");
+  const agir = async (e, quoi) => {
+    e.stopPropagation();
+    e.preventDefault();
+    if (occupe) return;
+    setOccupe(quoi);
+    try {
+      if (quoi === "copier") {
+        const r = await copierPhoto(pj.url);
+        toast({ title: r === "image" ? "Photo copiée" : "Lien de la photo copié", description: r === "image" ? "Collez-la où vous voulez." : undefined });
+      } else {
+        const r = await enregistrerPhotoGalerie(pj.url, pj.nom || "photo.jpg");
+        toast({ title: r === "galerie" ? "Photo enregistrée dans la galerie" : "Téléchargement lancé", description: r === "galerie" ? "Retrouvez-la dans la galerie, dossier « Chay »." : undefined });
+      }
+    } catch (err) {
+      toast({ title: quoi === "copier" ? "Copie impossible" : "Téléchargement impossible", description: err?.message || "Réessayez dans un instant.", variant: "destructive" });
+    } finally {
+      setOccupe("");
+    }
+  };
+  const cls = "grid h-8 w-8 place-items-center rounded-full bg-black/55 text-white";
+  return (
+    <div className="absolute right-1.5 top-1.5 z-10 flex gap-1.5">
+      <button type="button" onClick={(e) => agir(e, "copier")} disabled={Boolean(occupe)} className={cls} aria-label="Copier la photo">
+        <Copy className={`h-4 w-4 ${occupe === "copier" ? "animate-pulse" : ""}`} aria-hidden="true" />
+      </button>
+      <button type="button" onClick={(e) => agir(e, "telecharger")} disabled={Boolean(occupe)} className={cls} aria-label="Télécharger la photo dans la galerie">
+        <Download className={`h-4 w-4 ${occupe === "telecharger" ? "animate-pulse" : ""}`} aria-hidden="true" />
+      </button>
+    </div>
+  );
+}
+
 export default function PieceJointeBulle({ pj, mine, graine, date, onVoirPhoto }) {
   if (!pj?.url) return null;
   if (pj.genre === "vocal" || pj.genre === "audio") return <LecteurVocal pj={pj} mine={mine} graine={graine} />;
   if (pj.genre === "video") return <VideoMessage key={pj.url} pj={pj} date={date} />; // nouvelle adresse (vidéo convertie) : relue
   if (pj.genre === "image") {
     return (
-      <button type="button" onClick={() => onVoirPhoto?.(pj.url)} className="block overflow-hidden rounded-[10px]" aria-label="Agrandir la photo">
-        <img src={pj.url} alt="" loading="lazy" className="block max-h-72 w-[15rem] max-w-full object-cover" />
-      </button>
+      <div className="relative w-[15rem] max-w-full">
+        <button type="button" onClick={() => onVoirPhoto?.(pj.url)} className="block overflow-hidden rounded-[10px]" aria-label="Agrandir la photo">
+          <img src={pj.url} alt="" loading="lazy" className="block max-h-72 w-[15rem] max-w-full object-cover" />
+        </button>
+        <BoutonsPhoto pj={pj} />
+      </div>
     );
   }
   return <CarteFichier pj={pj} mine={mine} />;

@@ -7,6 +7,7 @@ import RichTextEditor from "@/components/media/RichTextEditor";
 import { ChampAccords } from "@/components/admin/EditeurAccords";
 import ChampPlaylistCascade from "@/components/admin/ChampPlaylistCascade";
 import ChoixPersonnes from "@/components/admin/ChoixPersonnes";
+import ChampAudience from "@/components/admin/ChampAudience";
 import ChoixCompte from "@/components/admin/ChoixCompte";
 import ImageCrop from "@/components/media/ImageCrop";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -568,6 +569,9 @@ export default function FieldInput({ field, value, onChange, onUploadingChange, 
           className={cls}
         />
       );
+    // 1.4.36 : « C'est pour » : Utilisateur / Membre / VIP / Spécialement pour (choix des personnes).
+    case "audience-pour":
+      return <ChampAudience value={value} onChange={onChange} donnees={donnees} onChangeChamp={onChangeChamp} />;
     // 1.4.35 : « Spécialement pour » : une ou plusieurs personnes choisies une par une.
     case "personnes":
       return <ChoixPersonnes value={value} onChange={onChange} />;

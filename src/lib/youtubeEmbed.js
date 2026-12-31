@@ -88,3 +88,20 @@ export function messageErreurYoutube(code) {
   if (n === 2 || n === 5 || n === 100) return "Cette vidéo est indisponible ou privée.";
   return "Le lecteur vidéo n'a pas pu se charger.";
 }
+
+/**
+ * 1.4.36 : miniature d'une vidéo YouTube : couverture choisie par l'admin, sinon celle de YouTube (même si
+ * youtube_id contient un lien complet). "" si l'identifiant est introuvable.
+ */
+export function miniatureYoutube(v, qualite = "hqdefault") {
+  const choisie = String(v?.cover_url || v?.thumbnail_url || "").trim();
+  if (choisie) return choisie;
+  const id = idYoutube(v?.youtube_id || v?.url || v?.youtube_url || "");
+  return id ? `https://i.ytimg.com/vi/${id}/${qualite}.jpg` : "";
+}
+
+/** Image de secours si la miniature choisie ne s'affiche pas (lien cassé) : celle de YouTube, sinon "". */
+export function miniatureYoutubeSecours(v) {
+  const id = idYoutube(v?.youtube_id || v?.url || v?.youtube_url || "");
+  return id ? `https://i.ytimg.com/vi/${id}/mqdefault.jpg` : "";
+}

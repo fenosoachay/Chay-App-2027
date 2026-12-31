@@ -3,7 +3,10 @@ package io.chay.app;
 import android.Manifest;
 import android.content.ContentResolver;
 import android.content.ContentUris;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.ContentValues;
+import android.content.Context;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.graphics.Bitmap;
@@ -25,6 +28,7 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
+import androidx.core.content.FileProvider;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -88,6 +92,66 @@ public class ChayGaleriePlugin extends Plugin {
             return;
         }
         lancer(call);
+    }
+
+    // 1.4.36 : copier une photo d'un message : téléchargée dans le cache de l'app, puis mise dans le presse-papiers
+    // (adresse content:// via le FileProvider de l'app ; l'app où l'on colle reçoit le droit de la lire).
+    static final long MAX_OCTETS_COPIE = 30L * 1024 * 1024;
+
+    @PluginMethod
+    public void copierImage(PluginCall call) {
+        String url = call.getString("url", "");
+        Uri uri = Uri.parse(url);
+        String scheme = uri.getScheme();
+        if (uri.getHost() == null || !("https".equalsIgnoreCase(scheme) || "http".equalsIgnoreCase(scheme))) {
+            call.reject("Adresse de la photo invalide.");
+            return;
+        }
+        new Thread(() -> {
+            HttpURLConnection cx = null;
+            try {
+                cx = (HttpURLConnection) new URL(url).openConnection();
+                cx.setConnectTimeout(15000);
+                cx.setReadTimeout(30000);
+                cx.setInstanceFollowRedirects(true);
+                if (cx.getResponseCode() != 200) throw new IOException("Photo introuvable (HTTP " + cx.getResponseCode() + ").");
+                String mime = String.valueOf(cx.getContentType()).split(";")[0].trim().toLowerCase(Locale.ROOT);
+                if (!mime.startsWith("image/")) mime = "image/jpeg";
+                String ext = mime.contains("png") ? "png" : mime.contains("webp") ? "webp" : mime.contains("gif") ? "gif" : "jpg";
+                File dossier = new File(getContext().getCacheDir(), "presse-papiers");
+                if (!dossier.isDirectory() && !dossier.mkdirs()) throw new IOException("Cache indisponible.");
+                File[] anciens = dossier.listFiles();
+                if (anciens != null) for (File a : anciens) { //noinspection ResultOfMethodCallIgnored
+                    a.delete(); }
+                File f = new File(dossier, "photo-chay-" + System.currentTimeMillis() + "." + ext);
+                try (InputStream in = cx.getInputStream(); OutputStream out = new FileOutputStream(f)) {
+                    byte[] tampon = new byte[64 * 1024];
+                    long total = 0;
+                    int n;
+                    while ((n = in.read(tampon)) != -1) {
+                        total += n;
+                        if (total > MAX_OCTETS_COPIE) throw new IOException("Photo trop volumineuse pour être copiée.");
+                        out.write(tampon, 0, n);
+                    }
+                }
+                Uri contenu = FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".fileprovider", f);
+                final String type = mime;
+                getActivity().runOnUiThread(() -> {
+                    try {
+                        ClipboardManager cm = (ClipboardManager) getContext().getSystemService(Context.CLIPBOARD_SERVICE);
+                        ClipData clip = new ClipData("Photo Chay", new String[] { type }, new ClipData.Item(contenu));
+                        cm.setPrimaryClip(clip);
+                        call.resolve();
+                    } catch (Exception e) {
+                        call.reject("Copie impossible.");
+                    }
+                });
+            } catch (Exception e) {
+                call.reject(e.getMessage() != null ? e.getMessage() : "Copie impossible.");
+            } finally {
+                if (cx != null) cx.disconnect();
+            }
+        }, "chay-copie-photo").start();
     }
 
     // 1.4.34 : vidéo d'un message -> galerie (dossier « Movies/Chay »), comme les images.

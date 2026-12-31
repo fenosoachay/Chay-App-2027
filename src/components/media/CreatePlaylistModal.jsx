@@ -126,7 +126,8 @@ export default function CreatePlaylistModal({
         // Sous-playlist : rattachée à sa playlist (la modification garde le rattachement existant).
         parent_id: playlist ? playlist.parent_id || "" : parent?.id || "",
         ...(estVideo ? { affichage } : {}),
-        ...(estGalerie || estFilms ? { sans_reactions: !avecReactions } : {}),
+        // 1.4.36 : Galerie : toujours avec réactions et commentaires (l'option est retirée).
+        ...(estGalerie ? { sans_reactions: false } : estFilms ? { sans_reactions: !avecReactions } : {}),
         audience: rangAudience(audience) < rangAudience(minimum) ? minimum : audience,
       };
       const playlistId = playlist?.id || pendingPlaylistIdRef.current;
@@ -338,24 +339,7 @@ export default function CreatePlaylistModal({
             </label>
           )}
 
-          {estGalerie && (
-            <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border p-3">
-              <input
-                type="checkbox"
-                checked={avecReactions}
-                onChange={(e) => setAvecReactions(e.target.checked)}
-                className="mt-0.5 h-5 w-5 shrink-0 accent-[hsl(var(--primary))]"
-              />
-              <span className="min-w-0">
-                <span className="block text-sm font-bold">Avec réactions et commentaires</span>
-                <span className="block text-[0.8125rem] text-foreground/60">
-                  {avecReactions
-                    ? "Les membres peuvent réagir (👍 ❤️ 😂) et commenter les photos."
-                    : "Photos seulement à regarder : ni réactions ni commentaires."}
-                </span>
-              </span>
-            </label>
-          )}
+          {/* 1.4.36 : Galerie : plus d'option « sans réactions » (toujours avec réactions, vues et commentaires). */}
 
           {estVideo && (
             <div className="space-y-2">

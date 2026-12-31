@@ -2,7 +2,6 @@ import {
   BookOpen, Headphones, Film, Music, Library, FileText, Youtube,
   Image as ImageIcon, Bell, HelpCircle, Mail, Newspaper, Landmark, UserSquare, Globe, Smartphone, Type, Palette, Phone, Hash,
 } from "lucide-react";
-import { AUDIENCES } from "@/lib/audience";
 import { ANIMATIONS as ANIMATIONS_TEXTE } from "@/lib/texteDefilant";
 import { ANIMATIONS_IMAGES, FORMATS as FORMATS_IMAGES } from "@/lib/imagesDefilantes";
 
@@ -255,8 +254,7 @@ export const SECTIONS = [
     listColumns: ["title", "speaker"],
     playlistField: "cover_url",
     fields: [
-      { name: "audience", label: "C'est pour", type: "select", required: true, options: AUDIENCES },
-      { name: "pour_qui", label: "Spécialement pour (facultatif)", type: "personnes", help: "Choisissez une ou plusieurs personnes : seules elles (et les admins) verront ce contenu et recevront sa notification. Vide : selon « C'est pour »." },
+      { name: "audience", label: "C'est pour", type: "audience-pour", required: true, missingMessage: "Choisissez « C'est pour » (et au moins une personne pour « Spécialement pour »)." },
       { name: "title", label: "Titre", type: "text", required: true },
       { name: "description", label: "Description", type: "textarea" },
       { name: "audio_url", label: "Audio", type: "file", accept: "audio/*", required: true },
@@ -276,8 +274,7 @@ export const SECTIONS = [
       { name: "event_date", label: "Date de la réunion", type: "date" },
       { name: "event_time", label: "Heure de la réunion (réunion)", type: "time", help: "Obligatoire pour une réunion (type Événement) : affichée, puis archivage automatique." },
       // 1.4.18 : « C'est pour » et programme (chants « Au programme » sur l'accueil).
-      { name: "audience", label: "C'est pour", type: "select", options: AUDIENCES },
-      { name: "pour_qui", label: "Spécialement pour (facultatif)", type: "personnes", help: "Choisissez une ou plusieurs personnes : seules elles (et les admins) verront ce contenu et recevront sa notification. Vide : selon « C'est pour »." },
+      { name: "audience", label: "C'est pour", type: "audience-pour" },
       { name: "programme", label: "Avec programme (chants « Au programme »)", type: "boolean" },
       {
         name: "type",
@@ -300,8 +297,7 @@ export const SECTIONS = [
     listColumns: ["title", "artist"],
     playlistField: "cover_url",
     fields: [
-      { name: "audience", label: "C'est pour", type: "select", required: true, options: AUDIENCES },
-      { name: "pour_qui", label: "Spécialement pour (facultatif)", type: "personnes", help: "Choisissez une ou plusieurs personnes : seules elles (et les admins) verront ce contenu et recevront sa notification. Vide : selon « C'est pour »." },
+      { name: "audience", label: "C'est pour", type: "audience-pour", required: true, missingMessage: "Choisissez « C'est pour » (et au moins une personne pour « Spécialement pour »)." },
       { name: "title", label: "Titre", type: "text", required: true },
       { name: "artist", label: "Artiste", type: "text" },
       { name: "description", label: "Description", type: "textarea" }, // 1.4.8 (champ : migration 1.4.8)
@@ -317,8 +313,7 @@ export const SECTIONS = [
     listColumns: ["title"],
     playlistField: "cover_url",
     fields: [
-      { name: "audience", label: "C'est pour", type: "select", required: true, options: AUDIENCES },
-      { name: "pour_qui", label: "Spécialement pour (facultatif)", type: "personnes", help: "Choisissez une ou plusieurs personnes : seules elles (et les admins) verront ce contenu et recevront sa notification. Vide : selon « C'est pour »." },
+      { name: "audience", label: "C'est pour", type: "audience-pour", required: true, missingMessage: "Choisissez « C'est pour » (et au moins une personne pour « Spécialement pour »)." },
       { name: "title", label: "Titre", type: "text", required: true },
       { name: "video_url", label: "Vidéo", type: "file", accept: "video/*", required: true },
       { name: "description", label: "Description", type: "textarea" },
@@ -338,8 +333,7 @@ export const SECTIONS = [
     listColumns: ["title"],
     playlistField: "cover_url",
     fields: [
-      { name: "audience", label: "C'est pour", type: "select", required: true, options: AUDIENCES },
-      { name: "pour_qui", label: "Spécialement pour (facultatif)", type: "personnes", help: "Choisissez une ou plusieurs personnes : seules elles (et les admins) verront ce contenu et recevront sa notification. Vide : selon « C'est pour »." },
+      { name: "audience", label: "C'est pour", type: "audience-pour", required: true, missingMessage: "Choisissez « C'est pour » (et au moins une personne pour « Spécialement pour »)." },
       { name: "title", label: "Titre", type: "text", required: true },
       { name: "video_url", label: "Vidéo", type: "file", accept: "video/*", required: true },
       { name: "description", label: "Description", type: "textarea" },
@@ -421,8 +415,7 @@ export const SECTIONS = [
     sort: "-created_date",
     listColumns: ["title"],
     fields: [
-      { name: "audience", label: "C'est pour", type: "select", required: true, options: AUDIENCES },
-      { name: "pour_qui", label: "Spécialement pour (facultatif)", type: "personnes", help: "Choisissez une ou plusieurs personnes : seules elles (et les admins) verront ce contenu et recevront sa notification. Vide : selon « C'est pour »." },
+      { name: "audience", label: "C'est pour", type: "audience-pour", required: true, missingMessage: "Choisissez « C'est pour » (et au moins une personne pour « Spécialement pour »)." },
       { name: "title", label: "Titre", type: "text", required: true },
       // « rich-text » : éditeur de texte riche (React Quill) au lieu du simple
       // textarea — le champ « body » reste un string HTML, même entité qu'avant.
@@ -444,8 +437,7 @@ export const SECTIONS = [
     sort: "-created_date",
     listColumns: ["title"],
     fields: [
-      { name: "audience", label: "C'est pour", type: "select", required: true, options: AUDIENCES },
-      { name: "pour_qui", label: "Spécialement pour (facultatif)", type: "personnes", help: "Choisissez une ou plusieurs personnes : seules elles (et les admins) verront ce contenu et recevront sa notification. Vide : selon « C'est pour »." },
+      { name: "audience", label: "C'est pour", type: "audience-pour", required: true, missingMessage: "Choisissez « C'est pour » (et au moins une personne pour « Spécialement pour »)." },
       { name: "title", label: "Titre", type: "text", required: true },
       { name: "youtube_id", label: "ID YouTube", type: "text", required: true },
       { name: "category", label: "Catégorie", type: "text" },
@@ -463,8 +455,7 @@ export const SECTIONS = [
     // Vignette carrée (recadrée automatiquement) à gauche de chaque ligne.
     thumbField: "image_url",
     fields: [
-      { name: "audience", label: "C'est pour", type: "select", required: true, options: AUDIENCES },
-      { name: "pour_qui", label: "Spécialement pour (facultatif)", type: "personnes", help: "Choisissez une ou plusieurs personnes : seules elles (et les admins) verront ce contenu et recevront sa notification. Vide : selon « C'est pour »." },
+      { name: "audience", label: "C'est pour", type: "audience-pour", required: true, missingMessage: "Choisissez « C'est pour » (et au moins une personne pour « Spécialement pour »)." },
       { name: "title", label: "Titre", type: "text", required: true },
       { name: "image_url", label: "Image", type: "file", required: true, accept: "image/*" },
       // 1.4.15 : affichée en haut de la photo (ex. : « Moment fort de l'Église »).
@@ -483,8 +474,7 @@ export const SECTIONS = [
     listColumns: ["title"],
     thumbField: "image_url",
     fields: [
-      { name: "audience", label: "C'est pour", type: "select", required: true, options: AUDIENCES },
-      { name: "pour_qui", label: "Spécialement pour (facultatif)", type: "personnes", help: "Choisissez une ou plusieurs personnes : seules elles (et les admins) verront ce contenu et recevront sa notification. Vide : selon « C'est pour »." },
+      { name: "audience", label: "C'est pour", type: "audience-pour", required: true, missingMessage: "Choisissez « C'est pour » (et au moins une personne pour « Spécialement pour »)." },
       { name: "title", label: "Titre", type: "text", required: true },
       { name: "auteur", label: "Auteur", type: "text" },
       { name: "image_url", label: "Image (couverture)", type: "file", accept: "image/*" },

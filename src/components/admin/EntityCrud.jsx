@@ -320,11 +320,14 @@ export default function EntityCrud({
   // « C'est pour » (Tout le monde / Membre / VIP) : changement rapide depuis la liste, sans ouvrir la fiche.
   // Les liens de playlist du contenu suivent (le serveur filtre aussi les titres des playlists).
   const avecAudience = fields.some((f) => f.name === "audience");
+  // 1.4.36 : un contenu « Spécialement pour » se modifie dans sa fiche (choix des personnes) ; ici, choisir un
+  // niveau retire les personnes choisies.
   const changerAudience = async (item, audience) => {
-    if (!audience || item.audience === audience) return;
-    setItems((l) => l.map((x) => (x.id === item.id ? { ...x, audience } : x)));
+    const special = Array.isArray(item.pour_qui) && item.pour_qui.length > 0;
+    if (!audience || audience === "__special" || (item.audience === audience && !special)) return;
+    setItems((l) => l.map((x) => (x.id === item.id ? { ...x, audience, pour_qui: [] } : x)));
     try {
-      await base44.entities[entity].update(item.id, { audience });
+      await base44.entities[entity].update(item.id, special ? { audience, pour_qui: [] } : { audience });
       const liens = await base44.entities.PlaylistTrack.filter({ track_id: item.id }, "-created_date", 50).catch(() => []);
       await Promise.all((liens || []).map((l) => base44.entities.PlaylistTrack.update(l.id, { audience })));
     } catch (e) {
@@ -886,7 +889,7 @@ export default function EntityCrud({
 
                 {avecAudience && !readOnly && (
                   <select
-                    value={item.audience || ""}
+                    value={Array.isArray(item.pour_qui) && item.pour_qui.length ? "__special" : item.audience || ""}
                     onChange={(e) => changerAudience(item, e.target.value)}
                     onPointerDown={(e) => e.stopPropagation()}
                     aria-label="C'est pour"
@@ -899,6 +902,7 @@ export default function EntityCrud({
                   >
                     <option value="" disabled>À classer</option>
                     {AUDIENCES.map((a) => <option key={a.value} value={a.value}>{a.label}</option>)}
+                    <option value="__special" disabled>Spécialement pour…</option>
                   </select>
                 )}
 

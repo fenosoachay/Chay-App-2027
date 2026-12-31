@@ -99,7 +99,7 @@ export default function CibleNotificationAccueil() {
 
   let titre = "Chargement…";
   let sousTitre = "";
-  let corps = <ChargementChay className="py-6" taille="h-10 w-10" />; // 1.4.35 : connexion lente
+  let corps = <ChargementChay className="py-6" taille="sm" />; // 1.4.35 : connexion lente
   if (introuvable) {
     titre = "Contenu introuvable";
     corps = <p className="text-sm text-foreground/60">Ce contenu n'est plus disponible.</p>;

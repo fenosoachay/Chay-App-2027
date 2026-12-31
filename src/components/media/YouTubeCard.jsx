@@ -1,14 +1,12 @@
 import React from "react";
+import { miniatureYoutube, miniatureYoutubeSecours } from "@/lib/youtubeEmbed";
 import { Play } from "lucide-react";
 import CompteurVues from "@/components/media/CompteurVues";
 import BadgeAudience from "@/components/media/BadgeAudience";
 
-function ytThumb(id) {
-  return `https://img.youtube.com/vi/${id}/hqdefault.jpg`;
-}
 
 export default function YouTubeCard({ video, index = 0, playingIndex = -1, onPlay }) {
-  const thumb = video.cover_url || video.thumbnail_url || ytThumb(video.youtube_id);
+  const thumb = miniatureYoutube(video); // 1.4.36
   const isPlaying = playingIndex === index;
 
   return (
@@ -24,6 +22,7 @@ export default function YouTubeCard({ video, index = 0, playingIndex = -1, onPla
             src={thumb}
             alt={video.title}
             loading="lazy"
+            onError={(e) => { const s = miniatureYoutubeSecours(video); if (s && e.currentTarget.src !== s) e.currentTarget.src = s; }}
             className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition duration-500"
           />
           {isPlaying && (

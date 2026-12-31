@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { miniatureYoutube, miniatureYoutubeSecours } from "@/lib/youtubeEmbed";
 import { useCibleMedia } from "@/lib/cibleMedia";
 import { useLocation, useSearchParams } from "react-router-dom";
 import { AlertTriangle, Lock, LockOpen, Settings2, Trash2 } from "lucide-react";
@@ -21,7 +22,7 @@ const SECTION_LABELS = { culte: "Culte", louange: "Louange", celebration: "Cél�
 
 // Miniature YouTube par défaut (utilisée pour détecter les vidéos supprimées).
 function ytThumbUrl(id) {
-  return `https://img.youtube.com/vi/${id}/hqdefault.jpg`;
+  return miniatureYoutube({ youtube_id: id }) || `https://img.youtube.com/vi/${id}/hqdefault.jpg`;
 }
 
 // Détection des vidéos supprimées/introuvables sur YouTube : la miniature
@@ -222,7 +223,7 @@ export default function YouTubeCategoryView({ section, youtube = [], targetVideo
       engine: "youtube",
       title: item.title || "Vidéo YouTube",
       subtitle: `${nomSection}${shuffleRef.current?.shuffleOn ? " · Aléatoire" : ""}`,
-      artwork: item.thumbnail_url || item.cover_url || `https://img.youtube.com/vi/${item.youtube_id}/hqdefault.jpg`,
+      artwork: miniatureYoutube(item), // 1.4.36
       source: item.youtube_id,
       vue: { type: "youtube", id: item.id }, // compteur de vues : +1 à la moitié
       isPlaying: true,
@@ -241,7 +242,8 @@ export default function YouTubeCategoryView({ section, youtube = [], targetVideo
         id: entry.id,
         title: entry.title,
         source: entry.youtube_id,
-        artwork: entry.thumbnail_url || entry.cover_url || null,
+        artwork: miniatureYoutube(entry) || null, // 1.4.36 : toujours une miniature (avant : seulement avec couverture)
+        artworkSecours: miniatureYoutubeSecours(entry) || null,
       })),
       queueIndex: index,
       // Toucher un titre de la file « À suivre » : lecture de cette vidéo, la suite continue après elle.

@@ -1,6 +1,6 @@
 import React, { useEffect } from "react";
 import { WifiOff, RefreshCw } from "lucide-react";
-import BrandLogo from "@/components/BrandLogo";
+import TableauChay from "@/components/TableauChay";
 import { useToast } from "@/components/ui/use-toast";
 import { APP_VERSION } from "@/lib/appVersion";
 import { OFFLINE_PATTERN } from "@/lib/mediaConstants";
@@ -52,7 +52,7 @@ export default function AppLoader({ offline, retry }) {
 
   return (
     <div data-chay-loading="true" role="status" aria-live="polite" className="fixed inset-0 grid place-items-center bg-background">
-      <BrandLogo className="chay-logo-clignote h-14 w-14" /> {/* 1.4.35 : logo Chay qui clignote */}
+      <TableauChay /> {/* 1.4.36 : CHAY.FR en tableau d'aéroport */}
       <span className="sr-only">Chargement de l'application…</span>
     </div>
   );
