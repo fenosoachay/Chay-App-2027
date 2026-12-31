@@ -62,3 +62,17 @@ test('script sh : se lance, protège les adresses (& ? \'), écrit pid et fin', 
   assert.ok(readFileSync(join(dossier, 'ffmpeg.args'), 'utf8').split('\n').includes("https://src/it's.mp4"));
   assert.equal(existsSync(join(dossier, 'sortie.mp4')), false, 'sortie supprimée après envoi');
 });
+
+test('1.4.36 : vidéo trop lourde (multimédia) convertie, avec débit plafonné ; messages inchangés', () => {
+  const cv = chargerLib('conversionVideo.js');
+  const lourde = { streams: [{ codec_type: 'video', codec_name: 'h264', pix_fmt: 'yuv420p', width: 1920, height: 1080, level: 40, profile: 'High' }], format: { bit_rate: '28400000' } };
+  assert.equal(cv.analyse(lourde).convertir, false); // messages : pas de limite de débit
+  const a = cv.analyse(lourde, { debitMax: 4000000 });
+  assert.equal(a.convertir, true);
+  assert.equal(a.raison, 'trop_lourde');
+  assert.equal(cv.analyse({ ...lourde, format: { bit_rate: '2500000' } }, { debitMax: 4000000 }).convertir, false);
+  const args = cv.argsFfmpeg('in', 'out', false, 1920, 22, cv.DEBIT_LECTURE);
+  assert.deepEqual(args.slice(args.indexOf('-maxrate'), args.indexOf('-maxrate') + 4), ['-maxrate', '3500000', '-bufsize', '7000000']);
+  assert.equal(cv.argsFfmpeg('in', 'out', false).includes('-maxrate'), false);
+  assert.ok(cv.argsProbe('x').includes('-show_format'));
+});

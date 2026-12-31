@@ -39,7 +39,7 @@ cronAdd('conversion_multimedia', '*/2 * * * *', () => {
       headers: cfg.acl ? { 'x-amz-acl': cfg.acl } : {},
       accessKeyId: cfg.accessKeyId, secretAccessKey: cfg.secretAccessKey, region: cfg.region, service: 's3',
     });
-    const texte = cm.script({ dossier, argsFfmpeg: cv.argsFfmpeg(info.url, `${dossier}/sortie.mp4`, info.hdr, 1920, 22), urlEnvoi, acl: cfg.acl });
+    const texte = cm.script({ dossier, argsFfmpeg: cv.argsFfmpeg(info.url, `${dossier}/sortie.mp4`, info.hdr, 1920, 22, cv.DEBIT_LECTURE), urlEnvoi, acl: cfg.acl });
     $os.writeFile(`${dossier}/convertir.sh`, texte, 0o700);
     // Lancé détaché (le sh intermédiaire rend la main tout de suite : pas de processus zombie).
     $os.cmd('sh', '-c', `setsid sh ${cm.sh(`${dossier}/convertir.sh`)} > /dev/null 2>&1 < /dev/null &`).run();
@@ -101,7 +101,8 @@ cronAdd('conversion_multimedia', '*/2 * * * *', () => {
       examinees += 1;
       let a;
       try {
-        a = cv.analyse(JSON.parse(toString($os.cmd('timeout', '120', 'ffprobe', ...cv.argsProbe(url)).output())));
+        // 1.4.36 : aussi les vidéos trop lourdes pour le téléphone (au-delà de 4 Mb/s).
+        a = cv.analyse(JSON.parse(toString($os.cmd('timeout', '120', 'ffprobe', ...cv.argsProbe(url)).output())), { debitMax: 4000000 });
       } catch (_) {
         etat[k] = { url, etat: 'illisible', col, id: r.id }; // examen impossible : on n'insiste pas
         sauver();

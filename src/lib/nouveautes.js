@@ -32,6 +32,7 @@ export const NOUVEAUTES = [
       n("multimedia", "Galerie : réactions partout", "Réactions, vues et commentaires sur toutes les photos, dans les playlists comme dans les sous-playlists."),
       n("multimedia", "Miniatures YouTube", "Toutes les vidéos YouTube ont leur miniature, aussi dans la liste « À suivre »."),
       n("multimedia", "Vidéos sans couverture", "Une image de la vidéo s'affiche à la place du motif."),
+      n("multimedia", "Vidéos plus rapides", "Les vidéos démarrent plus vite : fichiers allégés et lecture dès les premières secondes."),
       n("messages", "Photos : copier et télécharger", "Deux boutons sur chaque photo reçue : la copier, ou l'enregistrer dans la galerie."),
       nAdmin("application", "Admin : « C'est pour » en une liste", "Utilisateur, Membre, VIP ou Spécialement pour… (choix des personnes)."),
     ],

@@ -16,7 +16,10 @@ const flux = (probe, type) => ((probe && probe.streams) || []).find((s) => s && 
  * Faut-il convertir ? { convertir, hdr, raison }.
  * Déjà lisible partout : H.264 8 bits 4:2:0, SDR, 1920 px au plus, son AAC/MP3 (ou sans son).
  */
-function analyse(probe) {
+// 1.4.36 : `debitMax` (bits/s, multimédia) : une vidéo plus lourde (ex. 28 Mb/s) est convertie aussi, pour qu'elle
+// démarre vite en 4G (débit limité à DEBIT_LECTURE).
+const DEBIT_LECTURE = 3500000;
+function analyse(probe, { debitMax = 0 } = {}) {
   const v = flux(probe, 'video');
   if (!v) return { convertir: false, hdr: false, raison: 'pas_de_video' };
   const hdr = TRANSFERTS_HDR.indexOf(String(v.color_transfer || '')) >= 0;
@@ -32,6 +35,8 @@ function analyse(probe) {
   // 1.4.33 : H.264 de niveau > 4.2 (ex. 1440p niveau 5.0) : refusé par le décodeur de beaucoup de téléphones.
   if (v.codec_name === 'h264' && Number(v.level) > 42) raisons.push('niveau');
   if (a && AUDIO_OK.indexOf(String(a.codec_name || '')) < 0) raisons.push(`son_${a.codec_name || 'inconnu'}`);
+  const debit = Number((probe && probe.format && probe.format.bit_rate) || v.bit_rate || 0);
+  if (debitMax > 0 && debit > debitMax) raisons.push('trop_lourde');
   return { convertir: raisons.length > 0, hdr, raison: raisons.join(',') || 'deja_lisible' };
 }
 
@@ -39,7 +44,7 @@ function analyse(probe) {
  * Arguments ffmpeg : MP4 H.264 8 bits, `cote` px au plus sur le grand côté (1280 pour les messages ; 1920 pour
  * les films du multimédia, 1.4.33), son AAC stéréo, lecture rapide.
  */
-function argsFfmpeg(entree, sortie, hdr, cote = 1280, crf = 24) {
+function argsFfmpeg(entree, sortie, hdr, cote = 1280, crf = 24, debitMaxLecture = 0) {
   const echelle = `scale='if(gte(iw,ih),min(${cote},iw),-2)':'if(gte(iw,ih),-2,min(${cote},ih))'`;
   // HDR -> SDR : linéarisation, couleurs BT.709, tonemap (sinon couleurs délavées ou trop sombres).
   const vf = hdr
@@ -51,6 +56,8 @@ function argsFfmpeg(entree, sortie, hdr, cote = 1280, crf = 24) {
     '-map', '0:v:0', '-map', '0:a:0?',
     '-vf', vf,
     '-c:v', 'libx264', '-preset', 'veryfast', '-crf', String(crf), '-profile:v', 'high', '-level:v', '4.1',
+    // 1.4.36 : plafond de débit (multimédia) : lecture fluide en 4G.
+    ...(debitMaxLecture > 0 ? ['-maxrate', String(debitMaxLecture), '-bufsize', String(debitMaxLecture * 2)] : []),
     '-c:a', 'aac', '-b:a', '128k', '-ac', '2',
     '-movflags', '+faststart', '-max_muxing_queue_size', '1024',
     sortie,
@@ -58,7 +65,7 @@ function argsFfmpeg(entree, sortie, hdr, cote = 1280, crf = 24) {
 }
 
 /** Arguments ffprobe (JSON des flux). */
-const argsProbe = (entree) => ['-v', 'error', '-show_streams', '-of', 'json', entree];
+const argsProbe = (entree) => ['-v', 'error', '-show_streams', '-show_format', '-of', 'json', entree]; // 1.4.36 : + débit
 
 /** Nom affiché après conversion : même nom, extension .mp4. */
 function nomMp4(nom) {
@@ -83,4 +90,4 @@ function apresConversion(pj, url) {
 /** Pièce jointe marquée (en_cours, inutile, echec) sans changer la vidéo. */
 const marquee = (pj, etat) => Object.assign({}, pj, { conversion: etat });
 
-module.exports = { TRANSFERTS_HDR, COTE_MAX, JOURS_MAX, analyse, argsFfmpeg, argsProbe, nomMp4, aTraiter, apresConversion, marquee };
+module.exports = { TRANSFERTS_HDR, COTE_MAX, JOURS_MAX, DEBIT_LECTURE, analyse, argsFfmpeg, argsProbe, nomMp4, aTraiter, apresConversion, marquee };
