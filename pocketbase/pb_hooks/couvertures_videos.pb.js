@@ -1,8 +1,8 @@
 /// <reference path="../pb_data/types.d.ts" />
 // 1.4.36 — Vidéos du multimédia sans couverture : une image de la vidéo devient sa couverture (lib/couverturesVideos.js).
-// Toutes les 3 minutes, une vidéo à la fois (la plus récente d'abord) ; ffmpeg ne lit que le début du fichier.
+// Chaque minute, une vidéo à la fois (la plus récente d'abord) ; ffmpeg ne lit que le début du fichier.
 // État : <pb_data>/.couvertures-videos/etat.json. Journal : [couverturesVideos] …  Prérequis : ffmpeg, curl.
-cronAdd('couvertures_videos', '*/3 * * * *', () => {
+cronAdd('couvertures_videos', '* * * * *', () => {
   const cvv = require(`${__hooks}/lib/couverturesVideos.js`);
   const lib = require(`${__hooks}/lib/televersement.js`);
   const sigv4 = require(`${__hooks}/lib/sigv4.js`);

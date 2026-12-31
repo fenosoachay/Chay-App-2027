@@ -37,8 +37,9 @@ function Affiche({ v, cible, chargement, onOuvrir, refNoeud }) {
         {v.cover_url ? (
           <img src={v.cover_url} alt="" loading="lazy" className="h-full w-full object-cover transition duration-300 group-hover:scale-105" />
         ) : (
-          // Sans miniature : une image de la vidéo.
-          <video src={`${v.video_url}#t=5`} poster={IMAGE_ATTENTE} preload="metadata" muted playsInline className="pointer-events-none h-full w-full object-cover" />
+          // 1.4.36 : plus de vidéo chargée par affiche (ralentissait tout) : image d'attente, le temps que le serveur
+          // crée la couverture à partir de la vidéo (couvertures_videos).
+          <img src={IMAGE_ATTENTE} alt="" className="h-full w-full object-cover" />
         )}
         <span className="absolute inset-0 grid place-items-center bg-black/0 transition group-hover:bg-black/30">
           <span className={`grid h-11 w-11 place-items-center rounded-full bg-black/55 text-white transition ${chargement ? "opacity-100" : "opacity-0 group-hover:opacity-100"}`}>

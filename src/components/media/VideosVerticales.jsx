@@ -54,8 +54,9 @@ export default function VideosVerticales({ pistes, descriptions, titre, cibleId,
             {v.cover_url ? (
               <img src={v.cover_url} alt="" loading="lazy" className="h-full w-full object-cover" />
             ) : (
-              // Sans image d'aperçu : première image de la vidéo.
-              <video src={`${v.video_url}#t=0.1`} poster={IMAGE_ATTENTE} preload="metadata" muted playsInline className="pointer-events-none h-full w-full object-cover" />
+              // 1.4.36 : plus de vidéo chargée dans chaque case (des dizaines de téléchargements à la fois ralentissaient
+              // la lecture) : image d'attente, le temps que le serveur crée la couverture (couvertures_videos).
+              <img src={IMAGE_ATTENTE} alt="" className="h-full w-full object-cover" />
             )}
             <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent px-2 pb-1.5 pt-6 text-left">
               <Play className="mb-0.5 h-3.5 w-3.5 text-white" fill="currentColor" aria-hidden="true" />
