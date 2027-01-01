@@ -31,6 +31,7 @@ export const NOUVEAUTES = [
       n("bible", "Bible : pas de surlignage surprise", "Un verset n'est surligné que s'il est demandé (lien, recherche, notification)."),
       n("bible", "Recherche plus souple", "Fautes d'orthographe, accents oubliés ou mot coupé : les versets les plus proches s'affichent."),
       n("bible", "Assistant : retrouver un verset", "« Un verset qui dit… » : l'assistant retrouve le verset, même cité de mémoire."),
+      n("application", "Nouveau chargement doré", "CHAY.FR en lettres d'or qui dansent, avec un reflet qui glisse."),
       n("multimedia", "Vidéos datées", "La date de publication s'affiche devant le titre (ex. 01.01.27 · Titre)."),
     ],
   },

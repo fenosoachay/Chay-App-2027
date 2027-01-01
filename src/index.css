@@ -808,3 +808,34 @@ html[data-police-grande] .flex:not(.flex-col):not([data-barre-icones]) > .flex-1
 @keyframes chay-logo-clignote { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .3; transform: scale(.94); } }
 .chay-logo-clignote { animation: chay-logo-clignote 1.3s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .chay-logo-clignote { animation-duration: 2.6s; } }
+
+/* 1.4.37 : chargement « vague dorée » (VagueChay) : Playfair Display italique, embarquée (public/fonts). */
+.vague-chay {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-style: italic;
+  font-weight: 700;
+  line-height: 1.3;
+  padding: 0.35em 0.15em 0.1em;
+}
+.vague-chay span {
+  display: inline-block;
+  background: linear-gradient(100deg, #9a6a16 0%, #e8b64a 40%, #fff1c2 50%, #e8b64a 60%, #9a6a16 100%);
+  background-size: 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: vague-chay-saut 2s ease-in-out infinite, vague-chay-or 2s linear infinite;
+}
+@keyframes vague-chay-saut {
+  0%, 100% { transform: translateY(0) scale(1); }
+  30% { transform: translateY(-0.3em) scale(1.12); }
+  60% { transform: translateY(0) scale(1); }
+}
+@keyframes vague-chay-or {
+  0% { background-position: 100% 0; }
+  100% { background-position: -100% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vague-chay span { animation: none; background-position: 50% 0; }
+}
+[data-reduce-motion] .vague-chay span { animation: none; background-position: 50% 0; }

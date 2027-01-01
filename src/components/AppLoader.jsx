@@ -1,6 +1,6 @@
 import React, { useEffect } from "react";
 import { WifiOff, RefreshCw } from "lucide-react";
-import TableauChay from "@/components/TableauChay";
+import VagueChay from "@/components/VagueChay";
 import { useToast } from "@/components/ui/use-toast";
 import { APP_VERSION } from "@/lib/appVersion";
 import { OFFLINE_PATTERN } from "@/lib/mediaConstants";
@@ -52,7 +52,7 @@ export default function AppLoader({ offline, retry }) {
 
   return (
     <div data-chay-loading="true" role="status" aria-live="polite" className="fixed inset-0 grid place-items-center bg-background">
-      <TableauChay /> {/* 1.4.36 : CHAY.FR en tableau d'aéroport */}
+      <VagueChay /> {/* 1.4.37 : CHAY.FR en vague dorée */}
       <span className="sr-only">Chargement de l'application…</span>
     </div>
   );
