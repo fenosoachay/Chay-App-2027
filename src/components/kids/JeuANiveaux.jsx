@@ -85,8 +85,8 @@ export default function JeuANiveaux({ jeu, profil = null, consigne, couleur = "f
       <div className="mb-3 flex items-center justify-between">
         <button type="button" onClick={() => setNiveau(null)} className="rounded-full bg-muted px-3 py-1.5 text-sm font-bold">Niveaux</button>
         <span className={`rounded-full bg-gradient-to-br ${couleur} px-3 py-1 text-sm font-black text-white`}>Niveau {niveau}</span>
-        <button type="button" onClick={() => commencer(niveau)} aria-label="Nouvelle partie" className="grid h-9 w-9 place-items-center rounded-full bg-muted">
-          <RotateCcw className="h-4 w-4" />
+        <button type="button" onClick={() => commencer(niveau)} title="Nouvelle partie" className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-muted px-3 text-sm font-bold">
+          <RotateCcw className="h-4 w-4" /> Recommencer
         </button>
       </div>
       <div className="relative">

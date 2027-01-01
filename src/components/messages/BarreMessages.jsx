@@ -20,7 +20,8 @@ export default function BarreMessages({ nonLus = 0 }) {
   const { pathname } = useLocation();
   return (
     <nav aria-label="Messages" className="fixed bottom-0 inset-x-0 z-40 bg-background px-3" style={{ paddingBottom: "var(--sa-bottom)" }}>
-      <div data-barre-icones className="mx-auto max-w-md flex items-center justify-around rounded-full border border-border bg-background/90 backdrop-blur-xl px-1.5 py-1 glow-soft">
+      {/* 1.4.37 : data-rangee-fixe et non data-barre-icones (qui réduisait chaque onglet à un carré et cachait les libellés). */}
+      <div data-rangee-fixe className="mx-auto max-w-md flex flex-nowrap items-center justify-around rounded-full border border-border bg-background/90 backdrop-blur-xl px-1.5 py-1 glow-soft">
         {ONGLETS_MESSAGES.map((o) => {
           const Icone = o.icon;
           const actif = o.exact ? pathname === o.to : pathname.startsWith(o.to);
@@ -29,7 +30,8 @@ export default function BarreMessages({ nonLus = 0 }) {
               <span className={`grid h-8 w-8 place-items-center rounded-full transition-all ${actif ? "brand-gradient text-white shadow-sm" : "text-foreground/55"}`}>
                 <Icone className="h-[18px] w-[18px]" strokeWidth={actif ? 2.5 : 2} />
               </span>
-              <span className={`truncate text-[0.625rem] font-bold ${actif ? "text-foreground" : "text-foreground/55"}`}>{o.label}</span>
+              {/* Libellé sur une ligne, plafonné (grande police : reste lisible sans déborder). */}
+              <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", fontSize: "min(0.625rem, 11px)" }} className={`max-w-full font-bold ${actif ? "text-foreground" : "text-foreground/55"}`}>{o.label}</span>
               {o.to === "/messages" && nonLus > 0 && (
                 <span className="absolute right-[18%] top-0 min-w-[15px] h-[15px] px-0.5 grid place-items-center rounded-full bg-primary text-primary-foreground text-[0.625rem] font-bold border-2 border-background">
                   {nonLus > 99 ? "99+" : nonLus}

@@ -455,7 +455,7 @@ video {
   context-menu: none;
 }
 
-/* ── Grande police (Paramètres > Affichage, 150 % à 200 %, src/lib/taillePolice.js) ──────────────────────
+/* ── Grande police (Paramètres > Affichage, dès 105 % : 1.4.37, src/lib/taillePolice.js) ──────────────────
    Les textes ne sont jamais coupés : titres et libellés tronqués passent à la ligne, les mots longs se
    coupent plutôt que de déborder ; les rangées d'icônes passent à la ligne au lieu de sortir de l'écran. */
 html[data-police-grande] h1,
@@ -467,7 +467,23 @@ html[data-police-grande] .whitespace-nowrap {
   white-space: normal;
   overflow: visible;
   text-overflow: clip;
-  overflow-wrap: anywhere;
+  /* 1.4.37 : break-word (et non anywhere) : un mot n'est coupé que s'il ne tient pas seul sur une ligne ;
+     « anywhere » laissait les onglets et boutons se réduire et couper « Validées » en deux. */
+  overflow-wrap: break-word;
+}
+/* 1.4.37 : onglets (Toutes, En attente, Validées…) : chaque onglet garde son mot entier sur une ligne, et la
+   barre d'onglets passe à la ligne au lieu d'écraser les onglets (« Valid-ées »). */
+html[data-police-grande] [role="tablist"] {
+  display: flex !important;
+  flex-wrap: wrap;
+  height: auto;
+  justify-content: flex-start;
+  gap: 0.25rem;
+}
+html[data-police-grande] [role="tablist"] > [role="tab"] {
+  white-space: nowrap;
+  overflow-wrap: normal;
+  flex: 1 0 auto;
 }
 html[data-police-grande] .line-clamp-1,
 html[data-police-grande] .line-clamp-2 {
@@ -476,7 +492,7 @@ html[data-police-grande] .line-clamp-2 {
   overflow: visible;
 }
 html[data-police-grande] .display-fluid {
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 html[data-police-grande] [data-rangee-souple] {
   flex-wrap: wrap;
@@ -502,10 +518,10 @@ html[data-police-grande] [data-barre-icones] img {
 }
 /* Rangées (texte + boutons) : à grande police, les boutons passent à la ligne au lieu d'écraser le texte
    (un bloc flex-1 garde au moins 60 % de la largeur de l'écran). */
-html[data-police-grande] .flex:not(.flex-col):not([data-barre-icones]) {
+html[data-police-grande] .flex:not(.flex-col):not([data-barre-icones]):not([data-rangee-fixe]) {
   flex-wrap: wrap;
 }
-html[data-police-grande] .flex:not(.flex-col):not([data-barre-icones]) > .flex-1 {
+html[data-police-grande] .flex:not(.flex-col):not([data-barre-icones]):not([data-rangee-fixe]) > .flex-1 {
   min-width: min(60vw, 100%);
 }
 

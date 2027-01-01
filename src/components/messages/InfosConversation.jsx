@@ -315,7 +315,7 @@ export default function InfosConversation({ titre, avatar, autreId, messages, no
               photos.length ? (
                 <div className="grid grid-cols-3 gap-1">
                   {photos.slice().reverse().map((m) => (
-                    <button key={m.id} type="button" onClick={() => onVoirPhoto(m)} className="aspect-square overflow-hidden rounded-[6px] bg-muted">
+                    <button key={m.id} type="button" onClick={() => onVoirPhoto(m)} aria-label="Voir la photo" className="aspect-square overflow-hidden rounded-[6px] bg-muted">
                       <img src={m.image_url} alt="" loading="lazy" className="h-full w-full object-cover" />
                     </button>
                   ))}

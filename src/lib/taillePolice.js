@@ -4,8 +4,12 @@
 
 export const CLE_TAILLE_POLICE = "chay-taille-police"; // synchronisée avec le script de index.html
 export const TAILLES_POLICE = [100, 105, 110, 115, 120, 125, 130, 135, 140, 145, 150];
-/** À partir de cette taille, les titres et textes tronqués passent à la ligne (styles de src/index.css). */
-export const SEUIL_GRANDE_POLICE = 150;
+/**
+ * À partir de cette taille, les titres et textes tronqués passent à la ligne et les rangées se replient
+ * (styles de src/index.css). 1.4.37 : dès 105 % (avant : 150 %) : entre 105 et 145 %, les boutons gardaient
+ * leur taille et écrasaient le texte (libellés coupés lettre par lettre, titres réduits à une lettre).
+ */
+export const SEUIL_GRANDE_POLICE = 105;
 
 /** Taille retenue : un palier de 5 entre 100 et 150 (une ancienne taille 175 ou 200 devient 150). */
 export function normaliserTaille(v) {

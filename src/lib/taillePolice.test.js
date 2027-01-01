@@ -26,6 +26,8 @@ test("100 % à 150 % par paliers de 5 %, enregistré sur l'appareil, appliqué �
   assert.ok("policeGrande" in f.html.dataset);
   appliquerTaillePolice(125, f.doc);
   assert.equal(f.html.style.fontSize, "calc(var(--chay-base, 16px) * 1.25)");
+  assert.ok("policeGrande" in f.html.dataset); // 1.4.37 : rangées souples dès 105 %
+  appliquerTaillePolice(100, f.doc);
   assert.equal("policeGrande" in f.html.dataset, false);
   appliquerTaillePolice(100, f.doc);
   assert.equal(f.html.style.fontSize, "");
@@ -36,7 +38,7 @@ test("avant le premier rendu (public/demarrage.js) et réglage dans Paramètres 
   const html = lire("public/demarrage.js");
   assert.match(html, /localStorage\.getItem\("chay-taille-police"\)/);
   assert.match(html, /t = t >= 150 \? 150 : Math\.round\(t \/ 5\) \* 5;/);
-  assert.match(html, /if \(t >= 150\) h\.setAttribute\("data-police-grande", ""\);/);
+  assert.match(html, /if \(t >= 105\) h\.setAttribute\("data-police-grande", ""\);/);
   const d = lire("src/components/settings/DisplaySection.jsx");
   assert.match(d, /Taille du texte/);
   assert.match(d, /onChange=\{\(e\) => setTaille\(enregistrerTaillePolice\(e\.target\.value\)\)\}/);
@@ -58,7 +60,7 @@ test("utilisable à 200 % : plus de tailles de texte en px, titres et rangées q
   assert.deepEqual(enPx, []);
   const css = lire("src/index.css");
   assert.match(css, /html\[data-police-grande\] h1,/);
-  assert.match(css, /html\[data-police-grande\] \.flex:not\(\.flex-col\):not\(\[data-barre-icones\]\) \{\s*flex-wrap: wrap;/);
+  assert.match(css, /html\[data-police-grande\] \.flex:not\(\.flex-col\):not\(\[data-barre-icones\]\):not\(\[data-rangee-fixe\]\) \{\s*flex-wrap: wrap;/);
   assert.match(css, /> \.flex-1 \{\s*min-width: min\(60vw, 100%\);/);
   assert.match(css, /width: clamp\(40px, 11vw, 56px\);/);
   assert.equal((lire("src/components/Layout.jsx").match(/data-barre-icones className=/g) || []).length, 3);

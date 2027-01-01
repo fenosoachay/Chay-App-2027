@@ -206,8 +206,8 @@ export default function Voiture({ profil = null }) {
             {coups}<span className="text-sm font-bold text-foreground/40"> / {minimum}</span>
           </motion.p>
         </div>
-        <button type="button" onClick={() => commencer(niveau)} aria-label="Recommencer" className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-card ring-1 ring-border">
-          <RotateCcw className="h-5 w-5" />
+        <button type="button" onClick={() => commencer(niveau)} title="Recommencer" className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-2xl bg-card px-3 text-sm font-bold ring-1 ring-border">
+          <RotateCcw className="h-5 w-5" /> Recommencer
         </button>
       </div>
 

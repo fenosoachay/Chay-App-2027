@@ -19,6 +19,7 @@ import { ENTITES_ATTENTION, notifierAutomatiquement, texteAttention } from "@/li
 import { Image } from "@/components/ui/image";
 import { AUDIENCES } from "@/lib/audience";
 import EntityForm from "@/components/admin/EntityForm";
+import { VignetteApercu } from "@/components/admin/ApercuContenu";
 import CreatePlaylistModal from "@/components/media/CreatePlaylistModal";
 import PlaylistCover from "@/components/media/PlaylistCover";
 import ListeTriable from "@/components/media/ListeTriable";
@@ -867,6 +868,8 @@ export default function EntityCrud({
                     <Image src={item[thumbField]} fittingType="fill" className="h-full w-full" />
                   </div>
                 )}
+                {/* 1.4.37 : aperçu (vidéo, musique, prédication, photo, YouTube, fichier) : vignette ici, œil à droite. */}
+                {!(thumbField && item[thumbField]) && <VignetteApercu item={item} fields={fields} titre={titreDe(item)} avecVignette />}
 
                 <div className="flex-1 min-w-0">
                   <div className="font-bold text-sm truncate">
@@ -906,6 +909,7 @@ export default function EntityCrud({
                   </select>
                 )}
 
+                <VignetteApercu item={item} fields={fields} titre={titreDe(item)} avecVignette={false} />
                 {!readOnly && (
                   <>
                     {ENTITES_ATTENTION[entity] && (

@@ -31,6 +31,6 @@
     h.style.fontSize = "calc(var(--chay-base, 16px) * " + t / 100 + ")";
     h.style.setProperty("--chay-zoom", String(t / 100));
     h.setAttribute("data-police", String(t));
-    if (t >= 150) h.setAttribute("data-police-grande", "");
+    if (t >= 105) h.setAttribute("data-police-grande", ""); // 1.4.37 : dès 105 % (src/lib/taillePolice.js)
   } catch (e) {}
 })();

@@ -182,7 +182,7 @@ export default function MediaUploader({ onClose, onSaved }) {
           <h2 className="font-display font-extrabold text-xl flex items-center gap-2">
             <Upload className="h-5 w-5 text-primary" /> Importer un contenu
           </h2>
-          <button onClick={onClose} className="h-8 w-8 grid place-items-center rounded-full hover:bg-muted"><X className="h-4 w-4" /></button>
+          <button type="button" onClick={onClose} aria-label="Fermer" title="Fermer" className="h-8 w-8 grid place-items-center rounded-full hover:bg-muted"><X className="h-4 w-4" /></button>
         </div>
 
         <form onSubmit={submit} className="p-6 space-y-5 max-h-[75vh] overflow-y-auto">

@@ -2,13 +2,14 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import confetti from "@/lib/confettis";
 import { motion } from "framer-motion";
-import { ArrowLeft, Lock, RotateCcw, Star } from "lucide-react";
+import { ArrowLeft, BookOpen, Lock, RotateCcw, Sparkles, Star } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { enregistrerScore } from "@/lib/scoreBoard";
 import { jouerSon } from "@/lib/sonsJeu";
 import { chargerProgresJeu, enregistrerProgresJeu } from "@/lib/progresJeu";
 import BoutonSon from "@/components/BoutonSon";
+import { VERSETS_FRONDE, indicesCaches, motNu, motsVerset, versetNiveau, versetsCollectionnes } from "@/lib/versetsFronde";
 import {
   FRONDE, LARGEUR, NIVEAUX, SOL, TIRAGE_MAX, TYPES_PIERRE, auRepos, avancer, creerMonde, decorNiveau, etoilesFronde, formePierre,
   lancement, pierreSuivante, pointsFronde, pretATirer, tirer, trajectoire,
@@ -351,7 +352,7 @@ function Partie({ n, photos, onFin, onQuitter }) {
     monde.current = creerMonde(n, photos);
     tir.current = null;
     visee.current = null;
-    setEtat({ reste: monde.current.reste, cibles: monde.current.cibles.length, statut: "jeu", suivante: pierreSuivante(monde.current) });
+    setEtat({ reste: monde.current.reste, cibles: monde.current.cibles.length, total: monde.current.cibles.length, statut: "jeu", suivante: pierreSuivante(monde.current) });
     setEssai((x) => x + 1);
   }, [n, photos]);
   useEffect(() => { recommencer(); }, [recommencer]);
@@ -449,6 +450,24 @@ function Partie({ n, photos, onFin, onQuitter }) {
   };
 
   const bouton = "grid h-11 w-11 shrink-0 place-items-center rounded-full bg-black/35 text-white backdrop-blur hover:bg-black/50";
+  // 1.4.37 : verset à remplir : chaque personne éliminée dévoile un mot caché (dans l'ordre du verset).
+  const verset = versetNiveau(n);
+  const mots = motsVerset(verset.texte);
+  const caches = indicesCaches(verset.texte, etat.total || 1);
+  const devoiles = etat.statut === "gagne" ? caches.length : Math.max(0, (etat.total || 0) - (etat.cibles || 0));
+  const visibles = new Set(caches.slice(0, devoiles));
+  const [motDebloque, setMotDebloque] = useState(null);
+  const devoilesAvant = useRef(0);
+  useEffect(() => {
+    if (devoiles > devoilesAvant.current && devoiles > 0 && etat.statut === "jeu") {
+      setMotDebloque(motNu(mots[caches[devoiles - 1]]));
+      const t = setTimeout(() => setMotDebloque(null), 1600);
+      devoilesAvant.current = devoiles;
+      return () => clearTimeout(t);
+    }
+    devoilesAvant.current = devoiles;
+    return undefined;
+  }, [devoiles]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <PleinEcran tourne={tourne}>
       <canvas
@@ -469,10 +488,33 @@ function Partie({ n, photos, onFin, onQuitter }) {
         <span className="rounded-full bg-black/35 px-3 py-2 text-sm font-bold text-white backdrop-blur">🪨 {etat.reste}{etat.suivante ? ` · ${TYPES_PIERRE[etat.suivante]?.nom || ""}` : ""}</span>
         <span className="rounded-full bg-black/35 px-3 py-2 text-sm font-bold text-white backdrop-blur">🎯 {etat.cibles}</span>
         <span className="pointer-events-auto"><BoutonSon /></span>
-        <button type="button" onClick={recommencer} aria-label="Recommencer" className={`pointer-events-auto ${bouton}`}>
-          <RotateCcw className="h-5 w-5" />
+        {/* 1.4.37 : « Recommencer » écrit en toutes lettres (la flèche seule ne disait pas ce qu'elle fait). */}
+        <button type="button" onClick={recommencer} title="Recommencer le niveau" className="pointer-events-auto inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-black/35 px-3.5 text-sm font-bold text-white backdrop-blur hover:bg-black/50">
+          <RotateCcw className="h-4 w-4" /> Recommencer
         </button>
       </div>
+      {/* 1.4.37 : le verset du niveau, à remplir : les mots cachés se dévoilent à chaque personne éliminée. */}
+      <div className="pointer-events-none absolute inset-x-0 top-[4.25rem] flex justify-center px-3" style={{ paddingLeft: "max(0.75rem, var(--sa-left))", paddingRight: "max(0.75rem, var(--sa-right))" }}>
+        <p className="max-w-2xl rounded-2xl bg-black/45 px-4 py-2 text-center text-sm font-semibold leading-relaxed text-white backdrop-blur" aria-live="polite">
+          <BookOpen className="mr-1.5 inline h-4 w-4 align-[-2px] text-[#FFD23F]" aria-hidden="true" />
+          {mots.map((m, i) => (
+            <React.Fragment key={i}>
+              {i > 0 && " "}
+              {caches.includes(i) && !visibles.has(i)
+                ? <span className="inline-block min-w-[2.5em] border-b-2 border-dashed border-[#FFD23F] align-baseline" aria-label="mot caché">&nbsp;</span>
+                : <span className={caches.includes(i) ? "font-extrabold text-[#FFD23F]" : ""}>{m}</span>}
+            </React.Fragment>
+          ))}
+          <span className="ml-1.5 text-xs font-bold text-white/70">— {verset.ref}</span>
+        </p>
+      </div>
+      {motDebloque && (
+        <motion.div key={motDebloque + devoiles} initial={{ opacity: 0, y: 10, scale: 0.9 }} animate={{ opacity: 1, y: 0, scale: 1 }} className="pointer-events-none absolute inset-x-0 top-[38%] flex justify-center">
+          <span className="inline-flex items-center gap-2 rounded-full bg-[#FFD23F] px-4 py-2 text-base font-extrabold text-[#3a2600] shadow-lg">
+            <Sparkles className="h-4 w-4" /> Mot débloqué : {motDebloque}
+          </span>
+        </motion.div>
+      )}
       {etat.statut !== "jeu" && (
         <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="absolute inset-0 grid place-items-center bg-black/45 p-4">
           <div className="w-full max-w-sm rounded-[1.5rem] bg-background p-5 text-center shadow-2xl">
@@ -481,6 +523,12 @@ function Partie({ n, photos, onFin, onQuitter }) {
                 <h2 className="text-2xl font-black">🎉 Bravo !</h2>
                 <div className="my-2"><Etoiles n={etat.etoiles} taille="h-8 w-8" /></div>
                 {etat.points > 0 && <p className="text-sm font-bold text-primary">+{etat.points} points</p>}
+                {/* 1.4.37 : verset complet, rangé dans « Mes versets ». */}
+                <div className="mt-3 rounded-2xl bg-[#FFF6D6] p-3 text-left text-[#3a2600] dark:bg-[#3a2600] dark:text-[#FFE9A8]">
+                  <p className="text-xs font-extrabold uppercase tracking-wide">Verset ajouté à Mes versets</p>
+                  <p className="mt-1 text-sm font-semibold leading-relaxed">« {verset.texte} »</p>
+                  <p className="mt-0.5 text-xs font-bold opacity-75">{verset.ref}</p>
+                </div>
               </>
             ) : (
               <>
@@ -552,6 +600,8 @@ export default function ChayFronde() {
   const [photos, setPhotos] = useState([]);
   const [niveau, setNiveau] = useState(null);
   const etoiles = progres.donnees?.etoiles || {};
+  const [voirVersets, setVoirVersets] = useState(false); // 1.4.37 : « Mes versets »
+  const collection = versetsCollectionnes(progres.donnees);
   const progresRef = useRef(progres);
   progresRef.current = progres;
 
@@ -573,7 +623,11 @@ export default function ChayFronde() {
     setEtat((e) => ({ ...e, statut: "gagne", etoiles: nb, points }));
     if (!avant) enregistrerScore("fronde", { niveau: niveau + 1, etoiles: nb });
     if (nb > avant && user?.id) {
-      const donnees = { ...p.donnees, etoiles: { ...(p.donnees?.etoiles || {}), [niveau + 1]: nb } };
+      const donnees = {
+        ...p.donnees,
+        etoiles: { ...(p.donnees?.etoiles || {}), [niveau + 1]: nb },
+        versets: [...new Set([...(p.donnees?.versets || []), niveau + 1])], // 1.4.37 : « Mes versets »
+      };
       setProgres((x) => ({ ...x, donnees }));
       enregistrerProgresJeu(user.id, "fronde", p.id, donnees).then((id) => setProgres((x) => ({ ...x, id }))).catch(() => {});
     }
@@ -582,6 +636,38 @@ export default function ChayFronde() {
   if (niveau !== null) {
     return (
       <Partie key={niveau} n={niveau} photos={photos} onFin={fin} onQuitter={(suivant) => setNiveau(typeof suivant === "number" ? suivant : null)} />
+    );
+  }
+
+  if (voirVersets) {
+    return (
+      <main className="mx-auto max-w-3xl px-4 py-6 md:py-10">
+        <div className="mb-5 flex items-center gap-3">
+          <button type="button" onClick={() => setVoirVersets(false)} aria-label="Retour aux niveaux" className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-border hover:bg-muted">
+            <ArrowLeft className="h-5 w-5" />
+          </button>
+          <h1 className="min-w-0 flex-1 font-display text-3xl font-extrabold">Mes versets</h1>
+          <span className="shrink-0 text-sm font-bold text-foreground/60">{collection.length} / {NIVEAUX.length}</span>
+        </div>
+        <p className="mb-4 text-sm text-foreground/60">Chaque personne éliminée dévoile un mot ; chaque niveau gagné ajoute son verset ici.</p>
+        <ul className="space-y-2.5">
+          {NIVEAUX.map((_, i) => {
+            const v = VERSETS_FRONDE[i];
+            const a = collection.includes(i + 1);
+            return (
+              <li key={i} className={`rounded-2xl border p-3.5 ${a ? "border-[#FFD23F]/60 bg-[#FFF6D6] text-[#3a2600] dark:bg-[#3a2600]/60 dark:text-[#FFE9A8]" : "border-border bg-card"}`}>
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <span className="text-xs font-extrabold uppercase tracking-wide opacity-70">Niveau {i + 1}</span>
+                  {a ? <span className="text-xs font-bold">{v.ref}</span> : <Lock className="h-3.5 w-3.5 text-foreground/40" aria-label="pas encore collectionné" />}
+                </div>
+                <p className={`mt-1 text-sm leading-relaxed ${a ? "font-semibold" : "text-foreground/40"}`}>
+                  {a ? `« ${v.texte} »` : motsVerset(v.texte).map((m) => "_".repeat(Math.min(8, Math.max(2, m.length)))).join(" ")}
+                </p>
+              </li>
+            );
+          })}
+        </ul>
+      </main>
     );
   }
 
@@ -594,6 +680,11 @@ export default function ChayFronde() {
         <h1 className="min-w-0 flex-1 font-display text-3xl font-extrabold">Chay Fronde</h1>
         <BoutonSon />
       </div>
+      <button type="button" onClick={() => setVoirVersets(true)} className="mb-4 flex w-full items-center gap-3 rounded-2xl border border-[#FFD23F]/60 bg-[#FFF6D6] px-4 py-3 text-left text-[#3a2600] hover:brightness-95 dark:bg-[#3a2600]/60 dark:text-[#FFE9A8]">
+        <BookOpen className="h-5 w-5 shrink-0" />
+        <span className="min-w-0 flex-1 font-extrabold">Mes versets</span>
+        <span className="shrink-0 text-sm font-bold">{collection.length} / {NIVEAUX.length}</span>
+      </button>
       <div className="grid grid-cols-5 gap-2.5">
         {NIVEAUX.map((_, i) => {
           const ouvert = i === 0 || etoiles[i] > 0;

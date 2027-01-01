@@ -398,7 +398,10 @@ export default function PlaylistCategoryView({
       <div>
         <div className="flex items-center gap-3 mb-5">
           <button
+            type="button"
             onClick={closePlaylist}
+            aria-label="Retour aux playlists"
+            title="Retour"
             className="h-9 w-9 grid place-items-center rounded-full border border-border hover:bg-muted"
           >
             <ChevronLeft className="h-5 w-5" />
