@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Loader2, RefreshCw } from "lucide-react";
 import useConcordanceIndex from "@/hooks/useConcordanceIndex";
-import { lookupPhrase } from "@/lib/bibleConcordance";
+import { rechercheSouple } from "@/lib/bibleConcordance";
 import VerseResultList from "@/components/bible/VerseResultList";
 
 const PAGE_SIZE = 50;
@@ -27,20 +27,22 @@ export default function PaginatedVerseSearch({ query, lang, onSelect, maxHeightC
       setResult({ total: 0, entries: [] });
       return;
     }
-    // lookupPhrase(…, {limit}) plafonne à 200 : on pagine donc par blocs.
+    // 1.4.37 : recherche souple (fautes, accents, mot coupé) ; plafond de 200 par appel : on pagine par blocs.
     const run = () => {
       const entries = [];
       let total = 0;
+      let approche = false;
       for (let offset = 0; offset < visible; offset += 200) {
-        const r = lookupPhrase(index, trimmed, {
+        const r = rechercheSouple(index, trimmed, {
           offset,
           limit: Math.min(200, visible - offset),
         });
         total = r.total;
+        approche = r.approche;
         entries.push(...r.entries);
         if (entries.length >= total) break;
       }
-      setResult({ total, entries });
+      setResult({ total, entries, approche });
     };
     run();
   }, [index, trimmed, lang, visible]);
@@ -74,7 +76,9 @@ export default function PaginatedVerseSearch({ query, lang, onSelect, maxHeightC
         <h2 className="text-xs font-bold text-foreground">
           {result.total === 0
             ? `Aucun verset trouvé pour « ${trimmed} »`
-            : `${result.total} verset(s) trouvé(s) pour « ${trimmed} »`}
+            : result.approche
+              ? `Rien d'exact pour « ${trimmed} » : ${result.total} verset(s) approchant(s), les plus proches d'abord`
+              : `${result.total} verset(s) trouvé(s) pour « ${trimmed} »`}
         </h2>
       </div>
       {result.total > 0 && (

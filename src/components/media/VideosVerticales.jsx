@@ -4,12 +4,13 @@ import DefilementVertical from "@/components/media/DefilementVertical";
 import BadgeAudience from "@/components/media/BadgeAudience";
 import { IMAGE_ATTENTE } from "@/lib/attenteMedia";
 import { faireBrillerEcran } from "@/lib/ecranBrille";
+import { titreDate } from "@/lib/dateCourte";
 
 // Playlist « Drôle » (section Vidéo) : toutes les vidéos d'abord, en grille de vignettes verticales 9:16 ;
 // toucher une vidéo l'ouvre en plein écran façon TikTok, et on fait défiler jusqu'à la dernière.
 // pistes : PlaylistTrack de la playlist (ordre de l'admin) ; descriptions : Map track_id -> description ;
 // cibleId : contenu visé par un lien partagé (track_id) -> ouvert directement en plein écran.
-export default function VideosVerticales({ pistes, descriptions, titre, cibleId, avecCommentaires = false }) {
+export default function VideosVerticales({ pistes, descriptions, dates = null, titre, cibleId, avecCommentaires = false }) {
   const [depart, setDepart] = useState(null);
   const items = useMemo(
     () => (pistes || [])
@@ -20,12 +21,12 @@ export default function VideosVerticales({ pistes, descriptions, titre, cibleId,
         playlist_id: t.playlist_id,
         video_url: t.video_url,
         cover_url: t.cover_url,
-        title: t.title,
+        title: dates ? titreDate(t.title, dates.get(t.track_id) || t.created_date) : t.title, // 1.4.37 : « 01.01.27 · Titre »
         listen_count: t.listen_count,
         audience: t.audience,
         description: descriptions?.get(t.track_id) || "",
       })),
-    [pistes, descriptions]
+    [pistes, descriptions, dates]
   );
 
   // Lien partagé : ouverture directe sur la vidéo (une seule fois).

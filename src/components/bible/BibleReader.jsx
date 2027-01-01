@@ -93,11 +93,16 @@ export default function BibleReader({ onBack, onDemanderAssistant }) {
   const [pendingRef, setPendingRef] = useState(() =>
     new URLSearchParams(window.location.search).get("ref")
   );
+  // 1.4.37 : surlignage seulement pour un verset demandé (lien ?verse=, recherche, notification). Retour au dernier
+  // verset lu (ouverture, « Reprendre la lecture ») : on y va, sans surligner.
+  const sansSurlignageRef = useRef(false);
   const [pendingVerse, setPendingVerse] = useState(() => {
     const v = new URLSearchParams(window.location.search).get("verse");
     if (v) return Number(v);
     const d = ouverture.derniere;
-    return d?.versionId === initialVersion && Number(d.verse) > 1 ? Number(d.verse) : null;
+    const dernier = d?.versionId === initialVersion && Number(d.verse) > 1 ? Number(d.verse) : null;
+    if (dernier) sansSurlignageRef.current = true;
+    return dernier;
   });
   const [highlightVerse, setHighlightVerse] = useState(null);
 
@@ -265,6 +270,7 @@ export default function BibleReader({ onBack, onDemanderAssistant }) {
   const resumeReading = () => {
     setSelectedBookId(savedProgress.book);
     setSelectedChapter(savedProgress.chapter);
+    sansSurlignageRef.current = savedProgress.verse > 1;
     setPendingVerse(savedProgress.verse > 1 ? savedProgress.verse : null);
   };
 
@@ -273,8 +279,13 @@ export default function BibleReader({ onBack, onDemanderAssistant }) {
     if (chapterStatus !== "ready" || pendingVerse == null) return;
     const v = pendingVerse;
     setPendingVerse(null);
-    setHighlightVerse(v);
     const el = document.getElementById(`verse-${v}`);
+    if (sansSurlignageRef.current) {
+      sansSurlignageRef.current = false;
+      if (el) el.scrollIntoView({ block: "center" });
+      return undefined;
+    }
+    setHighlightVerse(v);
     if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
     const t = setTimeout(() => setHighlightVerse(null), 3500);
     return () => clearTimeout(t);

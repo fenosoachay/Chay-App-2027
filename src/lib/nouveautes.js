@@ -25,6 +25,16 @@ const nAdmin = (cat, titre, texte = "") => ({ cat, titre, texte, admin: true });
 /** Historique, la version la plus récente en premier. */
 export const NOUVEAUTES = [
   {
+    version: "1.4.37",
+    date: "janv. 2027",
+    items: [
+      n("bible", "Bible : pas de surlignage surprise", "Un verset n'est surligné que s'il est demandé (lien, recherche, notification)."),
+      n("bible", "Recherche plus souple", "Fautes d'orthographe, accents oubliés ou mot coupé : les versets les plus proches s'affichent."),
+      n("bible", "Assistant : retrouver un verset", "« Un verset qui dit… » : l'assistant retrouve le verset, même cité de mémoire."),
+      n("multimedia", "Vidéos datées", "La date de publication s'affiche devant le titre (ex. 01.01.27 · Titre)."),
+    ],
+  },
+  {
     version: "1.4.36",
     date: "déc. 2026",
     items: [

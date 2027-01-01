@@ -137,6 +137,7 @@ export default function PlaylistCategoryView({
 
   // Descriptions des titres (vidéos, prédications), affichées seulement quand l'admin les a remplies.
   const [descriptions, setDescriptions] = useState(() => new Map());
+  const [datesVideos, setDatesVideos] = useState(() => new Map()); // 1.4.37 : date de publication (« 01.01.27 · Titre »)
   useEffect(() => {
     const entite = ENTITE_DESCRIPTION[category];
     if (!entite) return undefined;
@@ -145,6 +146,7 @@ export default function PlaylistCategoryView({
       .then((rows) => {
         if (!vivant) return;
         setDescriptions(new Map((rows || []).filter((r) => String(r?.description || "").trim()).map((r) => [r.id, r.description])));
+        if (entite === "Video" || entite === "VideoEnfant") setDatesVideos(new Map((rows || []).map((r) => [r.id, r.created_date])));
       })
       .catch(() => {});
     return () => { vivant = false; };
@@ -425,9 +427,9 @@ export default function PlaylistCategoryView({
             )}
           />
         ) : tracks.length && isVideo && estVerticale(open) ? ( /* défilement façon TikTok (Drôle, Mindset…) */
-          <VideosVerticales pistes={tracks} descriptions={descriptions} titre={open.name} cibleId={targetTrackId} avecCommentaires={category === "films" && !open.sans_reactions} />
+          <VideosVerticales pistes={tracks} descriptions={descriptions} dates={datesVideos} titre={open.name} cibleId={targetTrackId} avecCommentaires={category === "films" && !open.sans_reactions} />
         ) : tracks.length && isVideo ? ( /* liste de films : affiches ; chaque vidéo se lit à son format */
-          <AffichesFilms pistes={tracks} descriptions={descriptions} titre={open.name} cibleId={targetTrackId} avecCommentaires={category === "films" && !open.sans_reactions} />
+          <AffichesFilms pistes={tracks} descriptions={descriptions} dates={datesVideos} titre={open.name} cibleId={targetTrackId} avecCommentaires={category === "films" && !open.sans_reactions} />
         ) : tracks.length ? (
           <div className="space-y-3">
             {tracks.map((t) => (

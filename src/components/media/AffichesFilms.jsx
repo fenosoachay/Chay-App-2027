@@ -7,6 +7,7 @@ import { formatDuree, infosConnues, infosVideo, useInfosVideo } from "@/lib/info
 import { formatVues } from "@/lib/vues";
 import { useCompteur } from "@/hooks/useCompteurVues";
 import { IMAGE_ATTENTE } from "@/lib/attenteMedia";
+import { titreDate } from "@/lib/dateCourte";
 
 // Playlists « liste de films » de la section Vidéo (Film chrétien, À voir…) : affiches en grille,
 // 3 par ligne sur téléphone, 6 sur ordinateur. Sous chaque affiche : titre, durée, vues.
@@ -60,7 +61,7 @@ function Affiche({ v, cible, chargement, onOuvrir, refNoeud }) {
 
 // 1.4.32 : avecCommentaires (playlist « Avec commentaires ») : commentaires sous « J'aime » (vertical) ou petite
 // icône en bas du lecteur film.
-export default function AffichesFilms({ pistes, descriptions, titre, cibleId, avecCommentaires = false }) {
+export default function AffichesFilms({ pistes, descriptions, dates = null, titre, cibleId, avecCommentaires = false }) {
   const [vertical, setVertical] = useState(null); // { items, depart }
   const [chargement, setChargement] = useState(null); // id de l'affiche en cours d'ouverture
   const noeuds = useRef(new Map());
@@ -73,12 +74,12 @@ export default function AffichesFilms({ pistes, descriptions, titre, cibleId, av
         playlist_id: t.playlist_id,
         video_url: t.video_url,
         cover_url: t.cover_url,
-        title: t.title,
+        title: dates ? titreDate(t.title, dates.get(t.track_id) || t.created_date) : t.title, // 1.4.37 : « 01.01.27 · Titre »
         listen_count: t.listen_count,
         audience: t.audience,
         description: descriptions?.get(t.track_id) || "",
       })),
-    [pistes, descriptions]
+    [pistes, descriptions, dates]
   );
 
   // Lien partagé : l'affiche visée est mise en avant et amenée à l'écran.

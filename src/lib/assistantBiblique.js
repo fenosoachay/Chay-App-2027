@@ -413,6 +413,27 @@ export function comprendre(question, langue = "fr") {
   return { intention, theme };
 }
 
+// ── 1.4.37 : retrouver un verset d'après une phrase (« un verset qui dit : n'êtes-vous pas scandalisés ») ──────
+const DEMANDES_CITATION = [
+  /[«"“]\s*([^»"”]{4,}?)\s*[»"”]/,
+  /(?:verset|passage|texte|parole)s?\s+(?:qui\s+(?:dit|disent|dirait|parle\s+de|parlent\s+de)|o[uù]\s+(?:il\s+)?(?:est\s+)?(?:dit|[ée]crit)|disant|avec\s+les\s+mots)\s*(?:que\s+|:\s*)?(.+)$/i,
+  /o[uù]\s+(?:est[- ]il|c['’]est|est[- ]ce\s+qu['’]il\s+est|trouve[- ]t[- ]on)\s+(?:[ée]crit\s*)?(?:que\s+|:\s*)?(.+)$/i,
+  /(?:cherche|retrouve|trouve)[-\s]?(?:moi\s+)?(?:un|le|ce)\s+(?:verset|passage)\s*:\s*(.+)$/i,
+  /(?:dans\s+quel(?:le)?\s+(?:livre|verset|passage|chapitre)|qui\s+a\s+dit)\s+(?:est[- ]il\s+(?:dit|[ée]crit)\s+)?(?:que\s+|:\s*)?(.+)$/i,
+];
+
+/** Phrase citée dans une demande de verset, ou null (au moins deux mots). */
+export function citationDemandee(question) {
+  const brut = String(question || "").trim();
+  for (const re of DEMANDES_CITATION) {
+    const m = brut.match(re);
+    if (!m) continue;
+    const phrase = m[1].replace(/\s*(?:etc\.?|…|\.{2,})\s*$/i, "").replace(/[?!.\s]+$/, "").trim();
+    if ((phrase.match(/[\p{L}]+/gu) || []).length >= 2) return phrase;
+  }
+  return null;
+}
+
 /** « EPH.2.8-9 » → { v (premier verset), ref « Éphésiens 2:8-9 », texte (tous les versets) } dans l'index, ou null. */
 export function passageDeCode(index, code) {
   const m = String(code || "").match(/^([0-9A-Z]{3})\.(\d+)\.(\d+)(?:-(\d+))?$/);
@@ -791,6 +812,18 @@ export function rediger(r, definition = null) {
     }
     if (definition && t === "plus") {
       paragraphes.push([L.dico(definition.mot), " ", resumerDefinition(definition.contenu), { source: source("dico", L.srcDico(definition.mot)) }]);
+    }
+    return { paragraphes, sources };
+  }
+
+  // 1.4.37 : verset retrouvé d'après une phrase : le plus proche, puis les autres.
+  if (r.citation && r.versets.length) {
+    const [v0, ...autres] = r.versets;
+    paragraphes.push([`Le verset le plus proche de « ${r.citation.phrase} » : ${refDe(v0)}.`, " ", { citation: citer(v0.texte, 420) }, { source: srcVerset(v0) }]);
+    if (autres.length) {
+      const p = ["Autres versets proches :"];
+      autres.slice(0, 3).forEach((v) => p.push(" ", `${refDe(v)}`, " ", { citation: citer(v.texte) }, { source: srcVerset(v) }));
+      paragraphes.push(p);
     }
     return { paragraphes, sources };
   }

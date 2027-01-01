@@ -4,10 +4,10 @@ import { useNavigate } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { loadLocalBibleRaw } from "@/lib/localBible";
 import { openDictionary, searchWords, getDefinitions, fold } from "@/lib/dictionaryDb";
-import { loadConcordance } from "@/lib/bibleConcordance";
+import { loadConcordance, rechercheSouple } from "@/lib/bibleConcordance";
 import {
   indexerBible, repondre, rediger, devinerLangue, LANGUES_ASSISTANT, TEXTES, racine, cleSonore, sujetReserve, CONTROLE, trouverNote, trouverReference,
-  concordancePour, compterConcordance, contextePassage, versetsCroises, rangDe, motsDuPassage, detecterSuite, repondreSuite, suitesPossibles,
+  concordancePour, compterConcordance, contextePassage, versetsCroises, rangDe, versetA, citationDemandee, motsDuPassage, detecterSuite, repondreSuite, suitesPossibles,
   versetsCites, texteSimple, texteAPartager, questionDuJour, comprendre, recommandations, MESSAGE_DETRESSE, plier,
 } from "@/lib/assistantBiblique";
 import { chargerLivre, referencesDeVersets } from "@/lib/referencesCroisees";
@@ -789,7 +789,16 @@ export default function AssistantBiblique({ onBack, onOpenVerse, expliquer = "" 
         const limite = repondreSuite({ type: suite.type, prec: { ...r, cites: [] }, index, question });
         if (limite) r = { ...limite, suggestions: r.suggestions };
       }
-      if (r.passage.length && !r.suite) {
+      // 1.4.37 : « un verset qui dit … » : recherche souple de la phrase (fautes et mots approchants acceptés).
+      const phraseCitee = conc && !r.note && !r.passage.length && !reglages.sans_bible ? citationDemandee(question) : null;
+      if (phraseCitee) {
+        const proches = rechercheSouple(conc, phraseCitee, { limit: 4 }).entries
+          .map((e) => versetA(index, conc.books[e.bookIdx]?.id, e.chapter, e.verse)).filter(Boolean);
+        if (proches.length) Object.assign(r, { citation: { phrase: phraseCitee }, versets: proches, total: proches.length, comparaison: null, theme: null, versetsTheme: [], suggestions: [] });
+      }
+      if (r.citation) {
+        r.definition = null;
+      } else if (r.passage.length && !r.suite) {
         // Un passage expliqué : contexte, références croisées et un mot du passage dans le dictionnaire.
         Object.assign(r, contextePassage(index, r.passage));
         const rang = rangDe(index, r.passage[0].livre);
@@ -800,12 +809,12 @@ export default function AssistantBiblique({ onBack, onOpenVerse, expliquer = "" 
         r.definition = l === "fr" && !reglages.sans_dictionnaire ? await definitionPour(r.mots).catch(() => null) : null;
       }
       // 1.4.12 : compte exact des mots dans la concordance (Louis Segond), cité parmi les sources.
-      if (conc && !r.passage.length && (r.total > 0 || r.comparaison)) {
+      if (conc && !r.citation && !r.passage.length && (r.total > 0 || r.comparaison)) {
         r.concordance = concordancePour(conc, r.comparaison ? r.comparaison.termes.map((c) => c.mot) : r.mots, r.suite?.type === "nt" || r.suite?.type === "at" ? r.suite.type : null);
       }
       // 1.4.13 : documents de l'Église (Admin › Assistant › Documents) : les phrases qui répondent à la question,
       // reprises dans la réponse (avec internet seulement ; les documents eux-mêmes restent chez les admins).
-      if (!reglages.strict && !r.passage.length) r.enseignement = await enseignementPour(question, r);
+      if (!reglages.strict && !r.passage.length && !r.citation) r.enseignement = await enseignementPour(question, r);
       r.cites = versetsCites(rediger(r, r.definition));
       r.index = index; // noms des livres pour « À lire et à faire »
       poser(r);
