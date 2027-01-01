@@ -25,6 +25,7 @@ import { formatVues } from "@/lib/vues";
 import { useCompteur } from "@/hooks/useCompteurVues";
 import { useAudioPlayer } from "@/lib/AudioPlayerContext";
 import { filePlaylist } from "@/lib/fileLecture";
+import InterrupteurNonStop from "@/components/media/InterrupteurNonStop";
 import ListeTriable from "@/components/media/ListeTriable";
 import GrillePlaylists from "@/components/media/GrillePlaylists";
 import { arbrePlaylists, liensDe, noeudPlaylist, rangOrdre, remplacerSous } from "@/lib/playlistsArbre";
@@ -405,6 +406,7 @@ export default function PlaylistCategoryView({
           <h2 className="font-display font-extrabold text-2xl truncate flex-1">
             {open.name}
           </h2>
+          {category === "music" && <InterrupteurNonStop cle={`playlist:${open.id}`} />}
           {isAdmin && tracks.length > 1 && (
             <LockToggle
               locked={tracksLocked}

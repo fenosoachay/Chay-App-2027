@@ -46,7 +46,7 @@ export function filePlaylist(pistes, category) {
       route: routeTitre(category === "sermons" ? "sermons" : "music", a.playlist_id, a.track_id),
       // Compteur de vues (src/lib/vues.js) : +1 à la moitié de l'écoute.
       vue: { type: "piste", id: a.track_id },
-      // 1.4.25 : lecture non-stop par défaut dans les playlists de musique (pas les prédications).
+      // Lecture non-stop possible dans les playlists de musique (pas les prédications) ; 1.4.37 : si l'utilisateur l'active.
       ...(category === "sermons" ? {} : { origine: "playlist" }),
     }));
 }

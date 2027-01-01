@@ -14,7 +14,7 @@ import {
   reorderAndroidExoPlayerQueue,
   setAndroidFondu,
 } from "@/lib/androidExoPlayer";
-import { CHEVAUCHEMENT_S, DUREE_FONDU_S, doitFondre, estNonStop } from "@/lib/nonStop";
+import { CHEVAUCHEMENT_S, DUREE_FONDU_S, EVENEMENT_NON_STOP, doitFondre, nonStopActif } from "@/lib/nonStop";
 import { cleFile, reordonnerFile } from "@/lib/fileLecture";
 import { EVENEMENT_ARRET } from "@/lib/arretLectures";
 
@@ -89,7 +89,14 @@ export function AudioPlayerProvider({ children }) {
   // Lecture non-stop (Votre Playlist et playlists de musique ; 1.4.25 : toujours active) : 1.4.21 — le titre baisse
   // jusqu'au silence pendant ses 5 dernières secondes ; 3 s avant la fin, le suivant démarre directement à plein
   // volume (les deux se superposent) ; retour au début après le dernier titre.
-  const fonduFavoris = estNonStop(currentTrack?.origine);
+  // 1.4.37 : seulement si l'utilisateur a activé l'interrupteur « Non-stop » de cette playlist (désactivé par défaut).
+  const [, setVersionNonStop] = useState(0);
+  useEffect(() => {
+    const maj = () => setVersionNonStop((v) => v + 1);
+    window.addEventListener(EVENEMENT_NON_STOP, maj);
+    return () => window.removeEventListener(EVENEMENT_NON_STOP, maj);
+  }, []);
+  const fonduFavoris = nonStopActif(currentTrack);
   const fonduRef = useRef(null); // navigateur : { timer, phase: "sortie" | "relais", a2 (titre suivant), index }
 
   const stateRef = useRef({});
@@ -306,7 +313,7 @@ export function AudioPlayerProvider({ children }) {
     if (isNativeAndroidPlayer) return;
     const s = stateRef.current;
     if (s.loop === "one" || s.order.length < 2) return;
-    if (!doitFondre({ origine: currentTrack?.origine, temps: currentTime, duree: duration, fonduEnCours: Boolean(fonduRef.current) })) return;
+    if (!s.fonduFavoris || !doitFondre({ origine: currentTrack?.origine, temps: currentTime, duree: duration, fonduEnCours: Boolean(fonduRef.current) })) return;
     const audio = audioRef.current;
     if (!audio) return;
     const index = s.orderIndex + 1 < s.order.length ? s.orderIndex + 1 : 0;

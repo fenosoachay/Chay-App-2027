@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { DragDropContext, Draggable, Droppable } from "@hello-pangea/dnd";
 import { GripVertical, Lock, Unlock, Music, Play, Pause, Trash2 } from "lucide-react";
 import { groupMusicFavorites } from "@/lib/favoritePlaylists";
+import InterrupteurNonStop from "@/components/media/InterrupteurNonStop";
 import { appliquerOrdre, deplacer } from "@/lib/glisserOrdre";
 
 // Glisser-déposer : même mécanisme que la réorganisation des vidéos YouTube côté admin
@@ -146,9 +147,10 @@ export default function FavoritesView({
   return (
     <div>
       <div className="mb-5 flex items-center justify-between gap-3">
-        <p className="text-sm text-foreground/55">
+        <p className="min-w-0 flex-1 text-sm text-foreground/55">
           Vos chansons favorites, classées par playlist d’origine.
         </p>
+        <InterrupteurNonStop cle="favoris" />
         <button
           type="button"
           onClick={() => setLocked((value) => !value)}

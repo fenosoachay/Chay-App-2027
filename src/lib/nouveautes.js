@@ -32,6 +32,7 @@ export const NOUVEAUTES = [
       n("bible", "Recherche plus souple", "Fautes d'orthographe, accents oubliés ou mot coupé : les versets les plus proches s'affichent."),
       n("bible", "Assistant : retrouver un verset", "« Un verset qui dit… » : l'assistant retrouve le verset, même cité de mémoire."),
       n("application", "Nouveau chargement doré", "CHAY.FR en lettres d'or qui dansent, avec un reflet qui glisse."),
+      n("multimedia", "Bouton Non-stop", "En haut de chaque playlist de musique et de Votre Playlist : à activer ou désactiver (désactivé par défaut)."),
       n("multimedia", "Vidéos datées", "La date de publication s'affiche devant le titre (ex. 01.01.27 · Titre)."),
     ],
   },
