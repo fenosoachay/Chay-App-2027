@@ -20,6 +20,7 @@ function construireEtapes(app, spec) {
   let ids = fn.shuffle(pool.map((q) => q.id));
   let enig = fn.shuffle(d.ENIGMES.map((_, i) => i));
   return spec.map((e) => {
+    if (d.estJeu(e.type)) return { type: e.type, questions: [{ jeu: e.type, graine: Math.floor(aleatoire() * 1e9) }] };
     if (e.type === 'trivia') {
       if (ids.length < e.n) ids = ids.concat(fn.shuffle(pool.map((q) => q.id))); // petite banque : on réutilise
       const pris = ids.slice(0, e.n); ids = ids.slice(e.n);
@@ -94,8 +95,10 @@ function avancer(app, defi, jr, joueurs) {
   let change = false;
   let p = d.position(etapes, plainJ(jr));
   // Question servie et délai passé : réponse vide (0 point).
-  if (!p.fini && !p.etapeFinie && jr.getInt('q_debut') > 0 && t - jr.getInt('q_debut') > d.DUREE_QUESTION_MS + d.GRACE_MS) {
-    enregistrerReponse(jr, p, '', false, d.DUREE_QUESTION_MS + d.GRACE_MS, 0, t);
+  const limite = p.fini || p.etapeFinie ? d.DUREE_QUESTION_MS : d.limiteMs((etapes[p.etape] || {}).type);
+  const marge = d.estJeu((etapes[p.etape] || {}).type) ? d.GRACE_MS + 5000 : d.GRACE_MS;
+  if (!p.fini && !p.etapeFinie && jr.getInt('q_debut') > 0 && t - jr.getInt('q_debut') > limite + marge) {
+    enregistrerReponse(jr, p, '', false, limite + marge, 0, t);
     change = true;
     p = d.position(etapes, plainJ(jr));
   }
@@ -127,7 +130,7 @@ function enregistrerReponse(jr, p, choix, juste, ms, points, t) {
   const rep = (fn.plain(jr).reponses || []).concat([{ e: p.etape, q: p.question, c: choix || '', ok: juste, ms, pts: points }]);
   jr.set('reponses', rep);
   jr.set('points', jr.getInt('points') + points);
-  jr.set('temps', jr.getInt('temps') + Math.min(ms, d.DUREE_QUESTION_MS));
+  jr.set('temps', jr.getInt('temps') + Math.min(ms, 300000));
   jr.set('question', p.question + 1);
   jr.set('q_debut', 0);
   if (p.question + 1 >= p.n) jr.set('fin_etape', t);
@@ -145,9 +148,15 @@ function etat(app, defi, joueurs, userId) {
     const p = d.position(etapes, plainJ(moi));
     if (!p.fini && !p.etapeFinie && moi.getInt('q_debut') > 0) {
       const e = etapes[p.etape];
-      const pub = questionPublique(app, e, e.questions[p.question]);
-      question = pub && { etape: p.etape, index: p.question, total: p.n, type: e.type, texte: pub.texte, options: pub.options,
-        debut: moi.getInt('q_debut'), fin: moi.getInt('q_debut') + d.DUREE_QUESTION_MS };
+      if (d.estJeu(e.type)) {
+        // Jeu : une partie ; graine commune à tous les joueurs (même placement, mêmes dés au départ).
+        question = { etape: p.etape, index: p.question, total: p.n, type: e.type, jeu: true, nom: d.JEUX[e.type].nom,
+          graine: (e.questions[p.question] || {}).graine || 1, debut: moi.getInt('q_debut'), fin: moi.getInt('q_debut') + d.limiteMs(e.type) };
+      } else {
+        const pub = questionPublique(app, e, e.questions[p.question]);
+        question = pub && { etape: p.etape, index: p.question, total: p.n, type: e.type, texte: pub.texte, options: pub.options,
+          debut: moi.getInt('q_debut'), fin: moi.getInt('q_debut') + d.DUREE_QUESTION_MS };
+      }
     } else if (p.etapeFinie && !p.fini) {
       attente = { etape: p.etape, jusqua: (moi.getInt('fin_etape') || t) + d.ATTENTE_ETAPE_MS };
     }
@@ -185,6 +194,13 @@ function codeLibre(app) {
   return d.genererCode(aleatoire) + String(Math.floor(aleatoire() * 10));
 }
 
+/** Jeu du défi du jour : un jeu différent chaque jour (dans l'ordre de la liste). */
+function jeuDuJour(jour) {
+  const jeux = Object.keys(d.JEUX);
+  const n = Math.floor(Date.parse(`${jour}T12:00:00Z`) / 86400000);
+  return jeux[((n % jeux.length) + jeux.length) % jeux.length];
+}
+
 /** Défi du jour : créé au premier passage du jour (mêmes questions pour tous), ouvert toute la journée. */
 function defiDuJour(app) {
   const jour = d.jourParis(new Date());
@@ -195,10 +211,10 @@ function defiDuJour(app) {
     terminerDefi(app, ancien, joueursDe(app, ancien.id));
   }
   defi = fn.newRecord(app, 'Defi', { code: codeLibre(app), createur: '', mode: 'jour', statut: 'en_cours', max_joueurs: 100000,
-    etapes: construireEtapes(app, [{ type: 'trivia', n: 5 }, { type: 'enigmes', n: 5 }, { type: 'trivia', n: 5 }]), invites: [], jour, lance_le: maintenant() });
+    etapes: construireEtapes(app, [{ type: 'trivia', n: 5 }, { type: jeuDuJour(jour), n: 1 }, { type: 'enigmes', n: 5 }]), invites: [], jour, lance_le: maintenant() });
   app.save(defi);
   return defi;
 }
 
-module.exports = { aleatoire, maintenant, nomDe, photoDe, construireEtapes, questionPublique, reponseDe, joueursDe, ajouterAuClassement,
+module.exports = { jeuDuJour, aleatoire, maintenant, nomDe, photoDe, construireEtapes, questionPublique, reponseDe, joueursDe, ajouterAuClassement,
   compter, terminerDefi, avancer, enregistrerReponse, etat, nouveauJoueur, codeLibre, defiDuJour };

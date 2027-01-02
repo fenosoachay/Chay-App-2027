@@ -14,17 +14,31 @@ test('points : le plus rapide marque le plus (1 000 à 0 s, 500 à 15 s), 0 si f
   assert.equal(d.pointsReponse(false, 100), 0);
 });
 
-test('étapes : tirées au sort (2 ou 3, avec Bible Trivia), ou choisies et nettoyées', () => {
-  for (let k = 0; k < 50; k++) {
-    let x = k / 50;
+test('étapes : 3 tirées au sort, toutes différentes, au moins une de la Bible ; ou choisies et nettoyées', () => {
+  for (let k = 0; k < 80; k++) {
+    let x = (k + 1) / 97;
     const e = d.etapesAleatoires(() => { x = (x * 9301 + 0.49297) % 1; return x; });
-    assert.ok(e.length === 2 || e.length === 3);
-    assert.ok(e.some((s) => s.type === 'trivia'));
-    for (let i = 1; i < e.length; i++) assert.notEqual(e[i].type, e[i - 1].type);
+    assert.equal(e.length, 3);
+    assert.equal(new Set(e.map((s) => s.type)).size, 3);
+    assert.ok(e.some((s) => s.type === 'trivia' || s.type === 'enigmes'));
+    for (const s of e) assert.equal(s.n, d.estJeu(s.type) ? 1 : s.type === 'trivia' ? 8 : 5);
   }
-  assert.deepEqual(d.nettoyerEtapes([{ type: 'trivia', n: 50 }, { type: 'enigmes', n: 1 }]), [{ type: 'trivia', n: 15 }, { type: 'enigmes', n: 3 }]);
+  assert.equal(d.etapesAleatoires(() => 0.3).length, 3); // même avec un tirage qui se répète
+  assert.deepEqual(d.nettoyerEtapes([{ type: 'trivia', n: 50 }, { type: 'enigmes', n: 1 }, { type: 'billard', n: 9 }]),
+    [{ type: 'trivia', n: 15 }, { type: 'enigmes', n: 3 }, { type: 'billard', n: 1 }]);
   assert.equal(d.nettoyerEtapes([{ type: 'poker', n: 5 }]), null);
   assert.equal(d.nettoyerEtapes(new Array(9).fill({ type: 'trivia', n: 5 })).length, 5);
+});
+
+test('jeux : 11 jeux, score de 0 à 1 000, partie trop courte ou hors délai = 0', () => {
+  assert.equal(Object.keys(d.JEUX).length, 11);
+  assert.equal(d.pointsJeu('billard', 640, 40000), 640);
+  assert.equal(d.pointsJeu('billard', 5000, 40000), 1000);
+  assert.equal(d.pointsJeu('billard', 640, 2000), 0); // trop rapide pour être vrai
+  assert.equal(d.pointsJeu('billard', 640, 200000), 0); // hors délai
+  assert.equal(d.pointsJeu('trivia', 640, 40000), 0);
+  assert.equal(d.limiteMs('echecs'), 300000);
+  assert.equal(d.limiteMs('trivia'), 15000);
 });
 
 test('énigmes : 40 « Qui suis-je ? », 4 options, réponse valide ; sans la réponse côté téléphone', () => {

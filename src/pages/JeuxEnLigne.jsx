@@ -15,7 +15,18 @@ import { confirmFr } from "@/lib/confirmFr";
 import ChoixPersonnes from "@/components/admin/ChoixPersonnes";
 import BoutonSon from "@/components/BoutonSon";
 
-const NOMS_ETAPES = { trivia: "Bible Trivia", enigmes: "Énigme rapide" };
+import { Billard, Bowling, Carrom, MiniGolf } from "@/components/jeuxEnLigne/JeuxBilles";
+import { Flechettes, TirArc } from "@/components/jeuxEnLigne/JeuxVisee";
+import { BatailleNavale, ChayLudo, Dames, Dominos, Echecs } from "@/components/jeuxEnLigne/JeuxPlateau";
+
+// 1.4.38 : Bible Trivia, Énigme rapide et 11 jeux (une partie par joueur, score de 0 à 1 000).
+const NOMS_ETAPES = {
+  trivia: "Bible Trivia", enigmes: "Énigme rapide", ludo: "Chay Ludo", dames: "Dames", echecs: "Échecs éclair", dominos: "Dominos",
+  bataille: "Bataille navale", billard: "Billard", carrom: "Carrom", flechettes: "Fléchettes", bowling: "Bowling", golf: "Mini-golf", arc: "Tir à l'arc",
+};
+const COMPOSANTS_JEUX = { ludo: ChayLudo, dames: Dames, echecs: Echecs, dominos: Dominos, bataille: BatailleNavale, billard: Billard, carrom: Carrom, flechettes: Flechettes, bowling: Bowling, golf: MiniGolf, arc: TirArc };
+const estJeu = (t) => Boolean(COMPOSANTS_JEUX[t]);
+const libelleEtape = (e) => (estJeu(e.type) ? NOMS_ETAPES[e.type] : `${NOMS_ETAPES[e.type]} (${e.n})`);
 const COULEURS = ["#f5c84c", "#7cc6ff", "#ff8ac8", "#9fe6c3", "#c9a7ff", "#ffb27a", "#8fe3ff", "#ffd1e6", "#d7f59a", "#ffc2a3"];
 
 async function appel(nom, donnees) {
@@ -195,19 +206,26 @@ function Creer({ onRetour, onOuvrir }) {
             <button type="button" role="radio" aria-checked={!hasard} onClick={() => setHasard(false)} className={`rounded-full border px-4 py-2 font-bold ${!hasard ? "border-primary bg-primary text-primary-foreground" : "border-border"}`}>Je choisis</button>
           </div>
           {hasard ? (
-            <p className="text-sm text-foreground/60">2 ou 3 étapes tirées au sort : chaque défi est différent.</p>
+            <p className="text-sm text-foreground/60">3 étapes tirées au sort parmi Bible Trivia, Énigme rapide et 11 jeux (Ludo, Billard, Échecs, Fléchettes…) : chaque défi est différent.</p>
           ) : (
             <div className="space-y-2">
               {etapes.map((e, i) => (
                 <div key={i} className="flex flex-wrap items-center gap-2 rounded-2xl border border-border bg-card p-3">
                   <span className="shrink-0 font-extrabold">{i + 1}.</span>
                   <select aria-label={`Étape ${i + 1}`} value={e.type} onChange={(ev) => maj(i, "type", ev.target.value)} className="min-w-0 flex-1 rounded-full border border-border bg-background px-3 py-2 font-bold">
-                    <option value="trivia">Bible Trivia</option>
-                    <option value="enigmes">Énigme rapide</option>
+                    <optgroup label="Bible">
+                      <option value="trivia">Bible Trivia</option>
+                      <option value="enigmes">Énigme rapide</option>
+                    </optgroup>
+                    <optgroup label="Jeux (une partie)">
+                      {Object.keys(COMPOSANTS_JEUX).map((t) => <option key={t} value={t}>{NOMS_ETAPES[t]}</option>)}
+                    </optgroup>
                   </select>
-                  <select aria-label={`Nombre de questions, étape ${i + 1}`} value={e.n} onChange={(ev) => maj(i, "n", Number(ev.target.value))} className="rounded-full border border-border bg-background px-3 py-2 font-bold">
-                    {[3, 5, 8, 10, 15].map((n) => <option key={n} value={n}>{n} questions</option>)}
-                  </select>
+                  {!estJeu(e.type) && (
+                    <select aria-label={`Nombre de questions, étape ${i + 1}`} value={e.n} onChange={(ev) => maj(i, "n", Number(ev.target.value))} className="rounded-full border border-border bg-background px-3 py-2 font-bold">
+                      {[3, 5, 8, 10, 15].map((n) => <option key={n} value={n}>{n} questions</option>)}
+                    </select>
+                  )}
                   {etapes.length > 1 && (
                     <button type="button" onClick={() => setEtapes((l) => l.filter((_, k) => k !== i))} aria-label={`Retirer l'étape ${i + 1}`} title="Retirer" className="grid h-9 w-9 place-items-center rounded-full hover:bg-muted"><X className="h-4 w-4" /></button>
                   )}
@@ -293,8 +311,25 @@ function Partie({ id, onQuitter }) {
     }
   }, [q, cleQ, id, charger]);
 
-  // Temps écoulé sans réponse : réponse vide (0 point), la question suivante arrive.
-  useEffect(() => { if (q && reste <= 0 && envoyee.current !== cleQ) repondre(""); }, [q, reste, cleQ, repondre]);
+  // Jeu : envoi du score (fin de partie ou fin du temps).
+  const scoreJeu = useRef(0);
+  const repondreJeu = useCallback(async (score) => {
+    if (!q || envoyee.current === cleQ) return;
+    envoyee.current = cleQ;
+    try {
+      const rr = await appel("defiRepondre", { id, etape: q.etape, index: q.index, score: Math.round(score || 0) });
+      setRetour({ cle: cleQ, ...rr });
+      jouerSon(rr.points > 0 ? "victoire" : "pose");
+      setTimeout(() => { setRetour(null); scoreJeu.current = 0; charger(); }, 2200);
+    } catch {
+      setTimeout(charger, 300);
+    }
+  }, [q, cleQ, id, charger]);
+  // Temps écoulé sans réponse : réponse vide (0 point) ; jeu : le dernier score de la partie.
+  useEffect(() => {
+    if (!q || reste > 0 || envoyee.current === cleQ) return;
+    if (q.jeu) repondreJeu(scoreJeu.current); else repondre("");
+  }, [q, reste, cleQ, repondre, repondreJeu]);
 
   const fini = etat && (etat.defi.statut === "fini" || etat.moi?.termine);
   useEffect(() => {
@@ -345,7 +380,7 @@ function Partie({ id, onQuitter }) {
             <div className="my-1 font-display text-4xl font-extrabold tracking-[0.35em]">{defi.code}</div>
             <button type="button" onClick={partager} className="inline-flex items-center gap-2 text-sm font-bold text-primary"><Copy className="h-4 w-4" /> Partager le code</button>
           </div>
-          <div className="text-sm text-foreground/60">{defi.etapes.map((e, i) => `${i + 1}. ${NOMS_ETAPES[e.type]} (${e.n})`).join(" · ")}</div>
+          <div className="text-sm text-foreground/60">{defi.etapes.map((e, i) => `${i + 1}. ${libelleEtape(e)}`).join(" · ")}</div>
           {moi ? (
             <>
               <ul className="space-y-2">
@@ -447,6 +482,31 @@ function Partie({ id, onQuitter }) {
 
   // Question
   if (!q) return <div className="grid min-h-[60vh] place-items-center"><Loader2 className="h-7 w-7 animate-spin text-primary" /></div>;
+  // Jeu : une partie ; le score part à la fin de la partie, ou à la fin du temps (dernier score).
+  if (q.jeu && COMPOSANTS_JEUX[q.type]) {
+    const Jeu = COMPOSANTS_JEUX[q.type];
+    const secondesJ = Math.ceil(reste / 1000);
+    const rj = retour && retour.cle === cleQ ? retour : null;
+    return (
+      <main className="mx-auto max-w-3xl px-3 py-4 md:py-6">
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          <button type="button" onClick={quitter} aria-label="Quitter le défi" title="Quitter" className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-border hover:bg-muted"><X className="h-5 w-5" /></button>
+          <span className="min-w-0 flex-1 text-sm font-bold text-foreground/70">{defi.etapes.length > 1 ? `Étape ${q.etape + 1}/${defi.etapes.length} · ` : ""}{NOMS_ETAPES[q.type]}</span>
+          <span className={`shrink-0 rounded-full px-3 py-1 font-display text-lg font-extrabold tabular-nums ${secondesJ <= 10 ? "bg-destructive text-white" : "bg-[#f5c84c] text-[#3a2600]"}`} aria-label={`${secondesJ} secondes`}>
+            {Math.floor(secondesJ / 60)}:{String(secondesJ % 60).padStart(2, "0")}
+          </span>
+        </div>
+        {rj ? (
+          <div className="rounded-2xl border border-border bg-card p-6 text-center" aria-live="polite">
+            <div className="font-display text-3xl font-extrabold">+{rj.points} points</div>
+            <div className="mt-1 text-sm text-foreground/60">Partie terminée · total {(rj.total || 0).toLocaleString("fr-FR")}</div>
+          </div>
+        ) : (
+          <Jeu key={cleQ} graine={q.graine} onScore={(x) => { scoreJeu.current = x; }} onFin={(x) => { scoreJeu.current = x; setTimeout(() => repondreJeu(x), 900); }} />
+        )}
+      </main>
+    );
+  }
   const secondes = Math.ceil(reste / 1000);
   const r = retour && retour.cle === cleQ ? retour : null;
   const ontRepondu = joueurs.filter((j) => j.user !== user?.id && !j.quitte && ((j.etape === q.etape && j.question > q.index) || j.etape > q.etape));

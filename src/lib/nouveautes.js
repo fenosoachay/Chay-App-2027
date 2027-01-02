@@ -29,9 +29,10 @@ export const NOUVEAUTES = [
     date: "janv. 2027",
     items: [
       n("jeux", "Nouveau : Jeux en ligne", "Défis de 2 à 10 joueurs en plusieurs étapes (Bible Trivia, Énigme rapide), le plus rapide gagne ; Bible Trivia solo ; défi du jour ; classement en ligne."),
+      n("jeux", "Jeux en ligne : 11 jeux en étapes", "Chay Ludo, Dames, Échecs éclair, Dominos, Bataille navale, Billard, Carrom, Fléchettes, Bowling, Mini-golf et Tir à l'arc, une partie chacun, même tirage pour tous."),
       n("multimedia", "Vidéos : date dans la vidéo ouverte", "« Publié le 01.01.27 » sous le titre quand la vidéo est ouverte ; les vignettes gardent le titre seul."),
       n("application", "Fonds animés de retour", "Les fonds de l'accueil et des sections bougent de nouveau ; les boules de l'accueil montent et descendent."),
-      n("application", "Texte agrandi par le téléphone", "L'affichage s'adapte aussi quand le texte est agrandi dans les réglages du téléphone ; barre du haut sur une ligne, pastilles à leur taille."),
+      n("application", "Taille du texte : la lecture seulement", "Le réglage agrandit la Bible, les articles et les paroles ; le reste de l'appli reste comme à 100 %, même si l'affichage du téléphone est agrandi."),
       nAdmin("application", "Admin : boutons toujours visibles", "Aperçu, notification, modifier et supprimer passent sous le titre ; date « Publié le 01.01.27 »."),
     ],
   },

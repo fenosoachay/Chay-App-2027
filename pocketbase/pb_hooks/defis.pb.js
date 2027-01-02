@@ -185,6 +185,13 @@ routerAdd('POST', '/api/fn/defiRepondre', (e) => {
       const t = s.maintenant();
       const ms = t - moi.getInt('q_debut');
       const e0 = etapes[p.etape];
+      if (d.estJeu(e0.type)) {
+        // Jeu : score de la partie (0..1 000), vérifié (durée plausible, délai) par le serveur.
+        const points = d.pointsJeu(e0.type, body.score, ms);
+        s.enregistrerReponse(moi, p, 'jeu', points > 0, ms, points, t);
+        app.save(moi);
+        return fn.ok({ juste: points > 0, points, total: moi.getInt('points'), ms, jeu: true });
+      }
       const rep = s.reponseDe(app, e0, e0.questions[p.question]);
       const juste = choix !== '' && choix === rep.lettre && ms <= d.DUREE_QUESTION_MS + d.GRACE_MS;
       const points = d.pointsReponse(juste, ms);

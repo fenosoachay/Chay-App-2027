@@ -10,7 +10,32 @@ const GRACE_MS = 2000; // réseau lent : une réponse reçue jusqu'à 2 s après
 const ATTENTE_ETAPE_MS = 20000;
 const MAX_JOUEURS = 10;
 const MAX_ETAPES = 5;
-const TYPES = ['trivia', 'enigmes'];
+// 1.4.38 : jeux (une partie par joueur, contre l'ordinateur ou au score ; score de 0 à 1 000 envoyé en fin de partie) :
+// durée maximale de la partie (s) et durée minimale plausible (s).
+const JEUX = {
+  ludo: { nom: 'Chay Ludo', max: 240, min: 15 },
+  dames: { nom: 'Dames', max: 240, min: 15 },
+  echecs: { nom: 'Échecs éclair', max: 300, min: 15 },
+  dominos: { nom: 'Dominos', max: 180, min: 10 },
+  bataille: { nom: 'Bataille navale', max: 180, min: 10 },
+  billard: { nom: 'Billard', max: 150, min: 8 },
+  carrom: { nom: 'Carrom', max: 150, min: 8 },
+  flechettes: { nom: 'Fléchettes', max: 90, min: 6 },
+  bowling: { nom: 'Bowling', max: 120, min: 8 },
+  golf: { nom: 'Mini-golf', max: 180, min: 8 },
+  arc: { nom: 'Tir à l\'arc', max: 90, min: 6 },
+};
+const TYPES = ['trivia', 'enigmes'].concat(Object.keys(JEUX));
+const estJeu = (type) => Object.prototype.hasOwnProperty.call(JEUX, type);
+/** Durée maximale d'une question ou d'une partie (ms). */
+const limiteMs = (type) => (estJeu(type) ? JEUX[type].max * 1000 : DUREE_QUESTION_MS);
+/** Points d'une partie : score envoyé (0..1 000), refusé si la partie est trop courte pour être vraie ou hors délai. */
+function pointsJeu(type, score, ms) {
+  if (!estJeu(type)) return 0;
+  const t = Number(ms) || 0;
+  if (t < JEUX[type].min * 1000 || t > JEUX[type].max * 1000 + GRACE_MS + 3000) return 0;
+  return Math.max(0, Math.min(1000, Math.round(Number(score) || 0)));
+}
 const ALPHABET_CODE = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; // sans I ni O (confondus avec 1 et 0)
 const LETTRES = ['A', 'B', 'C', 'D'];
 
@@ -73,16 +98,23 @@ function pointsReponse(juste, ms) {
   return Math.round(1000 - 500 * Math.min(t, DUREE_QUESTION_MS) / DUREE_QUESTION_MS);
 }
 
-/** Étapes tirées au sort : 2 ou 3 étapes, au moins une Bible Trivia, jamais deux fois le même type de suite. */
+/**
+ * Étapes tirées au sort (1.4.38) : 3 étapes différentes parmi tous les types (Bible Trivia, Énigme rapide, jeux) :
+ * chaque défi est unique (parfois Trivia, parfois Ludo, Billard, Fléchettes…). Une question de la Bible au moins.
+ */
 function etapesAleatoires(rand) {
-  const n = rand() < 0.5 ? 2 : 3;
-  const out = [{ type: 'trivia', n: 8 }];
-  while (out.length < n) {
-    const avant = out[out.length - 1].type;
-    const type = avant === 'trivia' ? 'enigmes' : 'trivia';
-    out.push({ type, n: type === 'trivia' ? 8 : 5 });
+  const tous = TYPES.slice();
+  const out = [];
+  const premiere = rand() < 0.5 ? 'trivia' : 'enigmes';
+  out.push(premiere);
+  for (let essai = 0; out.length < 3 && essai < 200; essai++) {
+    const type = tous[Math.floor(rand() * tous.length) % tous.length];
+    if (out.indexOf(type) === -1) out.push(type);
   }
-  return rand() < 0.5 ? out : out.reverse();
+  for (const type of Object.keys(JEUX)) if (out.length < 3 && out.indexOf(type) === -1) out.push(type); // au cas où
+  // Mélange : l'étape de la Bible n'est pas toujours la première.
+  for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)) % (i + 1); const x = out[i]; out[i] = out[j]; out[j] = x; }
+  return out.map((type) => ({ type, n: estJeu(type) ? 1 : type === 'trivia' ? 8 : 5 }));
 }
 
 /** Étapes demandées par le créateur, nettoyées (types connus, 3 à 15 questions, 1 à 5 étapes) ; null si invalide. */
@@ -91,7 +123,7 @@ function nettoyerEtapes(liste) {
   const out = [];
   for (const e of liste.slice(0, MAX_ETAPES)) {
     if (!e || TYPES.indexOf(e.type) === -1) return null;
-    const n = Math.max(3, Math.min(15, Math.round(Number(e.n) || 0) || (e.type === 'trivia' ? 8 : 5)));
+    const n = estJeu(e.type) ? 1 : Math.max(3, Math.min(15, Math.round(Number(e.n) || 0) || (e.type === 'trivia' ? 8 : 5)));
     out.push({ type: e.type, n });
   }
   return out;
@@ -152,7 +184,7 @@ function peutContinuer({ mode, etapes, moi, autres, maintenant }) {
 }
 
 module.exports = {
-  DUREE_QUESTION_MS, GRACE_MS, ATTENTE_ETAPE_MS, MAX_JOUEURS, MAX_ETAPES, TYPES, ALPHABET_CODE, LETTRES, ENIGMES,
+  DUREE_QUESTION_MS, GRACE_MS, ATTENTE_ETAPE_MS, MAX_JOUEURS, MAX_ETAPES, TYPES, JEUX, estJeu, limiteMs, pointsJeu, ALPHABET_CODE, LETTRES, ENIGMES,
   genererCode, pointsReponse, etapesAleatoires, nettoyerEtapes, totalQuestions, enigmePublique, classer, jourParis,
   position, peutContinuer,
 };
