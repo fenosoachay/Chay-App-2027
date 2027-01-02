@@ -29,7 +29,7 @@ export const NOUVEAUTES = [
     date: "janv. 2027",
     items: [
       n("multimedia", "Vidéos : date dans la vidéo ouverte", "« Publié le 01.01.27 » sous le titre quand la vidéo est ouverte ; les vignettes gardent le titre seul."),
-      n("application", "Fonds animés de retour", "Les fonds de l'accueil et des sections bougent de nouveau, même après un ralentissement du téléphone."),
+      n("application", "Fonds animés de retour", "Les fonds de l'accueil et des sections bougent de nouveau ; les boules de l'accueil montent et descendent."),
       n("application", "Texte agrandi par le téléphone", "L'affichage s'adapte aussi quand le texte est agrandi dans les réglages du téléphone ; barre du haut sur une ligne, pastilles à leur taille."),
       nAdmin("application", "Admin : boutons toujours visibles", "Aperçu, notification, modifier et supprimer passent sous le titre ; date « Publié le 01.01.27 »."),
     ],

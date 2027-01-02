@@ -35,19 +35,38 @@ function suite(n, graine) {
   });
 }
 
-function Etoiles({ n = 26, graine = 1, couleur, lueur, haut = 100, taille = [1.5, 3.5] }) {
+// 1.4.38 : `flotte` : chaque étoile monte et descend aussi (de 30 à 90 px, doucement), en plus de scintiller.
+function Etoiles({ n = 26, graine = 1, couleur, lueur, haut = 100, taille = [1.5, 3.5], flotte = false }) {
   const pts = useMemo(() => suite(n, graine), [n, graine]);
-  return pts.map(([x, y, t, d, v], i) => (
-    <span
-      key={i}
-      className="fs-a absolute rounded-full"
-      style={{
-        left: `${x * 100}%`, top: `${y * haut}%`, width: taille[0] + t * (taille[1] - taille[0]), height: taille[0] + t * (taille[1] - taille[0]),
-        background: couleur, boxShadow: lueur ? `0 0 ${6 + t * 6}px ${1 + t * 2}px ${lueur}` : undefined,
-        animation: `fs-scintille ${2.4 + v * 3}s ease-in-out ${d * 4}s infinite`,
-      }}
-    />
-  ));
+  return pts.map(([x, y, t, d, v], i) => {
+    const point = (
+      <span
+        key={flotte ? undefined : i}
+        className={`fs-a rounded-full ${flotte ? "block" : "absolute"}`}
+        style={{
+          ...(flotte ? {} : { left: `${x * 100}%`, top: `${y * haut}%` }),
+          width: taille[0] + t * (taille[1] - taille[0]), height: taille[0] + t * (taille[1] - taille[0]),
+          background: couleur, boxShadow: lueur ? `0 0 ${6 + t * 6}px ${1 + t * 2}px ${lueur}` : undefined,
+          animation: `fs-scintille ${2.4 + v * 3}s ease-in-out ${d * 4}s infinite`,
+        }}
+      />
+    );
+    if (!flotte) return point;
+    // Enveloppe qui monte et descend (fs-flotte) ; l'étoile dedans scintille (deux animations, deux éléments).
+    return (
+      <span
+        key={i}
+        className="fs-a absolute"
+        style={{
+          left: `${x * 100}%`, top: `${y * haut}%`,
+          "--dx": `${(v - 0.5) * 24}px`, "--dy": `${(i % 2 ? 1 : -1) * (30 + t * 60)}px`,
+          animation: `fs-flotte ${7 + v * 6}s ease-in-out ${-d * 8}s infinite`,
+        }}
+      >
+        {point}
+      </span>
+    );
+  });
 }
 
 function Montee({ n = 14, graine = 2, rendu, duree = [14, 26] }) {
@@ -75,7 +94,7 @@ function Decor({ decor, nuit }) {
     case "aube":
       return (
         <>
-          <Etoiles n={30} graine={11} haut={62} couleur={or} lueur={lueurOr} />
+          <Etoiles n={30} graine={11} haut={62} couleur={or} lueur={lueurOr} flotte />
           <div className="fs-a absolute top-[78%] h-[60vh] w-[110vw] rounded-[50%]" style={{ left: "-5vw", background: `radial-gradient(closest-side, ${nuit ? "rgba(255,190,90,0.38)" : "rgba(255,200,110,0.45)"}, transparent)`, "--o0": 0.6, "--o1": 1, animation: "fs-respire 9s ease-in-out infinite" }} />
         </>
       );
