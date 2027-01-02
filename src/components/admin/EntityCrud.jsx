@@ -20,6 +20,7 @@ import { Image } from "@/components/ui/image";
 import { AUDIENCES } from "@/lib/audience";
 import EntityForm from "@/components/admin/EntityForm";
 import { VignetteApercu } from "@/components/admin/ApercuContenu";
+import { dateCourte } from "@/lib/dateCourte";
 import CreatePlaylistModal from "@/components/media/CreatePlaylistModal";
 import PlaylistCover from "@/components/media/PlaylistCover";
 import ListeTriable from "@/components/media/ListeTriable";
@@ -862,7 +863,10 @@ export default function EntityCrud({
             actif={!tracksLocked && isAdmin}
             onReorder={handleReorderItems}
             renderRow={(item) => (
-              <>
+              // 1.4.37 : deux lignes : vignette + titre en haut, boutons (C'est pour, aperçu, notification, modifier,
+              // supprimer) en dessous à droite : ils restent visibles à toute taille de texte (avant : coupés au bord).
+              <div data-rangee-fixe className="flex min-w-0 flex-1 flex-col gap-2">
+                <div data-rangee-fixe className="flex min-w-0 items-center gap-3">
                 {thumbField && item[thumbField] && (
                   <div className="h-12 w-12 shrink-0 overflow-hidden rounded-[12px] bg-muted ring-1 ring-border">
                     <Image src={item[thumbField]} fittingType="fill" className="h-full w-full" />
@@ -872,7 +876,7 @@ export default function EntityCrud({
                 {!(thumbField && item[thumbField]) && <VignetteApercu item={item} fields={fields} titre={titreDe(item)} avecVignette />}
 
                 <div className="flex-1 min-w-0">
-                  <div className="font-bold text-sm truncate">
+                  <div className="font-bold text-sm break-words">
                     {titreDe(item) || "Sans titre"}
                   </div>
                   {detailField && item[detailField] && (
@@ -886,17 +890,20 @@ export default function EntityCrud({
                     )
                   )}
                   <div className="text-xs text-muted-foreground mt-1">
-                    {new Date(item.created_date || item.updated_date).toLocaleDateString("fr-FR")}
+                    {/* 1.4.37 : « Publié le 01.01.27 » */}
+                    {dateCourte(item.created_date || item.updated_date) ? `Publié le ${dateCourte(item.created_date || item.updated_date)}` : ""}
                   </div>
                 </div>
+                </div>
 
+                <div className="flex flex-wrap items-center justify-end gap-1">
                 {avecAudience && !readOnly && (
                   <select
                     value={Array.isArray(item.pour_qui) && item.pour_qui.length ? "__special" : item.audience || ""}
                     onChange={(e) => changerAudience(item, e.target.value)}
                     onPointerDown={(e) => e.stopPropagation()}
                     aria-label="C'est pour"
-                    className={`shrink-0 rounded-full border px-2 py-1 text-xs font-bold outline-none ${
+                    className={`mr-auto max-w-full shrink rounded-full border px-2 py-1 text-xs font-bold outline-none ${
                       item.audience === "vip" ? "border-[#C9A227] text-[#8a6d00] dark:text-[#F2C94C]"
                         : item.audience === "membre" ? "border-emerald-600 text-emerald-700 dark:text-emerald-400"
                           : item.audience === "tous" ? "border-border"
@@ -942,7 +949,8 @@ export default function EntityCrud({
                     </button>
                   </>
                 )}
-              </>
+                </div>
+              </div>
             )}
           />
         </>

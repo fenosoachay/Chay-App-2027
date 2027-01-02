@@ -27,6 +27,28 @@ export function lireTaillePolice(storage = globalThis.localStorage) {
   }
 }
 
+/**
+ * 1.4.37 : agrandissement du texte par le TÉLÉPHONE (Android : Paramètres > Affichage > Taille de la police) : la
+ * WebView grossit le texte sans que l'app le sache. On le mesure (un « M » de 20 px, interligne 1) : 1 = normal.
+ */
+export function zoomTexteSysteme(doc = globalThis.document) {
+  try {
+    const racine = doc?.documentElement;
+    if (!racine?.appendChild) return 1;
+    const m = doc.createElement("span");
+    m.setAttribute("aria-hidden", "true");
+    m.style.cssText = "position:absolute;left:-9999px;top:0;visibility:hidden;font-size:20px;line-height:1;font-family:sans-serif;white-space:nowrap";
+    m.textContent = "M";
+    racine.appendChild(m);
+    const h = m.getBoundingClientRect?.().height || 20;
+    m.remove?.();
+    const z = h / 20;
+    return Number.isFinite(z) && z > 0.5 && z < 4 ? z : 1;
+  } catch {
+    return 1;
+  }
+}
+
 /** Applique la taille (document de l'app) ; renvoie la valeur retenue. */
 export function appliquerTaillePolice(v, doc = globalThis.document) {
   const t = normaliserTaille(v);
@@ -38,7 +60,8 @@ export function appliquerTaillePolice(v, doc = globalThis.document) {
   if (t === 100) html.style.removeProperty?.("--chay-zoom");
   else html.style.setProperty?.("--chay-zoom", String(t / 100));
   html.dataset.police = String(t);
-  if (t >= SEUIL_GRANDE_POLICE) html.dataset.policeGrande = "";
+  // Taille choisie dans l'app × agrandissement du téléphone (1.4.37).
+  if (t * zoomTexteSysteme(doc) >= SEUIL_GRANDE_POLICE) html.dataset.policeGrande = "";
   else delete html.dataset.policeGrande;
   return t;
 }

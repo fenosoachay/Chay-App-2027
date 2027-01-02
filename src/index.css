@@ -499,11 +499,13 @@ html[data-police-grande] [data-rangee-souple] {
 }
 /* Barres d'icônes (en-tête, navigation du bas) : à grande police, les boutons gardent une cible tactile
    de 40 à 56 px et tiennent dans la largeur de l'écran ; les icônes suivent la taille du bouton. */
+/* 1.4.37 : les pastilles (nombre de messages, notifications : .absolute) gardent leur taille ; --barre-min : plus
+   petit dans la barre du haut pour tenir sur une ligne à 320 px. */
 html[data-police-grande] [data-barre-icones] > a,
 html[data-police-grande] [data-barre-icones] > button,
-html[data-police-grande] [data-barre-icones] > a > span {
-  width: clamp(40px, 11vw, 56px);
-  height: clamp(40px, 11vw, 56px);
+html[data-police-grande] [data-barre-icones] > a > span:not(.absolute) {
+  width: clamp(var(--barre-min, 40px), 11vw, 56px);
+  height: clamp(var(--barre-min, 40px), 11vw, 56px);
   padding: 0;
   flex-shrink: 0;
 }

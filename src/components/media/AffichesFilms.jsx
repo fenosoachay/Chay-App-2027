@@ -74,7 +74,7 @@ export default function AffichesFilms({ pistes, descriptions, dates = null, titr
         playlist_id: t.playlist_id,
         video_url: t.video_url,
         cover_url: t.cover_url,
-        title: dates ? titreDate(t.title, dates.get(t.track_id) || t.created_date) : t.title, // 1.4.37 : « 01.01.27 · Titre »
+        title: dates ? titreDate(t.title, dates.get(t.track_id) || t.created_date) : t.title, // 1.4.37 : « Publié le 01.01.27 · Titre »
         listen_count: t.listen_count,
         audience: t.audience,
         description: descriptions?.get(t.track_id) || "",

@@ -38,7 +38,7 @@ test("avant le premier rendu (public/demarrage.js) et réglage dans Paramètres 
   const html = lire("public/demarrage.js");
   assert.match(html, /localStorage\.getItem\("chay-taille-police"\)/);
   assert.match(html, /t = t >= 150 \? 150 : Math\.round\(t \/ 5\) \* 5;/);
-  assert.match(html, /if \(t >= 105\) h\.setAttribute\("data-police-grande", ""\);/);
+  assert.match(html, /if \(t \* z >= 105\) h\.setAttribute\("data-police-grande", ""\);/);
   const d = lire("src/components/settings/DisplaySection.jsx");
   assert.match(d, /Taille du texte/);
   assert.match(d, /onChange=\{\(e\) => setTaille\(enregistrerTaillePolice\(e\.target\.value\)\)\}/);

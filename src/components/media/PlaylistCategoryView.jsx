@@ -138,7 +138,7 @@ export default function PlaylistCategoryView({
 
   // Descriptions des titres (vidéos, prédications), affichées seulement quand l'admin les a remplies.
   const [descriptions, setDescriptions] = useState(() => new Map());
-  const [datesVideos, setDatesVideos] = useState(() => new Map()); // 1.4.37 : date de publication (« 01.01.27 · Titre »)
+  const [datesVideos, setDatesVideos] = useState(() => new Map()); // 1.4.37 : date de publication (« Publié le 01.01.27 · Titre »)
   useEffect(() => {
     const entite = ENTITE_DESCRIPTION[category];
     if (!entite) return undefined;

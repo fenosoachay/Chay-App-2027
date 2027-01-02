@@ -1,4 +1,5 @@
-// 1.4.37 : date de publication des vidéos, au format court « 01.01.27 », placée avant le titre (« 01.01.27 · Titre »).
+// 1.4.37 : date de publication des vidéos, au format court « 01.01.27 », placée avant le titre
+// (« Publié le 01.01.27 · Titre »).
 
 /** « 01.01.27 » (jour.mois.année sur 2 chiffres, heure de Paris) ; "" si la date est absente ou invalide. */
 export function dateCourte(valeur) {
@@ -12,10 +13,10 @@ export function dateCourte(valeur) {
   return `${p.day}.${p.month}.${p.year}`;
 }
 
-/** « 01.01.27 · Titre » ; le titre seul si pas de date. */
+/** « Publié le 01.01.27 · Titre » ; le titre seul si pas de date. */
 export function titreDate(titre, date) {
   const d = dateCourte(date);
   const t = String(titre || "").trim();
   if (!d) return t;
-  return t ? `${d} · ${t}` : d;
+  return t ? `Publié le ${d} · ${t}` : `Publié le ${d}`;
 }

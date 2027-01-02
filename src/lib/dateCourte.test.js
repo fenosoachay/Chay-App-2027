@@ -10,6 +10,6 @@ test("date courte : jour.mois.année, heure de Paris", () => {
 });
 
 test("titre avec la date devant", () => {
-  assert.equal(titreDate("Noël 2026", "2026-12-24T12:00:00Z"), "24.12.26 · Noël 2026");
+  assert.equal(titreDate("Noël 2026", "2026-12-24T12:00:00Z"), "Publié le 24.12.26 · Noël 2026");
   assert.equal(titreDate("Sans date", null), "Sans date");
 });

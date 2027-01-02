@@ -261,7 +261,8 @@ export default function Layout() {
           paddingBottom: "7.53px", // 3,78 + 3,75 px
         }}
       >
-        <div className="flex items-center justify-between gap-1">
+        {/* 1.4.37 : une seule ligne à toute taille de texte (data-rangee-fixe ; boutons plus petits : --barre-min). */}
+        <div data-rangee-fixe className="flex items-center justify-between gap-1" style={{ "--barre-min": "34px" }}>
           <div data-barre-icones className="flex items-center gap-2 shrink-0">
             {showBack ? (
               <>

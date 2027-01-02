@@ -25,12 +25,23 @@
 (function () {
   try {
     var t = Number(localStorage.getItem("chay-taille-police"));
-    if (!(t > 100)) return;
+    // 1.4.37 : texte agrandi par le téléphone (Android : taille de la police) : mesuré, même à 100 % dans l'app.
+    var z = 1;
+    try {
+      var m = document.createElement("span");
+      m.style.cssText = "position:absolute;left:-9999px;top:0;visibility:hidden;font-size:20px;line-height:1;font-family:sans-serif;white-space:nowrap";
+      m.textContent = "M";
+      document.documentElement.appendChild(m);
+      z = (m.getBoundingClientRect().height || 20) / 20;
+      m.parentNode.removeChild(m);
+      if (!(z > 0.5 && z < 4)) z = 1;
+    } catch (e2) { z = 1; }
+    if (!(t > 100)) { if (z >= 1.05) document.documentElement.setAttribute("data-police-grande", ""); return; }
     t = t >= 150 ? 150 : Math.round(t / 5) * 5;
     var h = document.documentElement;
     h.style.fontSize = "calc(var(--chay-base, 16px) * " + t / 100 + ")";
     h.style.setProperty("--chay-zoom", String(t / 100));
     h.setAttribute("data-police", String(t));
-    if (t >= 105) h.setAttribute("data-police-grande", ""); // 1.4.37 : dès 105 % (src/lib/taillePolice.js)
+    if (t * z >= 105) h.setAttribute("data-police-grande", ""); // 1.4.37 : dès 105 % (src/lib/taillePolice.js)
   } catch (e) {}
 })();
