@@ -25,6 +25,16 @@ const nAdmin = (cat, titre, texte = "") => ({ cat, titre, texte, admin: true });
 /** Historique, la version la plus récente en premier. */
 export const NOUVEAUTES = [
   {
+    version: "1.4.38",
+    date: "janv. 2027",
+    items: [
+      n("multimedia", "Vidéos : date dans la vidéo ouverte", "« Publié le 01.01.27 » sous le titre quand la vidéo est ouverte ; les vignettes gardent le titre seul."),
+      n("application", "Fonds animés de retour", "Les fonds de l'accueil et des sections bougent de nouveau, même après un ralentissement du téléphone."),
+      n("application", "Texte agrandi par le téléphone", "L'affichage s'adapte aussi quand le texte est agrandi dans les réglages du téléphone ; barre du haut sur une ligne, pastilles à leur taille."),
+      nAdmin("application", "Admin : boutons toujours visibles", "Aperçu, notification, modifier et supprimer passent sous le titre ; date « Publié le 01.01.27 »."),
+    ],
+  },
+  {
     version: "1.4.37",
     date: "janv. 2027",
     items: [
@@ -37,8 +47,7 @@ export const NOUVEAUTES = [
       n("jeux", "Boutons « Recommencer » écrits", "Chay Fronde, Brique, Voiture et jeux à niveaux : la flèche seule est remplacée par « Recommencer »."),
       nAdmin("application", "Admin : aperçu de chaque contenu", "Vidéos, musiques, prédications, photos, YouTube et livres : vignette et bouton œil pour regarder ou écouter sans quitter l'admin."),
       n("application", "Taille du texte : tout s'adapte", "De 105 à 150 %, les lignes passent à la ligne au lieu d'écraser le texte, y compris dans l'admin ; onglets et barre des Messages lisibles."),
-      n("application", "Fonds animés de retour", "Les fonds de l'accueil et des sections bougent de nouveau, même après un ralentissement du téléphone."),
-      n("multimedia", "Vidéos datées", "Dans la vidéo ouverte, sous le titre : « Publié le 01.01.27 » (rien en plein écran)."),
+      n("multimedia", "Vidéos datées", "La date de publication s'affiche devant le titre (ex. 01.01.27 · Titre)."),
     ],
   },
   {
