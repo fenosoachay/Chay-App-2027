@@ -144,6 +144,7 @@ export const RUBRIQUES = [
   { titre: "Mots croisés", mots: "mots croises grille jeu bible", route: "/mots-croises" },
   { titre: "Énigmes", mots: "enigmes enigme code morse hieroglyphe jeu", route: "/enigmes" },
   { titre: "Chay Fronde", mots: "fronde lance pierre tir jeu david", route: "/chay-fronde" },
+  { titre: "Jeux en ligne", mots: "jeux en ligne defi defis multijoueur bible trivia quiz rapide defi du jour classement", route: "/jeux-en-ligne" }, // 1.4.38
   { titre: "La vie de David", mots: "vie de david quiz bible roi berger goliath arbre de vie jeu", route: "/vie-de-david" }, // 1.4.8
   { titre: "Espace enfants", mots: "enfants kids", route: "/kids" },
   { titre: "Vidéos des enfants", mots: "enfants kids videos dessins animes", route: "/kids?vue=videos" },

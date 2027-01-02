@@ -11,6 +11,7 @@ import {
   Check,
   Flame,
   Gamepad2,
+  Globe,
   Puzzle,
   RefreshCw,
   Shuffle,
@@ -267,6 +268,10 @@ export default function Games() {
               </AnimatePresence>
             </section>
           ))}
+          {/* 1.4.38 : 3e catégorie : jeux en ligne (défis de 2 à 10 joueurs, Bible Trivia solo, défi du jour). */}
+          <section aria-label="Jeux en ligne" className="mx-auto max-w-3xl">
+            <BarreJeux titre="Jeux en ligne" icone={Globe} teinte={TEINTES.enligne} ordre={classement.sections.length + 1} ouvert={false} lien onClick={() => navigate("/jeux-en-ligne")} />
+          </section>
           {/* Jeux pas encore classés : jamais montrés aux membres ; les admins les voient pour les tester. */}
           {isAdmin && classement.nonClasses.length > 0 && (
             <section aria-label="Jeux à classer" className="rounded-[1.5rem] border border-dashed border-amber-500/50 p-5">

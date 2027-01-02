@@ -1,6 +1,6 @@
 import React, { useMemo } from "react";
 import { motion } from "framer-motion";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, ChevronRight } from "lucide-react";
 
 // 1.3.34 : barres horizontales de la page Jeux, dans l'esprit du widget « Verset du jour » (Nuit dorée) :
 // dégradé profond, reflet de lumière qui passe, petites étoiles dorées qui scintillent. Couleurs proches du
@@ -10,6 +10,7 @@ export const TEINTES = {
   classement: "linear-gradient(100deg, #0C0E2C 0%, #2E1A5C 55%, #6B4A12 100%)",
   game: "linear-gradient(100deg, #071A33 0%, #10325E 55%, #1E6A7A 100%)",
   playmobile: "linear-gradient(100deg, #1A0F3A 0%, #3B1C6E 55%, #7A2E6B 100%)",
+  enligne: "linear-gradient(100deg, #1B0B2E 0%, #5A1E4E 55%, #B0672A 100%)", // 1.4.38 : jeux en ligne
 };
 
 export function Etincelles({ n = 6, graine = 1 }) {
@@ -44,7 +45,7 @@ export function Reflet({ duree = 5.5, delai = 0 }) {
   );
 }
 
-export default function BarreJeux({ titre, icone: Icone, teinte, ordre = 0, ouvert, onClick, droite }) {
+export default function BarreJeux({ titre, icone: Icone, teinte, ordre = 0, ouvert, onClick, droite, lien = false }) {
   const contenu = (
     <>
       <Reflet delai={ordre * 0.8} />
@@ -54,7 +55,9 @@ export default function BarreJeux({ titre, icone: Icone, teinte, ordre = 0, ouve
       </span>
       <span className="relative min-w-0 flex-1 truncate text-left font-display text-xl font-extrabold tracking-wide text-[#F3E2B5]">{titre}</span>
       {droite}
-      {onClick && (
+      {/* 1.4.38 : lien (ouvre une page, ex. Jeux en ligne) : flèche vers la droite au lieu du chevron qui se déplie. */}
+      {onClick && lien && <ChevronRight className="relative h-6 w-6 text-[#F3E2B5]/80" aria-hidden="true" />}
+      {onClick && !lien && (
         <motion.span className="relative text-[#F3E2B5]/80" animate={{ rotate: ouvert ? 180 : 0 }} transition={{ duration: 0.25 }}>
           <ChevronDown className="h-6 w-6" aria-hidden="true" />
         </motion.span>

@@ -54,6 +54,7 @@ export function routeCible(type, id) {
     case "inscription": return "/admin/inscriptions"; // 1.4.20 : inscription à valider
     case "nouveau_membre": return id ? `/admin/membres?membre=${q(id)}` : "/admin/membres";
     case "journal": return id ? `/profile/${q(id)}` : "/"; // 1.4.26 : id = l'auteur du journal
+    case "defi": return id ? `/jeux-en-ligne?defi=${q(id)}` : "/jeux-en-ligne"; // 1.4.38 : « X vous défie »
     case "content": return null;
     default: return "/";
   }

@@ -28,6 +28,7 @@ export const NOUVEAUTES = [
     version: "1.4.38",
     date: "janv. 2027",
     items: [
+      n("jeux", "Nouveau : Jeux en ligne", "Défis de 2 à 10 joueurs en plusieurs étapes (Bible Trivia, Énigme rapide), le plus rapide gagne ; Bible Trivia solo ; défi du jour ; classement en ligne."),
       n("multimedia", "Vidéos : date dans la vidéo ouverte", "« Publié le 01.01.27 » sous le titre quand la vidéo est ouverte ; les vignettes gardent le titre seul."),
       n("application", "Fonds animés de retour", "Les fonds de l'accueil et des sections bougent de nouveau ; les boules de l'accueil montent et descendent."),
       n("application", "Texte agrandi par le téléphone", "L'affichage s'adapte aussi quand le texte est agrandi dans les réglages du téléphone ; barre du haut sur une ligne, pastilles à leur taille."),
