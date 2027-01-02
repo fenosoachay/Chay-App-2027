@@ -330,6 +330,7 @@ export default function DefilementVertical({ items, depart = 0, titre, onClose, 
             {(r.title || r.description) && (
               <div className="pointer-events-none absolute inset-x-0 bottom-0 max-h-[50%] overflow-y-auto bg-gradient-to-t from-black/85 to-transparent pl-4 pr-20 pb-[max(2rem,calc(var(--sa-bottom)+1.25rem))] pt-16">
                 {r.title && <p className="font-display text-base font-bold leading-snug drop-shadow">{r.title}</p>}
+                {r.publie && <p className="mt-0.5 text-xs font-semibold text-white/75 drop-shadow">{r.publie}</p>}
                 <div className="pointer-events-auto">
                   <Description texte={r.description} clair className="mt-1" />
                 </div>

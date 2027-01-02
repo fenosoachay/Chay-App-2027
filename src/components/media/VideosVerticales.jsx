@@ -4,7 +4,7 @@ import DefilementVertical from "@/components/media/DefilementVertical";
 import BadgeAudience from "@/components/media/BadgeAudience";
 import { IMAGE_ATTENTE } from "@/lib/attenteMedia";
 import { faireBrillerEcran } from "@/lib/ecranBrille";
-import { titreDate } from "@/lib/dateCourte";
+import { publieLe } from "@/lib/dateCourte";
 
 // Playlist « Drôle » (section Vidéo) : toutes les vidéos d'abord, en grille de vignettes verticales 9:16 ;
 // toucher une vidéo l'ouvre en plein écran façon TikTok, et on fait défiler jusqu'à la dernière.
@@ -21,7 +21,8 @@ export default function VideosVerticales({ pistes, descriptions, dates = null, t
         playlist_id: t.playlist_id,
         video_url: t.video_url,
         cover_url: t.cover_url,
-        title: dates ? titreDate(t.title, dates.get(t.track_id) || t.created_date) : t.title, // 1.4.37 : « Publié le 01.01.27 · Titre »
+        title: t.title,
+        publie: publieLe(dates?.get(t.track_id) || t.created_date), // 1.4.37 : dans la vidéo ouverte seulement
         listen_count: t.listen_count,
         audience: t.audience,
         description: descriptions?.get(t.track_id) || "",

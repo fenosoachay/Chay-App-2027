@@ -20,7 +20,7 @@ export function lancerFilm({ src, poster, title = "Film", queue = [], currentInd
         type: "video",
         engine: "video",
         title: itemTitle,
-        subtitle: "Film",
+        subtitle: item?.publie || "Film", // 1.4.37 : « Publié le 01.01.27 » sous le titre (pas en plein écran)
         description: String(item?.description || "").slice(0, 600), // 1.4.15 : en haut du lecteur
         artwork,
         source,

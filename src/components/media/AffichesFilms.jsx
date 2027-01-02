@@ -7,7 +7,7 @@ import { formatDuree, infosConnues, infosVideo, useInfosVideo } from "@/lib/info
 import { formatVues } from "@/lib/vues";
 import { useCompteur } from "@/hooks/useCompteurVues";
 import { IMAGE_ATTENTE } from "@/lib/attenteMedia";
-import { titreDate } from "@/lib/dateCourte";
+import { publieLe } from "@/lib/dateCourte";
 
 // Playlists « liste de films » de la section Vidéo (Film chrétien, À voir…) : affiches en grille,
 // 3 par ligne sur téléphone, 6 sur ordinateur. Sous chaque affiche : titre, durée, vues.
@@ -74,7 +74,8 @@ export default function AffichesFilms({ pistes, descriptions, dates = null, titr
         playlist_id: t.playlist_id,
         video_url: t.video_url,
         cover_url: t.cover_url,
-        title: dates ? titreDate(t.title, dates.get(t.track_id) || t.created_date) : t.title, // 1.4.37 : « Publié le 01.01.27 · Titre »
+        title: t.title,
+        publie: publieLe(dates?.get(t.track_id) || t.created_date), // 1.4.37 : « Publié le 01.01.27 », dans le lecteur seulement
         listen_count: t.listen_count,
         audience: t.audience,
         description: descriptions?.get(t.track_id) || "",
@@ -113,6 +114,7 @@ export default function AffichesFilms({ pistes, descriptions, dates = null, titr
         id: x.id,
         src: x.video_url,
         title: x.title,
+        publie: x.publie, // 1.4.37 : sous le titre, lecteur ouvert (pas en plein écran)
         poster: x.cover_url,
         description: x.description || "", // 1.4.15 : affichée en haut du lecteur
         vue: { type: "piste", id: x.track_id }, // compteur de vues : +1 au démarrage (useCompteurVues)

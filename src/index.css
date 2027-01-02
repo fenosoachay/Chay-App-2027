@@ -808,7 +808,8 @@ html[data-police-grande] .flex:not(.flex-col):not([data-barre-icones]):not([data
 
 /* 1.4.27 — Rendu allégé (src/lib/renduLeger.js) : téléphone modeste, ou un gel déjà vu. Fonds immobiles, pas de flou
  * derrière les cartes ni à l'apparition des photos : ces effets saturaient le moteur graphique (carrés blancs, flou). */
-.rendu-leger .fs-a { animation: none !important; will-change: auto !important; }
+/* 1.4.37 : fonds immobiles seulement sur écran fragile (src/lib/renduLeger.js) ; ailleurs ils bougent. */
+.rendu-leger.ecran-fragile .fs-a { animation: none !important; will-change: auto !important; }
 .rendu-leger *, .rendu-leger *::before, .rendu-leger *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 .rendu-leger .chay-tuile { filter: none !important; }
 /* Écran d'appel : la photo floutée plein écran derrière l'appel (et les ondes de la sonnerie par-dessus) gelait

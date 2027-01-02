@@ -37,7 +37,8 @@ export const NOUVEAUTES = [
       n("jeux", "Boutons « Recommencer » écrits", "Chay Fronde, Brique, Voiture et jeux à niveaux : la flèche seule est remplacée par « Recommencer »."),
       nAdmin("application", "Admin : aperçu de chaque contenu", "Vidéos, musiques, prédications, photos, YouTube et livres : vignette et bouton œil pour regarder ou écouter sans quitter l'admin."),
       n("application", "Taille du texte : tout s'adapte", "De 105 à 150 %, les lignes passent à la ligne au lieu d'écraser le texte, y compris dans l'admin ; onglets et barre des Messages lisibles."),
-      n("multimedia", "Vidéos datées", "La date de publication s'affiche devant le titre (ex. Publié le 01.01.27 · Titre)."),
+      n("application", "Fonds animés de retour", "Les fonds de l'accueil et des sections bougent de nouveau, même après un ralentissement du téléphone."),
+      n("multimedia", "Vidéos datées", "Dans la vidéo ouverte, sous le titre : « Publié le 01.01.27 » (rien en plein écran)."),
     ],
   },
   {

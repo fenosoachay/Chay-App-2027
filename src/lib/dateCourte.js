@@ -13,6 +13,12 @@ export function dateCourte(valeur) {
   return `${p.day}.${p.month}.${p.year}`;
 }
 
+/** « Publié le 01.01.27 » ; "" si pas de date (sous le titre, dans la vidéo ouverte). */
+export function publieLe(date) {
+  const d = dateCourte(date);
+  return d ? `Publié le ${d}` : "";
+}
+
 /** « Publié le 01.01.27 · Titre » ; le titre seul si pas de date. */
 export function titreDate(titre, date) {
   const d = dateCourte(date);
