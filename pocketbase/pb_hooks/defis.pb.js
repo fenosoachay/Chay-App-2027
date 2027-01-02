@@ -3,7 +3,7 @@
 // Règles : lib/defis.js ; base : lib/defisServeur.js. Toutes les routes exigent un compte connecté.
 // (Constantes DANS les gestionnaires : PocketBase n'y voit pas les variables du haut du fichier.)
 
-// Créer : { mode: "multi" | "solo", etapes?: [{ type, n }], max?: 2..10, invites?: [userId] }
+// Créer : { mode: "multi" | "solo", etapes?: [{ type, n }] (solo : une seule étape), max?: 2..10, invites?: [userId] }
 routerAdd('POST', '/api/fn/defiCreer', (e) => {
   const fn = require(`${__hooks}/lib/fn.js`);
   const d = require(`${__hooks}/lib/defis.js`);
@@ -12,7 +12,9 @@ routerAdd('POST', '/api/fn/defiCreer', (e) => {
     const user = fn.requireUser(e, 'Connexion requise');
     const body = fn.readBody(e);
     const mode = body.mode === 'solo' ? 'solo' : 'multi';
-    const spec = mode === 'solo' ? [{ type: 'trivia', n: 10 }] : (d.nettoyerEtapes(body.etapes) || d.etapesAleatoires(s.aleatoire));
+    // 1.4.38 : solo = Bible Trivia (10 questions) ou une seule partie d'un des jeux.
+    const unSeul = d.nettoyerEtapes(body.etapes);
+    const spec = mode === 'solo' ? (unSeul && unSeul.length === 1 ? unSeul : [{ type: 'trivia', n: 10 }]) : (unSeul || d.etapesAleatoires(s.aleatoire));
     const max = mode === 'solo' ? 1 : Math.max(2, Math.min(d.MAX_JOUEURS, Math.round(Number(body.max) || d.MAX_JOUEURS)));
     const invites = Array.isArray(body.invites)
       ? [...new Set(body.invites.filter((x) => typeof x === 'string' && /^[a-z0-9]{5,32}$/i.test(x) && x !== user.id))].slice(0, d.MAX_JOUEURS - 1) : [];

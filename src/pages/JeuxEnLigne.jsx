@@ -26,6 +26,7 @@ const NOMS_ETAPES = {
 };
 const COMPOSANTS_JEUX = { ludo: ChayLudo, dames: Dames, echecs: Echecs, dominos: Dominos, bataille: BatailleNavale, billard: Billard, carrom: Carrom, flechettes: Flechettes, bowling: Bowling, golf: MiniGolf, arc: TirArc };
 const estJeu = (t) => Boolean(COMPOSANTS_JEUX[t]);
+const ICONES_JEUX = { ludo: "🎲", dames: "⚪", echecs: "♟️", dominos: "🔳", bataille: "🚢", billard: "🎱", carrom: "🥏", flechettes: "🎯", bowling: "🎳", golf: "⛳", arc: "🏹" };
 const libelleEtape = (e) => (estJeu(e.type) ? NOMS_ETAPES[e.type] : `${NOMS_ETAPES[e.type]} (${e.n})`);
 const COULEURS = ["#f5c84c", "#7cc6ff", "#ff8ac8", "#9fe6c3", "#c9a7ff", "#ffb27a", "#8fe3ff", "#ffd1e6", "#d7f59a", "#ffc2a3"];
 
@@ -102,7 +103,10 @@ function Menu({ onOuvrir, onCreer }) {
     try { await travail(); } catch (e) { toast({ title: e.message, variant: "destructive" }); } finally { setOccupe(""); }
   };
   const rejoindre = (donnees) => faire("rejoindre", async () => { const r = await appel("defiRejoindre", donnees); onOuvrir(r.id); });
-  const solo = () => faire("solo", async () => { const r = await appel("defiCreer", { mode: "solo" }); onOuvrir(r.id); });
+  const solo = (type) => faire(type ? `solo-${type}` : "solo", async () => {
+    const r = await appel("defiCreer", type ? { mode: "solo", etapes: [{ type, n: 1 }] } : { mode: "solo" });
+    onOuvrir(r.id);
+  });
   const voirClassement = () => faire("classement", async () => { setTop(top ? null : (await appel("defiClassement")).top || []); });
 
   return (
@@ -143,11 +147,25 @@ function Menu({ onOuvrir, onCreer }) {
             </Carte>
           ))}
 
+          <section aria-labelledby="titre-jeux-solo" className="rounded-2xl border border-border bg-card p-3">
+            <h2 id="titre-jeux-solo" className="font-bold">Jouer seul</h2>
+            <p className="text-sm text-foreground/60">Une partie contre l'ordinateur ou pour le score ; les points vont au classement en ligne.</p>
+            <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4">
+              {Object.keys(COMPOSANTS_JEUX).map((t) => (
+                <button key={t} type="button" onClick={() => solo(t)} disabled={Boolean(occupe)}
+                  className="flex min-h-20 min-w-0 flex-col items-center justify-center gap-1 rounded-xl border border-border bg-background p-2 text-center hover:border-primary disabled:opacity-60">
+                  {occupe === `solo-${t}` ? <Loader2 className="h-6 w-6 animate-spin" /> : <span className="text-2xl leading-none" aria-hidden="true">{ICONES_JEUX[t]}</span>}
+                  <span className="w-full break-words text-xs font-bold leading-tight">{NOMS_ETAPES[t]}</span>
+                </button>
+              ))}
+            </div>
+          </section>
+
           <Carte onClick={onCreer}>
             <Users className="h-5 w-5 shrink-0" />
-            <div className="min-w-0 flex-1"><div className="font-bold">Créer un défi</div><div className="text-sm text-foreground/60">2 à 10 joueurs, plusieurs étapes</div></div>
+            <div className="min-w-0 flex-1"><div className="font-bold">Créer un défi</div><div className="text-sm text-foreground/60">2 à 10 joueurs, plusieurs étapes : Bible et 11 jeux</div></div>
           </Carte>
-          <Carte onClick={solo}>
+          <Carte onClick={() => solo()}>
             <User className="h-5 w-5 shrink-0" />
             <div className="min-w-0 flex-1"><div className="font-bold">Bible Trivia solo</div><div className="text-sm text-foreground/60">10 questions, 15 secondes chacune</div></div>
             {occupe === "solo" && <Loader2 className="h-4 w-4 shrink-0 animate-spin" />}
@@ -360,7 +378,7 @@ function Partie({ id, onQuitter }) {
   if (!etat) return <div className="grid min-h-[60vh] place-items-center"><Loader2 className="h-7 w-7 animate-spin text-primary" /></div>;
 
   const { defi, joueurs, classement, moi, attente } = etat;
-  const titreDefi = defi.mode === "solo" ? "Bible Trivia solo" : defi.mode === "jour" ? "Défi du jour" : `Défi ${defi.code}`;
+  const titreDefi = defi.mode === "solo" ? (estJeu(defi.etapes[0]?.type) ? NOMS_ETAPES[defi.etapes[0].type] : "Bible Trivia solo") : defi.mode === "jour" ? "Défi du jour" : `Défi ${defi.code}`;
 
   // Salle d'attente
   if (defi.statut === "attente") {
@@ -439,7 +457,7 @@ function Partie({ id, onQuitter }) {
               <div className="text-5xl">{rang === 0 && defi.mode !== "solo" ? "🏆" : "🎉"}</div>
               <div className="mt-1 font-display text-2xl font-extrabold">{moi.points.toLocaleString("fr-FR")} points</div>
               <div className="text-sm text-white/75">
-                {defi.mode === "solo" ? `${moi.reponses.filter((r) => r.ok).length} bonnes réponses sur ${moi.reponses.length}` : rang >= 0 ? `${rang + 1}e sur ${classement.length}` : ""} · ajoutés au classement en ligne
+                {defi.mode === "solo" ? (estJeu(defi.etapes[0]?.type) ? "Partie terminée" : `${moi.reponses.filter((r) => r.ok).length} bonnes réponses sur ${moi.reponses.length}`) : rang >= 0 ? `${rang + 1}e sur ${classement.length}` : ""} · ajoutés au classement en ligne
               </div>
             </div>
           )}
