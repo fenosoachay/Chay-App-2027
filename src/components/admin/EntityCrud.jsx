@@ -650,8 +650,8 @@ export default function EntityCrud({
   return (
     <div>
       {/* ── Barre d'actions ── */}
-      <div className="flex items-center justify-between mb-4">
-        <p className="text-sm text-muted-foreground">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <p className="shrink-0 whitespace-nowrap text-sm text-muted-foreground">
           {itemsAffiches.length === items.length ? `${items.length} élément(s)` : `${itemsAffiches.length} sur ${items.length} élément(s)`}
         </p>
         {!readOnly && (
