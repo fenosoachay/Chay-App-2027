@@ -731,7 +731,7 @@ export default function BibleReader({ onBack, onDemanderAssistant }) {
           )}
           {chapterStatus === "ready" && (
             <article className="mx-auto max-w-3xl">
-              <div className="selectable space-y-3 text-[1.25rem] leading-[1.6] text-foreground/80">
+              <div className="texte-lecture selectable space-y-3 text-[1.25rem] leading-[1.6] text-foreground/80">
                 {verses.map((verse) => {
                   const ann = annotations[verse.number];
                   const hl = couleurSurlignage(ann?.highlight_color); // 1.4.15 : couleurs libres (cercle chromatique)

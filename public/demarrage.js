@@ -21,27 +21,42 @@
       window.matchMedia("(prefers-color-scheme: dark)").matches);
   document.documentElement.classList.toggle("dark", dark);
 })();
-// Taille de police réglée sur cet appareil (src/lib/taillePolice.js), avant le premier rendu.
+// Taille du texte réglée sur cet appareil (src/lib/taillePolice.js), avant le premier rendu.
+// 1.4.38 : seulement le texte de lecture (.texte-lecture) ; le reste de l'appli reste comme à 100 %.
 (function () {
   try {
     var t = Number(localStorage.getItem("chay-taille-police"));
-    // 1.4.37 : texte agrandi par le téléphone (Android : taille de la police) : mesuré, même à 100 % dans l'app.
-    var z = 1;
-    try {
-      var m = document.createElement("span");
-      m.style.cssText = "position:absolute;left:-9999px;top:0;visibility:hidden;font-size:20px;line-height:1;font-family:sans-serif;white-space:nowrap";
-      m.textContent = "M";
-      document.documentElement.appendChild(m);
-      z = (m.getBoundingClientRect().height || 20) / 20;
-      m.parentNode.removeChild(m);
-      if (!(z > 0.5 && z < 4)) z = 1;
-    } catch (e2) { z = 1; }
-    if (!(t > 100)) { if (z >= 1.05) document.documentElement.setAttribute("data-police-grande", ""); return; }
+    if (!(t > 100)) return;
     t = t >= 150 ? 150 : Math.round(t / 5) * 5;
-    var h = document.documentElement;
-    h.style.fontSize = "calc(var(--chay-base, 16px) * " + t / 100 + ")";
-    h.style.setProperty("--chay-zoom", String(t / 100));
-    h.setAttribute("data-police", String(t));
-    if (t * z >= 105) h.setAttribute("data-police-grande", ""); // 1.4.37 : dès 105 % (src/lib/taillePolice.js)
+    document.documentElement.style.setProperty("--chay-lecture", String(t / 100));
+    document.documentElement.setAttribute("data-police", String(t));
+  } catch (e) {}
+})();
+// 1.4.38 : « Taille de l'affichage » du téléphone agrandie (Android) : annulée, l'appli reste comme à 100 %.
+// L'échelle (densité actuelle / densité d'origine) est donnée par l'appli (MainActivity.java) et gardée pour
+// le prochain démarrage ; la page est mise en page à la largeur d'origine puis réduite à l'écran.
+(function () {
+  var BASE = "width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content";
+  window.chayEchelleAffichage = function (r) {
+    try {
+      r = Number(r);
+      if (!(r > 0.5 && r < 3)) r = 1;
+      localStorage.setItem("chay-echelle-affichage", String(r));
+      var meta = document.querySelector('meta[name="viewport"]');
+      if (!meta) return;
+      meta.setAttribute("content", BASE);
+      if (r <= 1.02) return; // pas agrandi (ou réduit) : rien à faire
+      var l = window.innerWidth;
+      var w = Math.round(l * r);
+      var s = Math.round((1 / r) * 1000) / 1000;
+      meta.setAttribute("content", "width=" + w + ", initial-scale=" + s + ", minimum-scale=" + s + ", maximum-scale=" + s + ", user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content");
+      if (Math.abs(window.innerWidth - w) > 3) meta.setAttribute("content", BASE); // non suivi : on n'insiste pas
+    } catch (e) {}
+  };
+  try { var r = Number(localStorage.getItem("chay-echelle-affichage")); if (r > 1.02) window.chayEchelleAffichage(r); } catch (e) {}
+  try {
+    window.addEventListener("orientationchange", function () {
+      setTimeout(function () { try { window.chayEchelleAffichage(localStorage.getItem("chay-echelle-affichage") || 1); } catch (e) {} }, 350);
+    });
   } catch (e) {}
 })();

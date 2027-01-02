@@ -114,7 +114,7 @@ export default function ParolesCard({ texte, variante = "carte" }) {
 
             <div className="my-5 h-px bg-border" />
 
-            {voirNotes ? <AccordsParole texte={texte} /> : <Body body={texte.body} />}
+            {voirNotes ? <AccordsParole texte={texte} /> : <div className="texte-lecture"><Body body={texte.body} /></div>}
 
             {!texte.body && !voirNotes && (
               <p className="text-sm text-foreground/50 italic">Ce texte ne contient pas encore de contenu.</p>

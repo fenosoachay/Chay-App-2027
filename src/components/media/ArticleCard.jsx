@@ -153,7 +153,7 @@ export default function ArticleCard({ article }) {
 
             <div className="my-5 h-px bg-border" />
 
-            <ArticleBody body={article.body} />
+            <div className="texte-lecture"><ArticleBody body={article.body} /></div>
 
             {!article.body && (
               <p className="text-sm text-foreground/50 italic">

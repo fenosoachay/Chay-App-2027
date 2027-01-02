@@ -50,7 +50,9 @@ export default function DisplaySection() {
       </div>
 
       <div>
-        <p className="text-xs font-semibold mb-1.5">Taille du texte</p>
+        <p className="text-xs font-semibold">Taille du texte</p>
+        {/* 1.4.38 : seulement le texte de lecture ; le reste de l'appli reste comme à 100 %. */}
+        <p className="mb-1.5 text-xs text-foreground/55">Bible, articles et paroles. Le reste de l'appli garde sa taille.</p>
         {/* 100 % (taille de départ) à 150 %, par paliers de 5 % : boutons − / + et curseur. */}
         <div className="flex items-center gap-3">
           <button

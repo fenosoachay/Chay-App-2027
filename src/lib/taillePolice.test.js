@@ -21,14 +21,12 @@ test("100 % à 150 % par paliers de 5 %, enregistré sur l'appareil, appliqué �
   assert.equal(lireTaillePolice(f.storage), 100);
   assert.equal(enregistrerTaillePolice(150, f.storage, f.doc), 150);
   assert.equal(f.m.get(CLE_TAILLE_POLICE), "150");
-  assert.equal(f.html.style.fontSize, "calc(var(--chay-base, 16px) * 1.5)");
+  // 1.4.38 : seulement le texte de lecture (--chay-lecture) ; la racine reste à 100 %.
+  assert.equal(f.html.style.fontSize, "");
   assert.equal(f.html.dataset.police, "150");
-  assert.ok("policeGrande" in f.html.dataset);
-  appliquerTaillePolice(125, f.doc);
-  assert.equal(f.html.style.fontSize, "calc(var(--chay-base, 16px) * 1.25)");
-  assert.ok("policeGrande" in f.html.dataset); // 1.4.37 : rangées souples dès 105 %
-  appliquerTaillePolice(100, f.doc);
   assert.equal("policeGrande" in f.html.dataset, false);
+  appliquerTaillePolice(125, f.doc);
+  assert.equal(f.html.style.fontSize, "");
   appliquerTaillePolice(100, f.doc);
   assert.equal(f.html.style.fontSize, "");
   assert.equal(lireTaillePolice({ getItem: () => { throw new Error("bloqué"); } }), 100);
@@ -38,7 +36,8 @@ test("avant le premier rendu (public/demarrage.js) et réglage dans Paramètres 
   const html = lire("public/demarrage.js");
   assert.match(html, /localStorage\.getItem\("chay-taille-police"\)/);
   assert.match(html, /t = t >= 150 \? 150 : Math\.round\(t \/ 5\) \* 5;/);
-  assert.match(html, /if \(t \* z >= 105\) h\.setAttribute\("data-police-grande", ""\);/);
+  assert.match(html, /setProperty\("--chay-lecture", String\(t \/ 100\)\)/); // 1.4.38 : texte de lecture seul
+  assert.match(html, /window\.chayEchelleAffichage = function/); // 1.4.38 : taille d'affichage du téléphone annulée
   const d = lire("src/components/settings/DisplaySection.jsx");
   assert.match(d, /Taille du texte/);
   assert.match(d, /onChange=\{\(e\) => setTaille\(enregistrerTaillePolice\(e\.target\.value\)\)\}/);
@@ -64,4 +63,21 @@ test("utilisable à 200 % : plus de tailles de texte en px, titres et rangées q
   assert.match(css, /> \.flex-1 \{\s*min-width: min\(60vw, 100%\);/);
   assert.match(css, /width: clamp\(40px, 11vw, 56px\);/);
   assert.equal((lire("src/components/Layout.jsx").match(/data-barre-icones className=/g) || []).length, 3);
+});
+
+test("1.4.38 : le réglage agrandit seulement le texte de lecture (Bible, articles, paroles)", async () => {
+  const { appliquerTaillePolice: appliquer } = await import("./taillePolice.js");
+  const props = {};
+  const html = { style: { fontSize: "", setProperty: (k, v) => { props[k] = v; }, removeProperty: (k) => { delete props[k]; } }, dataset: {} };
+  appliquer(130, { documentElement: html });
+  assert.equal(props["--chay-lecture"], "1.3");
+  assert.equal(html.style.fontSize, "");
+  appliquer(100, { documentElement: html });
+  assert.equal("--chay-lecture" in props, false);
+  const css = lire("src/index.css");
+  assert.match(css, /\.texte-lecture \{ zoom: var\(--chay-lecture, 1\); \}/);
+  for (const f of ["src/components/bible/BibleReader.jsx", "src/components/media/ArticleCard.jsx", "src/components/media/ParolesCard.jsx"]) {
+    assert.match(lire(f), /texte-lecture/, f);
+  }
+  assert.match(lire("android/app/src/main/java/io/chay/app/MainActivity.java"), /DENSITY_DEVICE_STABLE/);
 });

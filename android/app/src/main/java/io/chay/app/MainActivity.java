@@ -73,6 +73,10 @@ public class MainActivity extends BridgeActivity {
             // Taille du texte indépendante du réglage « Taille de police » du téléphone : l'app s'affiche partout
             // comme à 100 %. La taille propre à l'app (Paramètres > Affichage, src/lib/taillePolice.js) reste active.
             webView.getSettings().setTextZoom(100);
+            // 1.4.38 : « Taille de l'affichage » du téléphone annulée (public/demarrage.js règle la balise viewport) :
+            // la WebView doit suivre la largeur de la balise.
+            webView.getSettings().setUseWideViewPort(true);
+            webView.getSettings().setLoadWithOverviewMode(false);
             // 1.3.37 : barre du haut de l'appli centrée (même espace au-dessus et en dessous des icônes) :
             // la page reçoit la place exacte prise par la barre d'état (variable CSS --chay-barre-etat).
             // Capacitor 8 : on ne remplace plus l'écouteur d'encarts de la WebView (Capacitor s'en sert) ; on mesure
@@ -92,6 +96,7 @@ public class MainActivity extends BridgeActivity {
                 view.getSettings().setTextZoom(100);
                 mesurerBarreEtat(view);
                 transmettreBarreEtat(view);
+                transmettreEchelleAffichage(view);
             }
         });
     }
@@ -119,6 +124,24 @@ public class MainActivity extends BridgeActivity {
             System.arraycopy(nouvelles, 0, barres, 0, 4);
             transmettreBarreEtat(view);
         }
+    }
+
+    /**
+     * 1.4.38 : « Taille de l'affichage » agrandie dans les réglages du téléphone : échelle = densité actuelle /
+     * densité d'origine de l'écran (1 = normal). La page l'annule (public/demarrage.js) : l'appli reste comme à 100 %.
+     */
+    private void transmettreEchelleAffichage(WebView view) {
+        if (view == null) return;
+        float echelle = 1f;
+        try {
+            int actuelle = getResources().getDisplayMetrics().densityDpi;
+            int origine = android.util.DisplayMetrics.DENSITY_DEVICE_STABLE;
+            if (actuelle > 0 && origine > 0) echelle = (float) actuelle / (float) origine;
+        } catch (Exception ignore) {
+            echelle = 1f;
+        }
+        final String js = String.format(Locale.US, "window.chayEchelleAffichage&&window.chayEchelleAffichage(%.4f)", echelle);
+        view.post(() -> view.evaluateJavascript(js, null));
     }
 
     private void transmettreBarreEtat(WebView view) {
